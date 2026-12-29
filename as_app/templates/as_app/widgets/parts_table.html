@@ -1,0 +1,36 @@
+{# 업체별 단가를 산정할 수 없을 때는 선택표 대신 안내를 표시한다. #}
+{% if disabled_message %}
+<div class="parts-table-widget" style="padding:16px; background:#fef2f2; border:1px solid #fca5a5; border-radius:6px; color:#ef4444; font-weight:600;">{{ disabled_message }}</div>
+{% else %}
+<div class="parts-table-widget">
+    <table class="parts-select-table">
+        <thead>
+            <tr>
+                <th class="col-check">선택</th>
+                <th class="col-name">공임/부품명</th>
+                <th class="col-code">코드</th>
+                <th class="col-price">단가</th>
+            </tr>
+        </thead>
+        <tbody>
+        {# 수리 세트 스크립트가 행의 부품 번호와 체크박스를 함께 찾는다. #}
+        {% for title, rows in sections %}
+            <tr class="section-separator"><td colspan="4">{{ title }}</td></tr>
+            {% for row in rows %}
+            <tr class="parts-row{% if row.checked %} selected-row{% endif %}{% if row.missing %} zero-price-row{% endif %}"
+                data-part-id="{{ row.id }}"{% if row.missing %} style="background-color:rgba(239,68,68,0.08);"{% endif %}>
+                <td class="col-check">
+                    <input type="checkbox" name="{{ name }}" value="{{ row.id }}"{% if row.checked %} checked="checked"{% endif %}>
+                </td>
+                <td class="col-name">{{ row.name }}</td>
+                <td class="col-code">{{ row.code }}</td>
+                <td class="col-price"{% if row.missing %} style="color:#ef4444; font-weight:600;"{% endif %}>{{ row.price }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="parts-table-empty"><span class="parts-table-empty-icon">📋</span>등록된 {{ title }}이 없습니다.</td></tr>
+            {% endfor %}
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}

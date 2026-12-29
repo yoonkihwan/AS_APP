@@ -6,6 +6,7 @@
 (function () {
     "use strict";
 
+    // 구 출고 목록에서 행을 누르면 해당 선택 상자의 상태를 바꾼다.
     function init() {
         const table = document.querySelector("#result_list table");
         if (!table) return;

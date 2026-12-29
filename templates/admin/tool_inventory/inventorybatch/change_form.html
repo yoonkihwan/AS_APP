@@ -4,5 +4,12 @@
 {% block extrahead %}
 {{ block.super }}
 {# 강제 캐시 버스팅: 타임스탬프 쿼리스트링을 통해 브라우저 디스크 캐시를 무력화하고 항상 최신 스크립트 실행 보장 #}
+<script src="{% static 'as_app/js/scanner.js' %}?v={{ cache_bust }}"></script>
+<script src="{% static 'as_app/js/inbound_tools.js' %}?v={{ cache_bust }}"></script>
 <script src="{% static 'as_app/js/inbound_form.js' %}?v={{ cache_bust }}"></script>
+{% endblock %}
+
+{# 신규 등록 시 뒤늦게 실행되는 관리자 자동 포커스가 스캔 입력을 날짜 칸으로 옮기지 않게 한다. #}
+{% block admin_change_form_document_ready %}
+    {% if not add %}{{ block.super }}{% endif %}
 {% endblock %}

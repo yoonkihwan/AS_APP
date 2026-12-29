@@ -1,0 +1,9 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+
+{# AS 입고는 관리자 Media에서 inbound_form.js를 불러오므로 공용 변환기와 품목 선택기를 먼저 준비한다. #}
+{% block extrahead %}
+    <script src="{% static 'as_app/js/scanner.js' %}"></script>
+    <script src="{% static 'as_app/js/inbound_tools.js' %}"></script>
+    {{ block.super }}
+{% endblock %}

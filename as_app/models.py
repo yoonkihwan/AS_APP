@@ -1,23 +1,9 @@
-from django.core.exceptions import ValidationError
-from django.db import models
+"""AS 모델 진입점으로 부품·단가·티켓과 공용 개선사항 게시판을 등록한다."""
 
-# ──────────────────────────────────────────────
-# 공용 기준정보 (master_data 앱에서 re-export)
-# 하위 호환성 유지: from as_app.models import Company 등이 기존대로 동작
-# ──────────────────────────────────────────────
-from master_data.models import (  # noqa: F401
-    CompanyCategory,
-    Company,
-    Brand,
-    Tool,
-    OutsourceCompany,
-)
+from django.db import models
 from simple_history.models import HistoricalRecords
 
-
-# ──────────────────────────────────────────────
-# AS 전용 마스터 데이터
-# ──────────────────────────────────────────────
+from master_data.models import Brand, Company, CompanyCategory, OutsourceCompany, Tool  # noqa: F401
 
 
 class Part(models.Model):
@@ -53,6 +39,8 @@ class Part(models.Model):
     history = HistoricalRecords()
 
     class Meta:
+        """부품 입력 목록에서 이름 기준으로 정렬한다."""
+
         verbose_name = "수리부품"
         verbose_name_plural = "수리부품 관리"
         ordering = ["name"]
@@ -64,6 +52,7 @@ class Part(models.Model):
         return default_group.price if default_group else 0
 
     def __str__(self):
+        """부품명과 기본 단가를 선택 목록에 표시한다."""
         return f"{self.name} ({self.default_price:,}원)"
 
     def tool_list(self):
@@ -98,11 +87,14 @@ class PartPrice(models.Model):
     price = models.PositiveIntegerField("그룹 단가", default=0)
 
     class Meta:
+        """부품과 단가 그룹별 가격을 한 건씩만 등록한다."""
+
         verbose_name = "단가 그룹별 금액"
         verbose_name_plural = "단가 그룹별 금액"
         unique_together = ["part", "category"]
 
     def __str__(self):
+        """단가 그룹과 금액을 원 단위로 표시한다."""
         return f"[{self.category.name}] {self.price:,}원"
 
 
@@ -128,11 +120,14 @@ class TicketUsedPart(models.Model):
     created_at = models.DateTimeField("등록일시", auto_now_add=True)
 
     class Meta:
+        """티켓에 추가한 순서대로 적용 단가를 나열한다."""
+
         verbose_name = "수리 사용 부품 (스냅샷)"
         verbose_name_plural = "수리 사용 부품 (스냅샷)"
         ordering = ["id"]
 
     def __str__(self):
+        """적용 당시의 단가로 티켓과 부품을 식별한다."""
         return f"{self.ticket_id}번 티켓 - {self.part.name} ({self.applied_price:,}원)"
 
 
@@ -161,11 +156,14 @@ class RepairPreset(models.Model):
     )
 
     class Meta:
+        """저장된 수리 세트를 이름순으로 표시한다."""
+
         verbose_name = "수리 세트"
         verbose_name_plural = "수리 세트 관리"
         ordering = ["name"]
 
     def __str__(self):
+        """세트명과 포함된 부품의 기본 단가 합계를 보여 준다."""
         return f"{self.name} ({self.total_price:,}원)"
 
     @property
@@ -174,259 +172,20 @@ class RepairPreset(models.Model):
         return sum(p.default_price for p in self.parts.all())
 
 
-# ──────────────────────────────────────────────
-# AS 프로세스 데이터 (Transaction Data)
-# ──────────────────────────────────────────────
-
-
-class InboundBatch(models.Model):
-    """입고 배치 - 동일 업체/날짜의 여러 품목을 한 번에 입고 등록"""
-
-    inbound_date = models.DateField("입고 날짜")
-    company = models.ForeignKey(
-        Company,
-        on_delete=models.PROTECT,
-        verbose_name="매출처",
-        related_name="inbound_batches",
-    )
-    manager = models.CharField("담당자/부서", max_length=100, blank=True)
-    memo = models.TextField("메모", blank=True, help_text="이번 입고 건에 대한 참고 메모")
-    created_at = models.DateTimeField("생성일", auto_now_add=True)
-
-    class Meta:
-        verbose_name = "입고 배치"
-        verbose_name_plural = "입고 등록"
-        ordering = ["-inbound_date", "-created_at"]
-
-    def __str__(self):
-        company_name = self.company.name if self.company_id else "미지정"
-        count = self.tickets.count() if self.pk else 0
-        return f"{self.inbound_date} | {company_name} ({count}건)"
-
-    @property
-    def ticket_count(self):
-        if not self.pk:
-            return 0
-        return self.tickets.count()
-
-
-class ASTicket(models.Model):
-    """​AS 접수 및 이력 - 입고부터 출고까지 하나의 티켓"""
-
-    class Status(models.TextChoices):
-        INBOUND = "inbound", "입고"
-        ESTIMATE_DONE = "estimate_done", "견적완료"
-        OUTSOURCED = "outsourced", "수리의뢰"
-        REPAIRED = "repaired", "수리완료"
-        HOLD = "hold", "수리보류"
-        SHIPPED = "shipped", "출고(수리완료)"
-        SHIPPED_UNREPAIRED = "shipped_unrepaired", "출고(미수리)"
-        DISPOSED = "disposed", "자체폐기"
-
-    # ── 입고 정보 ──
-    inbound_batch = models.ForeignKey(
-        InboundBatch,
-        on_delete=models.SET_NULL,
-        verbose_name="입고 배치",
-        related_name="tickets",
-        null=True,
-        blank=True,
-    )
-    inbound_date = models.DateField("입고 날짜")
-    company = models.ForeignKey(
-        Company,
-        on_delete=models.PROTECT,
-        verbose_name="매출처",
-        related_name="tickets",
-        )
-    manager = models.CharField("담당자/부서", max_length=100, blank=True)
-    tool = models.ForeignKey(
-        Tool,
-        on_delete=models.PROTECT,
-        verbose_name="장비/툴",
-        related_name="tickets",
-        )
-    serial_number = models.CharField("시리얼 번호", max_length=200)
-    symptom = models.TextField("요청사항 및 증상", blank=True)
-
-    # ── 수리 정보 ──
-    repair_content = models.TextField("비고", blank=True, help_text="추가 메모 (선택사항)")
-    used_parts = models.ManyToManyField(
-        Part,
-        through="TicketUsedPart",
-        verbose_name="사용 부품/공임",
-        related_name="tickets",
-        blank=True,
-    )
-    repair_cost = models.PositiveIntegerField("AS 비용", default=0, help_text="사용 부품/공임 단가 합산 (자동 계산)")
-    status = models.CharField(
-        "상태",
-        max_length=20,
-        choices=Status.choices,
-        default=Status.INBOUND,
-    )
-    hold_date = models.DateField("보류 처리일", null=True, blank=True, help_text="수리보류 상태로 변경된 날짜 (자동 기록)")
-
-    # ── 의뢰 정보 ──
-    outsource_company = models.ForeignKey(
-        OutsourceCompany,
-        on_delete=models.SET_NULL,
-        verbose_name="의뢰업체",
-        related_name="tickets",
-        null=True,
-        blank=True,
-    )
-    outsource_date = models.DateField("의뢰 날짜", null=True, blank=True)
-
-    # ── 출고 및 정산 ──
-    outbound_date = models.DateField("출고 날짜", null=True, blank=True)
-    estimate_status = models.BooleanField("견적서 추출", default=False)
-    tax_invoice = models.BooleanField("세금계산서 발행", default=False)
-
-    # ── 관리 필드 ──
-    created_at = models.DateTimeField("생성일", auto_now_add=True)
-    updated_at = models.DateTimeField("수정일", auto_now=True)
-
-    class Meta:
-        verbose_name = "AS 티켓"
-        verbose_name_plural = "AS 티켓"
-        ordering = ["-inbound_date", "-created_at"]
-
-    def clean(self):
-        """동일 툴+시리얼 번호가 출고 전(활성) 상태로 이미 존재하면 중복 방지"""
-        super().clean()
-        if self.tool_id and self.serial_number:
-            active_statuses = [
-                self.Status.INBOUND,
-                self.Status.ESTIMATE_DONE,
-                self.Status.OUTSOURCED,
-                self.Status.REPAIRED,
-                self.Status.HOLD,
-            ]
-            qs = ASTicket.objects.filter(
-                tool=self.tool,
-                serial_number=self.serial_number,
-                status__in=active_statuses,
-            )
-            if self.pk:
-                qs = qs.exclude(pk=self.pk)
-            if qs.exists():
-                raise ValidationError(
-                    {"serial_number": "이 장비(%(tool)s)의 시리얼 번호 '%(sn)s'은(는) "
-                     "현재 입고/수리 중인 티켓이 있습니다. 출고 완료 후 재입고해 주세요."},
-                    params={"tool": self.tool, "sn": self.serial_number},
-                )
-
-    def __str__(self):
-        company_name = self.company.name if self.company_id else "미지정 업체"
-        tool_name = str(self.tool) if self.tool_id else "미지정 장비"
-        return f"[{self.get_status_display()}] {company_name} - {tool_name} (S/N: {self.serial_number})"
-
-
-# ──────────────────────────────────────────────
-# Proxy Models (Admin 뷰 분리용)
-# ──────────────────────────────────────────────
-
-
-class InboundTicket(ASTicket):
-    """입고 등록 전용 프록시 모델"""
-
-    class Meta:
-        proxy = True
-        verbose_name = "입고 등록"
-        verbose_name_plural = "입고 등록"
-
-
-class RepairTicket(ASTicket):
-    """수리 기록 전용 프록시 모델"""
-
-    class Meta:
-        proxy = True
-        verbose_name = "수리 기록 등록"
-        verbose_name_plural = "수리 기록 등록"
-
-
-class OutboundTicket(ASTicket):
-    """출고 처리 전용 프록시 모델"""
-
-    class Meta:
-        proxy = True
-        verbose_name = "출고 등록"
-        verbose_name_plural = "출고 등록"
-
-
-class ASHistory(ASTicket):
-    """AS 통합 이력 조회 전용 프록시 모델"""
-
-    class Meta:
-        proxy = True
-        verbose_name = "AS 이력"
-        verbose_name_plural = "통합 이력"
-
-
-class EstimateTicket(ASTicket):
-    """견적서 발행 전용 프록시 모델 (데모)"""
-
-    class Meta:
-        proxy = True
-        verbose_name = "견적서 발행 (데모)"
-        verbose_name_plural = "견적서 발행 (데모)"
-
-
-class TaxInvoiceTicket(ASTicket):
-    """세금계산서 발행 처리 전용 프록시 모델"""
-
-    class Meta:
-        proxy = True
-        verbose_name = "세금계산서 등록"
-        verbose_name_plural = "세금계산서 등록"
-
-
-class OutsourcedTicket(ASTicket):
-    """수리의뢰 현황 전용 프록시 모델"""
-
-    class Meta:
-        proxy = True
-        verbose_name = "수리의뢰 현황"
-        verbose_name_plural = "수리의뢰 현황"
-
-
-class HoldTicket(ASTicket):
-    """수리보류 등록 전용 프록시 모델"""
-
-    class Meta:
-        proxy = True
-        verbose_name = "수리보류 등록"
-        verbose_name_plural = "수리보류 등록"
-
-
-class EstimateRegistration(ASTicket):
-    """견적등록 전용 프록시 모델 (기존 수리기록등록 + 수리보류등록을 대체)"""
-
-    class Meta:
-        proxy = True
-        verbose_name = "견적등록"
-        verbose_name_plural = "견적등록"
-
-
-class StatusRegistration(ASTicket):
-    """상태 등록 전용 프록시 모델 (출고/의뢰/보류 일괄처리를 통합)"""
-
-    class Meta:
-        proxy = True
-        verbose_name = "상태 등록"
-        verbose_name_plural = "상태 등록"
-
-
-# ──────────────────────────────────────────────
-# 개선사항 요청 게시판 (Improvement Request Board)
-# ──────────────────────────────────────────────
+# 이력 추적 라이브러리가 HistoricalPart를 이 모듈에 생성하므로 부품을 먼저 등록한다.
+# 기존 화면과 데이터 처리 스크립트의 as_app.models 가져오기 경로를 유지한다.
+from .tickets import (  # noqa: E402,F401
+    ASHistory, ASTicket, EstimateRegistration, EstimateTicket, HoldTicket, InboundBatch,
+    InboundTicket, OutboundTicket, OutsourcedTicket, RepairTicket, StatusRegistration, TaxInvoiceTicket,
+)
 
 
 class ImprovementRequest(models.Model):
     """포탈 개선사항 요청 게시판"""
 
     class Status(models.TextChoices):
+        """요청 접수부터 처리 결과까지 게시판 진행 상태를 구분한다."""
+
         PENDING = "PENDING", "접수"
         IN_PROGRESS = "IN_PROGRESS", "검토 중"
         COMPLETED = "COMPLETED", "반영 완료"
@@ -456,10 +215,12 @@ class ImprovementRequest(models.Model):
     updated_at = models.DateTimeField("수정일", auto_now=True)
 
     class Meta:
+        """포털 요청을 최근 작성 순으로 정렬한다."""
+
         verbose_name = "개선사항 요청"
         verbose_name_plural = "개선사항 요청"
         ordering = ["-created_at"]
 
     def __str__(self):
+        """진행 상태를 요청 제목 앞에 표시한다."""
         return f"[{self.get_status_display()}] {self.title}"
-

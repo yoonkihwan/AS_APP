@@ -10,6 +10,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const brandField = document.querySelector("#id_brand");
   if (!brandField) return;
 
+  // 선택된 브랜드의 장비만 세트에 추가할 수 있도록 후보를 표시한다.
   function filterToolsByBrand(brandId) {
     if (!brandId) return;
 

@@ -1,26 +1,30 @@
+"""현행 재고, 구 입출고 이력과 품목별 입출고 묶음을 관리한다."""
+
 import uuid
 from django.db import models
 from django.core.exceptions import ValidationError
-# Removing legacy Supplier, ReleaseSupplier, ItemName classes since we map to as_app models now.
 
 
-# ── Custom Managers ──────────────────────────────────────────
+# 재고를 조회할 때 현행 기록과 구 이력을 구분한다.
 
 class ActiveInventoryManager(models.Manager):
     """is_legacy=False인 신규 데이터만 반환하는 기본 매니저"""
     def get_queryset(self):
+        """신규 업무 목록에서 과거 이관 기록을 제외한다."""
         return super().get_queryset().filter(is_legacy=False)
 
 
 class LegacyInventoryManager(models.Manager):
     """is_legacy=True인 구 데이터만 반환하는 매니저"""
     def get_queryset(self):
+        """구 이력 조회에 이관된 기록만 제공한다."""
         return super().get_queryset().filter(is_legacy=True)
 
 
 class AllInventoryManager(models.Manager):
     """레거시 여부에 상관없이 전체를 반환하는 매니저 (관리용)"""
     def get_queryset(self):
+        """이력 대조와 이관을 위해 전체 기록을 반환한다."""
         return super().get_queryset()
 
 
@@ -42,11 +46,14 @@ class InventoryBatch(models.Model):
     )
 
     class Meta:
+        """최근 입고일과 등록 시간 순서로 묶음을 정렬한다."""
+
         verbose_name = "입고 등록"
         verbose_name_plural = "입고 등록"
         ordering = ["-inbound_date", "-created_at"]
 
     def __str__(self):
+        """입고일과 공급사, 실제 장비 수를 요약한다."""
         return f"{self.inbound_date} | {self.supplier.name} ({self.inventories.count()}건)"
 
 class OutboundBatch(models.Model):
@@ -67,14 +74,19 @@ class OutboundBatch(models.Model):
     )
 
     class Meta:
+        """가장 최근에 출고한 묶음을 먼저 표시한다."""
+
         verbose_name = "출고 등록"
         verbose_name_plural = "출고 등록"
         ordering = ["-release_date", "-created_at"]
 
     def __str__(self):
+        """출고일과 매출처, 품목 행 수를 표시한다."""
         return f"{self.release_date} | {self.release_company.name} ({self.tickets.count()}건)"
 
 class OutboundTicket(models.Model):
+    """한 품목의 출고 수량과 실제로 출고한 장비들을 연결한다."""
+
     batch = models.ForeignKey(
         OutboundBatch,
         on_delete=models.CASCADE,
@@ -106,10 +118,13 @@ class OutboundTicket(models.Model):
     )
 
     class Meta:
+        """출고 등록 양식의 행 제목을 정한다."""
+
         verbose_name = "출고등록 티켓"
         verbose_name_plural = "출고등록 티켓"
         
     def __str__(self):
+        """모델명과 실제 출고 수량을 표시한다."""
         return f"{self.tool.model_name} ({self.quantity}개)"
 
 class Inventory(models.Model):
@@ -178,6 +193,8 @@ class Inventory(models.Model):
     all_objects = AllInventoryManager()
 
     class Meta:
+        """최근 입고일과 모델명을 기준으로 이력을 정렬한다."""
+
         verbose_name = "통합 입출고 이력"
         verbose_name_plural = "통합 입출고 이력"
         ordering = ['-date', 'tool__model_name']
@@ -254,6 +271,7 @@ class Inventory(models.Model):
         )
 
     def save(self, *args, **kwargs):
+        """직접 저장하는 경로에서도 시리얼 형식을 조회와 동일하게 맞춘다."""
         self.serial = self.normalize_serial(self.serial)
         super().save(*args, **kwargs)
 
@@ -268,6 +286,7 @@ class Inventory(models.Model):
                 )
 
     def __str__(self):
+        """상태와 모델명, 존재하는 경우 시리얼 번호를 함께 표시한다."""
         base_str = f"[{self.status}] {self.tool.model_name}"
         if self.serial:
             base_str += f" (S/N: {self.serial})"
@@ -278,6 +297,8 @@ class Inventory(models.Model):
 class InboundInventory(Inventory):
     """입고 등록 전용 프록시 모델 (숨김 처리 또는 단일 조회용)"""
     class Meta:
+        """입고 이력에 재고 테이블을 그대로 사용한다."""
+
         proxy = True
         verbose_name = "개별 입고 내역"
         verbose_name_plural = "개별 입고 내역"
@@ -285,6 +306,8 @@ class InboundInventory(Inventory):
 class OutboundInventory(Inventory):
     """출고 등록 전용 프록시 모델"""
     class Meta:
+        """출고 이력에 재고 테이블을 그대로 사용한다."""
+
         proxy = True
         verbose_name = "출고 등록"
         verbose_name_plural = "출고 등록"
@@ -294,6 +317,8 @@ class LegacyInventory(Inventory):
     legacy_objects = LegacyInventoryManager()
 
     class Meta:
+        """구 이력 목록을 별도 이름의 읽기 전용 화면으로 구분한다."""
+
         proxy = True
         verbose_name = "통합 입출고 이력(구)"
         verbose_name_plural = "통합 입출고 이력(구)"
@@ -303,6 +328,8 @@ from master_data.models import Tool
 class ToolStockSummary(Tool):
     """툴별 현재 재고 수량 및 시리얼 조회를 위한 프록시 모델"""
     class Meta:
+        """장비 기준정보를 재고 현황 화면과 연결한다."""
+
         proxy = True
         verbose_name = "재고 현황"
         verbose_name_plural = "재고"
@@ -317,9 +344,12 @@ class TodoItem(models.Model):
     updated_at = models.DateTimeField("수정일", auto_now=True)
 
     class Meta:
+        """미완료 할 일을 먼저 두고 최근 등록 순으로 정렬한다."""
+
         verbose_name = "할 일"
         verbose_name_plural = "할 일 목록"
         ordering = ["is_done", "-created_at"]
 
     def __str__(self):
+        """할 일 제목을 표시한다."""
         return self.title

@@ -5,14 +5,14 @@ AS 관리 다중 선택 필터 시스템 (Multi-Select Filter Bar)
 상태/매출처/브랜드/날짜를 다중 선택 드롭다운 + [적용] 버튼으로 한 번에 필터링합니다.
 """
 
-from django.contrib.admin import SimpleListFilter
 from django.contrib.admin.views.main import ChangeList
 
 
 class MultiSelectChangeList(ChangeList):
-    """Ignore custom `mf_*` params inside Django admin's built-in filter pipeline."""
+    """다중 선택 파라미터가 Django 기본 필터와 중복 적용되지 않게 한다."""
 
     def get_filters_params(self, params=None):
+        """직접 처리하는 조건만 떼어내고 관리자 기본 조건은 유지한다."""
         lookup_params = super().get_filters_params(params)
         for key in list(lookup_params.keys()):
             if self.model_admin._is_allowed_multi_filter_lookup(key):
@@ -42,7 +42,7 @@ class MultiSelectFilterMixin:
     multi_select_filters = []
 
     def _is_allowed_multi_filter_lookup(self, lookup):
-        """Return True when the query param belongs to this mixin's custom filter set."""
+        """현재 화면에서 선언한 다중 선택 필터와 기간 조건만 허용한다."""
         if not lookup.startswith("mf_"):
             return False
 
@@ -55,16 +55,13 @@ class MultiSelectFilterMixin:
         return any(f_conf.get("key") == key for f_conf in self.multi_select_filters)
 
     def lookup_allowed(self, lookup, value, request=None):
-        """
-        Allow custom filter query params to pass Django admin changelist validation.
-
-        Without this, the admin redirects to `?e=1` and drops the active filters.
-        """
+        """사용자 정의 필터도 목록 이동 시 유지되게 한다."""
         if self._is_allowed_multi_filter_lookup(lookup):
             return True
         return super().lookup_allowed(lookup, value, request)
 
     def get_changelist(self, request, **kwargs):
+        """다중 선택 파라미터를 인식하는 목록 클래스를 사용한다."""
         return MultiSelectChangeList
 
     def get_multi_select_filter_context(self, request):
@@ -72,7 +69,6 @@ class MultiSelectFilterMixin:
         필터 바에 필요한 context 데이터를 구성합니다.
         각 필터의 옵션 목록과 현재 선택된 값을 반환합니다.
         """
-        from .models import ASTicket
         filters_context = []
 
         for f_conf in self.multi_select_filters:
@@ -145,39 +141,23 @@ class MultiSelectFilterMixin:
         """
         pills = []
         for fc in filters_context:
-            if fc["type"] in ("choices", "fk"):
-                for opt in fc["options"]:
-                    if opt["selected"]:
-                        pills.append({
-                            "key": fc["key"],
-                            "value": opt["value"],
-                            "label": f'{fc["label"]}: {opt["label"]}',
-                        })
-            elif fc["type"] == "date_range":
-                if fc.get("date_from") or fc.get("date_to"):
-                    date_label_parts = []
-                    if fc.get("date_from"):
-                        date_label_parts.append(fc["date_from"])
-                    else:
-                        date_label_parts.append("~")
-                    date_label_parts.append("~")
-                    if fc.get("date_to"):
-                        date_label_parts.append(fc["date_to"])
-                    else:
-                        date_label_parts.append("~")
+            if fc["type"] == "date_range":
+                start, end = fc.get("date_from"), fc.get("date_to")
+                if start or end:
                     pills.append({
                         "key": fc["key"],
                         "value": "__date_range__",
-                        "label": f'{fc["label"]}: {" ".join(date_label_parts)}',
+                        "label": f'{fc["label"]}: {start or "~"} ~ {end or "~"}',
                     })
-            elif fc["type"] == "boolean":
-                for opt in fc["options"]:
-                    if opt["selected"]:
-                        pills.append({
-                            "key": fc["key"],
-                            "value": opt["value"],
-                            "label": f'{fc["label"]}: {opt["label"]}',
-                        })
+                continue
+            # 상태·거래처·발행 여부는 같은 방식으로 선택값과 표시명을 연결한다.
+            for option in fc["options"]:
+                if option["selected"]:
+                    pills.append({
+                        "key": fc["key"],
+                        "value": option["value"],
+                        "label": f'{fc["label"]}: {option["label"]}',
+                    })
         return pills
 
     def apply_multi_select_filters(self, request, queryset):

@@ -1,292 +1,17 @@
+// 출고 등록에서 시리얼을 스캔한 순서대로 품목 행과 수량을 반영한다.
 document.addEventListener("DOMContentLoaded", function () {
-  /**
-   * 출고 등록 인라인 폼셋 스크립트 (Outbound Fast Form)
-   * 1. 브랜드 선택 -> 품목 목록 갱신 -> 재고(시리얼) 목록 및 현재 재고량 갱신
-   * 2. 바코드 스캔 시:
-   *    - 동일 품목 행이 이미 있으면 해당 행에 시리얼 체크 추가
-   *    - 빈 행이 있으면 빈 행에 품목/시리얼 세팅
-   *    - 다른 품목이 이미 선택되어 빈 행이 없으면 자동으로 새 티켓(행)을 추가하여 동시 출고 지원
-   * 3. 박스에 인쇄된 품목명 바코드나 마스터 바코드(TOOL-...) 오스캔 시 시리얼로 오인식하지 않고 자동 차단
-   */
+  const { convertHangulToEnglish } = InventoryScanner;
+  const { playBeep, showToast } = InventoryScanner.createFeedback("outbound-barcode-toast", "#4f46e5", 0.1);
+  const { updateToolOptions, updateInventoryOptions, updateQuantityLogic, getActiveTicketRows }
+    = InventoryScanner.outboundRows(playBeep);
 
-  // ── 1. 한글(2벌식) -> 영문 QWERTY 역변환 ──
-  const CHO = ['r', 'R', 's', 'e', 'E', 'f', 'a', 'q', 'Q', 't', 'T', 'd', 'w', 'W', 'c', 'z', 'x', 'v', 'g'];
-  const JUNG = ['k', 'o', 'i', 'O', 'j', 'p', 'u', 'P', 'h', 'hk', 'ho', 'hl', 'y', 'n', 'nj', 'np', 'nl', 'b', 'm', 'ml', 'l'];
-  const JONG = ['', 'r', 'R', 'rt', 's', 'sw', 'sg', 'e', 'f', 'fr', 'fa', 'fq', 'ft', 'fx', 'fv', 'fg', 'a', 'q', 'qt', 't', 'T', 'd', 'w', 'c', 'z', 'x', 'v', 'g'];
-  const JAMO_TO_ENG = {
-    'ㄱ': 'r', 'ㄲ': 'R', 'ㄴ': 's', 'ㄷ': 'e', 'ㄸ': 'E', 'ㄹ': 'f',
-    'ㅁ': 'a', 'ㅂ': 'q', 'ㅃ': 'Q', 'ㅅ': 't', 'ㅆ': 'T', 'ㅇ': 'd',
-    'ㅈ': 'w', 'ㅉ': 'W', 'ㅊ': 'c', 'ㅋ': 'z', 'ㅌ': 'x', 'ㅍ': 'v', 'ㅎ': 'g',
-    'ㅏ': 'k', 'ㅐ': 'o', 'ㅑ': 'i', 'ㅒ': 'O', 'ㅓ': 'j', 'ㅔ': 'p',
-    'ㅕ': 'u', 'ㅖ': 'P', 'ㅗ': 'h', 'ㅘ': 'hk', 'ㅙ': 'ho', 'ㅚ': 'hl',
-    'ㅛ': 'y', 'ㅜ': 'n', 'ㅝ': 'nj', 'ㅞ': 'np', 'ㅟ': 'nl', 'ㅠ': 'b',
-    'ㅡ': 'm', 'ㅢ': 'ml', 'ㅣ': 'l',
-    'ㄳ': 'rt', 'ㄵ': 'sw', 'ㄶ': 'sg', 'ㄺ': 'fr', 'ㄻ': 'fa',
-    'ㄼ': 'fq', 'ㄽ': 'ft', 'ㄾ': 'fx', 'ㄿ': 'fv', 'ㅀ': 'fg', 'ㅄ': 'qt'
-  };
-
-  function convertHangulToEnglish(str) {
-    if (!str) return '';
-    let result = '';
-    for (let i = 0; i < str.length; i++) {
-      const code = str.charCodeAt(i);
-      if (code >= 0xAC00 && code <= 0xD7A3) {
-        const offset = code - 0xAC00;
-        result += CHO[Math.floor(offset / 588)] + JUNG[Math.floor((offset % 588) / 28)] + JONG[offset % 28];
-      } else if (JAMO_TO_ENG[str[i]]) {
-        result += JAMO_TO_ENG[str[i]];
-      } else {
-        result += str[i];
-      }
-    }
-    return result;
-  }
-
+  // 입고와 달리 품목 코드만으로는 출고할 실물을 특정할 수 없다.
   function isMasterBarcode(str) {
     const norm = str.replace(/[;_\-]/g, ':').toUpperCase();
     return /^(?:T?O?O?L)?:?\d+:\d+$/.test(norm) || norm.startsWith("TOOL:") || norm.startsWith("OOL:");
   }
 
-  // ── 2. 사운드 및 토스트 알림 ──
-  let audioCtx = null;
-  function playBeep(freq = 1500, duration = 0.08) {
-    try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.frequency.value = freq;
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration);
-    } catch (e) {}
-  }
-
-  function showToast(msg, isWarning = false) {
-    let toast = document.getElementById("outbound-barcode-toast");
-    if (!toast) {
-      toast = document.createElement("div");
-      toast.id = "outbound-barcode-toast";
-      toast.style.cssText = "position:fixed; top:24px; right:24px; z-index:999999; color:#fff; font-weight:700; font-size:14px; padding:12px 20px; border-radius:8px; box-shadow:0 4px 16px rgba(0,0,0,0.2); transition:opacity 0.25s ease; pointer-events:none;";
-      document.body.appendChild(toast);
-    }
-    toast.style.background = isWarning ? "#dc2626" : "#4f46e5";
-    toast.textContent = msg;
-    toast.style.opacity = "1";
-    clearTimeout(toast._timeout);
-    toast._timeout = setTimeout(() => {
-      toast.style.opacity = "0";
-    }, 3000);
-  }
-
-  // ── 3. 브랜드 -> 툴 -> 시리얼 목록 로드 ──
-  function updateToolOptions(row, brandId, targetToolId = null, onComplete = null) {
-    const toolSelect = row.querySelector("select[name$='-tool']");
-    if (!toolSelect) return;
-
-    if (!brandId) {
-      toolSelect.innerHTML = '<option value="">---------</option>';
-      if (onComplete) onComplete();
-      return;
-    }
-
-    fetch(`/api/tools-by-brand/?brand_id=${brandId}`)
-      .then((response) => response.json())
-      .then((data) => {
-        const currentToolId = targetToolId || toolSelect.value;
-        toolSelect.innerHTML = '<option value="">---------</option>';
-
-        data.tools.forEach((tool) => {
-          const option = document.createElement("option");
-          option.value = tool.id;
-          option.textContent = tool.model_name;
-          if (String(tool.id) === String(currentToolId)) {
-            option.selected = true;
-          }
-          toolSelect.appendChild(option);
-        });
-
-        if (targetToolId) {
-          toolSelect.value = String(targetToolId);
-        }
-
-        if (onComplete) onComplete();
-      })
-      .catch((err) => {
-        console.error("Error fetching tools:", err);
-        if (onComplete) onComplete();
-      });
-  }
-
-  function updateInventoryOptions(row, toolId, targetSerial = null) {
-    const inventoryTd = row.querySelector(".field-inventories");
-    if (!inventoryTd) return;
-
-    const currentStockInput = row.querySelector("input[name$='-current_stock']");
-    const rowPrefix = row.id || "";
-
-    if (targetSerial) {
-      if (!row._pendingSerials) row._pendingSerials = new Set();
-      row._pendingSerials.add(targetSerial.trim().toUpperCase());
-    }
-
-    if (!toolId) {
-      Array.from(inventoryTd.querySelectorAll('input[type="checkbox"]')).forEach(cb => {
-        const wrapperDiv = cb.closest('div');
-        if (wrapperDiv) wrapperDiv.remove();
-      });
-      if (currentStockInput) currentStockInput.value = "0";
-      updateQuantityLogic(row);
-      return;
-    }
-
-    fetch(`/api/inventory-by-tool/?tool_id=${toolId}`)
-      .then((response) => response.json())
-      .then((data) => {
-        delete row.dataset.pendingToolId;
-
-        const existingCheckboxes = Array.from(inventoryTd.querySelectorAll('input[type="checkbox"]'));
-        const checkedValues = existingCheckboxes.filter(cb => cb.checked).map(cb => String(cb.value));
-        const checkedSerials = existingCheckboxes
-          .filter(cb => cb.checked && cb.getAttribute('data-serial'))
-          .map(cb => cb.getAttribute('data-serial').trim().toUpperCase());
-
-        if (row._pendingSerials) {
-          row._pendingSerials.forEach(s => {
-            if (!checkedSerials.includes(s)) checkedSerials.push(s);
-          });
-          row._pendingSerials.clear();
-        }
-
-        existingCheckboxes.forEach(cb => {
-          const wrapperDiv = cb.closest('div');
-          if (wrapperDiv) wrapperDiv.remove();
-        });
-
-        const count = data.inventory.length;
-        if (currentStockInput) currentStockInput.value = count;
-
-        let container = inventoryTd.querySelector('.dynamic-checkbox-container');
-        if (!container) {
-          container = document.createElement('div');
-          container.className = 'dynamic-checkbox-container';
-          container.style.marginTop = '8px';
-          container.style.maxHeight = '150px';
-          container.style.overflowY = 'auto';
-          inventoryTd.appendChild(container);
-        } else {
-          container.innerHTML = '';
-        }
-
-        data.inventory.forEach((inv, index) => {
-          const wrapper = document.createElement("div");
-          wrapper.style.display = "flex";
-          wrapper.style.alignItems = "center";
-          wrapper.style.marginBottom = "4px";
-          wrapper.style.padding = "2px 4px";
-          wrapper.style.borderRadius = "4px";
-          wrapper.style.transition = "background-color 0.3s ease";
-
-          const cb = document.createElement("input");
-          cb.type = "checkbox";
-          cb.name = rowPrefix + "-inventories";
-          cb.value = inv.id;
-          cb.id = rowPrefix + "-inventories_" + index;
-          const invSerial = (inv.serial || '').trim();
-          cb.setAttribute('data-serial', invSerial);
-
-          if (
-            checkedValues.includes(String(inv.id)) ||
-            (invSerial && checkedSerials.includes(invSerial.toUpperCase()))
-          ) {
-            cb.checked = true;
-            wrapper.style.backgroundColor = "rgba(16, 185, 129, 0.2)";
-          }
-
-          const lbl = document.createElement("label");
-          lbl.htmlFor = cb.id;
-          lbl.textContent = invSerial ? ` ${invSerial}` : ` S/N: 없음 (${inv.id.substring(0, 8)}...)`;
-          lbl.style.marginLeft = "8px";
-          lbl.style.fontSize = "0.875rem";
-          lbl.style.cursor = "pointer";
-
-          wrapper.appendChild(cb);
-          wrapper.appendChild(lbl);
-          container.appendChild(wrapper);
-        });
-
-        updateQuantityLogic(row);
-
-        if (targetSerial) {
-          playBeep(1800, 0.12);
-        }
-      })
-      .catch((err) => {
-        delete row.dataset.pendingToolId;
-        console.error("Error fetching inventory:", err);
-      });
-  }
-
-  function updateQuantityLogic(row) {
-    const quantityInput = row.querySelector("input[name$='-quantity']");
-    if (!quantityInput) return;
-
-    let hasSerial = false;
-    let hasItems = false;
-    const allLabels = row.querySelectorAll(".field-inventories label");
-    if (allLabels.length > 0) {
-      hasItems = true;
-      allLabels.forEach(lbl => {
-        if (!lbl.textContent.includes("S/N: 없음")) {
-          hasSerial = true;
-        }
-      });
-    }
-
-    const checkedBoxes = row.querySelectorAll("input[type='checkbox'][name$='-inventories']:checked");
-    const selectedCount = checkedBoxes.length;
-
-    quantityInput.style.backgroundColor = 'transparent';
-    quantityInput.style.color = 'inherit';
-
-    if (!hasItems || hasSerial) {
-      quantityInput.readOnly = true;
-      quantityInput.style.pointerEvents = 'none';
-      quantityInput.style.opacity = '0.5';
-
-      if (hasSerial) {
-        row.querySelectorAll("input[type='checkbox'][name$='-inventories']").forEach(cb => {
-          cb.disabled = false;
-        });
-      }
-
-      if (selectedCount > 0) {
-        quantityInput.value = selectedCount;
-      } else {
-        quantityInput.value = 1;
-      }
-    } else {
-      quantityInput.readOnly = false;
-      quantityInput.style.pointerEvents = 'auto';
-      quantityInput.style.opacity = '1';
-
-      row.querySelectorAll("input[type='checkbox'][name$='-inventories']").forEach(cb => {
-        cb.disabled = true;
-        cb.checked = false;
-      });
-    }
-  }
-
-  function getActiveTicketRows() {
-    return Array.from(
-      document.querySelectorAll("tr.form-row:not(.empty-form), tr.dynamic-tickets:not(.empty-form)")
-    );
-  }
-
-  // ── 4. 바코드 스캔 처리 핵심 함수 (다중 품목 자동 행 추가 지원) ──
+  // ── 바코드 스캔 처리 핵심 함수 (다중 품목 자동 행 추가 지원) ──
   function handleScannedSerial(rawSerial) {
     const serial = convertHangulToEnglish(rawSerial).trim().toUpperCase();
     if (!serial) return;
@@ -407,14 +132,14 @@ document.addEventListener("DOMContentLoaded", function () {
     }, 300);
   }
 
-  // ── 5. 출고날짜 오염 방어 ──
+  // ── 출고날짜 오염 방어 ──
   const releaseDateInput = document.querySelector("input[name='release_date']");
   if (releaseDateInput && document.activeElement === releaseDateInput) {
     releaseDateInput.blur();
   }
   let initialReleaseDate = releaseDateInput ? releaseDateInput.value : "";
 
-  // ── 6. 글로벌 바코드 스캐너 리스너 (70ms 이하 스캔) ──
+  // ── 글로벌 바코드 스캐너 리스너 (70ms 이하 스캔) ──
   let scanBuffer = [];
   let lastKeyTime = 0;
   const SCAN_INTERVAL = 70;
@@ -455,7 +180,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   });
 
-  // ── 7. 수동 드롭다운 및 수량 변경 이벤트 위임 ──
+  // ── 수동 드롭다운 및 수량 변경 이벤트 위임 ──
   document.body.addEventListener("change", function (e) {
     if (e.target.matches("select[name$='-brand']")) {
       const row = e.target.closest("tr");
@@ -489,6 +214,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   });
 
+  // 직접 입력한 수량은 현재 행의 재고 수를 넘지 않게 제한한다.
   document.body.addEventListener("input", function (e) {
     if (e.target.matches("input[name$='-quantity']")) {
       const row = e.target.closest("tr");

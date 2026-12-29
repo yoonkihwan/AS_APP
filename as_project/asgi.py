@@ -1,11 +1,4 @@
-"""
-ASGI config for as_project project.
-
-It exposes the ASGI callable as a module-level variable named ``application``.
-
-For more information on this file, see
-https://docs.djangoproject.com/en/5.2/howto/deployment/asgi/
-"""
+"""ASGI 서버가 Django 애플리케이션을 불러오는 진입점이다."""
 
 import os
 

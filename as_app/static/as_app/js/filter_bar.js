@@ -15,6 +15,7 @@
         initFilterBar();
     });
 
+    // 다중 필터가 있는 목록에서만 기본 사이드바를 대체한다.
     function initFilterBar() {
         const filterBar = document.getElementById("multi-filter-bar");
         if (!filterBar) return;
@@ -168,6 +169,7 @@
         });
     }
 
+    // 로컬 날짜가 시간대 변환으로 달라지지 않도록 연·월·일을 직접 조합한다.
     function formatDate(date) {
         const y = date.getFullYear();
         const m = String(date.getMonth() + 1).padStart(2, "0");

@@ -1,11 +1,11 @@
 #!/usr/bin/env python
-"""Django's command-line utility for administrative tasks."""
+"""AS_APP의 Django 관리 명령을 실행한다."""
 import os
 import sys
 
 
 def main():
-    """Run administrative tasks."""
+    """개발 서버 기본 포트를 지정하고 Django 명령행으로 전달한다."""
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "as_project.settings")
     try:
         from django.core.management import execute_from_command_line

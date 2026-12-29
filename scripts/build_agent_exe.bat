@@ -22,19 +22,23 @@ if %errorlevel% equ 0 (
     if not exist "dist\barcode_agent_pack" mkdir "dist\barcode_agent_pack"
     if exist "dist\barcode_agent_pack\시작프로그램_자동등록.bat" del /f /q "dist\barcode_agent_pack\시작프로그램_자동등록.bat"
     copy /y "dist\barcode_agent.exe" "dist\barcode_agent_pack\barcode_agent.exe" > nul
-    (
-        echo [SETTINGS]
-        echo server_url = https://cheng-1.com
-        echo max_key_interval_sec = 0.065
-        echo min_serial_length = 4
-        echo beep_on_scan = True
-    ) > "dist\barcode_agent_pack\agent_config.ini"
+    rem 재빌드 시 기존 설정을 보존하고 신규 배포 폴더에는 로컬 기본값만 넣는다.
+    if not exist "dist\barcode_agent_pack\agent_config.ini" (
+        (
+            echo [SETTINGS]
+            echo server_url = http://127.0.0.1:8001
+            echo max_key_interval_sec = 0.065
+            echo min_serial_length = 4
+            echo beep_on_scan = True
+        ) > "dist\barcode_agent_pack\agent_config.ini"
+    )
 
     echo.
     echo =======================================================
     echo  빌드 완료!
     echo  배포 폴더: dist\barcode_agent_pack
-    echo  안의 파일들을 다른 PC에 복사하십시오.
+    echo  기존 PC는 EXE만 교체하고 agent_config.ini는 유지하세요.
+    echo  신규 PC는 실행 전 agent_config.ini에서 접속 서버 주소를 확인하세요.
     echo =======================================================
 ) else (
     echo.

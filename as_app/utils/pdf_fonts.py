@@ -1,3 +1,5 @@
+"""서버와 Windows에서 같은 한글 글꼴로 보고서를 생성한다."""
+
 import os
 from django.conf import settings
 from reportlab.pdfbase import pdfmetrics

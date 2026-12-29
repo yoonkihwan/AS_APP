@@ -31,3 +31,40 @@ extract_*.py
 build/
 dist/
 *.spec
+/tool_inventory/_internal/
+/tool_inventory/TOOL 입출고 관리.exe
+
+# 원본 서류, 개인 설정과 백업은 저장소 밖에서 관리한다.
+# 이미 추적 중인 구 DB와 예시 설정에는 소급 적용되지 않는다.
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.db
+*.db-*
+*.sqlite*
+*.dump
+*.backup
+*.sql
+*.sql.gz
+*.bak
+*.7z
+*.zip
+*.rar
+*.tar
+*.tar.*
+*.gz
+*.[xX][lL][sStT]*
+*.[pP][dD][fF]
+*.[cC][sS][vV]
+*.[hH][wW][pP]*
+*.[dD][oO][cC]*
+*.[oO][dD][sS]
+~$*
+/private/
+/incoming/
+/exports/
+/backups/
+ERP_summary*.txt

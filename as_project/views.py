@@ -1,3 +1,5 @@
+"""직원 로그인과 가입, 개선사항 게시판의 요청을 처리한다."""
+
 from django.shortcuts import render, redirect
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth import login as auth_login, logout as auth_logout

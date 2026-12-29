@@ -18,7 +18,7 @@ echo [*] Django 로컬 서버(포트 8001) 구동 시작...
 echo.
 echo  👉 포탈 메인: http://127.0.0.1:8001/
 echo  👉 툴 관리 대시보드: http://127.0.0.1:8001/inventory/
-echo  👉 ⚡ 바코드 입출고: http://127.0.0.1:8001/inventory/barcode-manage/
+echo  👉 품목 바코드 출력: http://127.0.0.1:8001/inventory/barcode-sheet/
 echo.
 echo =======================================================
 echo  서버를 중지하려면 이 창에서 Ctrl + C 를 누르십시오.

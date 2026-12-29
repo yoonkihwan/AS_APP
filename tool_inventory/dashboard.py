@@ -1,4 +1,5 @@
-from django.urls import reverse_lazy
+"""툴 대시보드의 최근 입출고와 공동 할 일을 집계한다."""
+
 from django.db.models import Count
 
 

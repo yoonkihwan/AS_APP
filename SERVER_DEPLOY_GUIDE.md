@@ -1,115 +1,71 @@
-# 🚀 메인 서버(라즈베리파이) 배포 및 업데이트 가이드
+# 라즈베리파이 서버 반영 절차
 
-이 문서는 로컬 개발 환경(Windows)에서 기능 수정/추가 후, 실제 서비스 중인 **메인 운영 서버(라즈베리파이 / `cheng-1.com`)**에 최신 버전을 안전하게 배포하고 업데이트하는 표준 절차서입니다.
+**기존 서버에서 코드를 먼저 교체하면 DB 연결이나 로그인이 중단될 수 있다.** 아래 설정을 준비하고 기존 서비스와 분리된 환경에서 점검한 뒤 전환한다. 기존 서버가 이전 버전의 마이그레이션을 모두 적용했다면 입고일자 표시명을 맞추는 이력 한 건만 추가된다. 업무 테이블과 저장된 날짜는 그대로 유지된다.
 
----
+## 1. 배포 전 확인
 
-## 📌 1. 시스템 환경 개요
+- 이전 운영 문서에는 `/home/cheng/AS_APP`, `as_app.service`, `https://cheng-1.com`이 기록되어 있다. 실제 서비스 경로, 서비스 계정, 직원 브라우저 주소와 Windows 실행 파일 옆 `agent_config.ini`의 `server_url`을 현장에서 대조한다. 중계 방식은 설치된 서버에서 확인한다.
+- 현재 배포 버전과 설정을 안전한 곳에 기록하고 PostgreSQL 백업을 만든다. 분리된 DB로 복원해 현행 재고 수량, 구 이력 건수와 최근 입출고 건을 비교한다. 고객 정보가 든 DB나 인증정보를 저장소 또는 채팅에 올리지 않는다.
+- 과거 Git 이력에 포함된 관리자 암호, DB 암호, Django 서명 키는 노출된 값으로 취급한다. 관리자 암호를 즉시 교체하고 계정·승격 기록을 점검한다. DB 접속 정보는 전환 시점에 교체하고 기존 인증정보를 폐기한다. 다른 서비스가 같은 DB 계정을 쓰는지도 확인한다. 서명 키는 새로 생성해 고정한다. 키 교체 후 사용자는 다시 로그인한다.
+- 폐기된 `/inventory/barcode-manage/`, `/inventory/barcode-api/inbound/`, `/inventory/barcode-api/outbound/`, `/hr/` 요청이 운영 로그에 남아 있는지 확인한다. 외부 프로그램의 실제 호출이 있으면 전환 전에 등록 폼으로의 이행 여부를 확인한다. 로그에 담긴 시리얼과 사용자 정보는 공유하지 않는다.
 
-| 구분 | 로컬 개발 환경 (내 PC) | 메인 운영 서버 (라즈베리파이) |
-| :--- | :--- | :--- |
-| **운영체제** | Windows 11 | Debian GNU/Linux 13 (Pi-Server) |
-| **실행 위치** | `C:\Users\rlao1\AS_APP` (단일 통합 본진) | `/home/cheng/AS_APP` |
-| **가상환경** | `.\venv\Scripts\python.exe` (Python 3.12) | `source venv/bin/activate` |
-| **데이터베이스** | **SQLite (`db.sqlite3`)** / `DATABASE_URL` 설정 시 PostgreSQL | **PostgreSQL** (`5432`) |
-| **웹 접속 주소** | `http://127.0.0.1:8001/` (로컬 테스트용) | **`https://cheng-1.com`** (실서비스 운영용) |
-| **원클릭 실행** | `run_local.bat` 더블 클릭 | 백그라운드 서비스 자동 구동 |
+## 2. 서버 환경변수
 
----
+서비스와 관리 명령을 실행하는 셸에서 같은 값을 읽게 한다. 프로젝트 폴더에 `.env`를 만들기만 해서는 적용되지 않는다. 예를 들어 systemd에서는 저장소 밖의 접근 제한 파일을 `[Service]`의 `EnvironmentFile=/etc/as_app/server.env`로 지정한다. 서비스 파일을 변경하면 `systemctl daemon-reload`가 필요하다. 실제 값을 명령행 인자, 캡처, Git에 남기지 않는다.
 
-## 🔄 2. 표준 업데이트 2단계 절차
+| 항목 | 설정 방법 |
+|---|---|
+| `DATABASE_URL` | 기존 PostgreSQL의 호스트, 포트, 계정, DB 이름을 확인한다. 형식은 `postgresql://USER:PASSWORD@HOST:PORT/DBNAME`이며 사용자명·암호의 특수 문자는 URL 인코딩한다. Linux에서 누락되면 시작이 중단된다. |
+| `SECRET_KEY` | 안전한 난수로 새 키를 한 번 생성해 보관한다. 50자 이상이며 모든 프로세스에서 동일해야 한다. 과거 키는 재사용하지 않는다. |
+| `DEBUG` | `False` |
+| `ALLOWED_HOSTS` | 실제 접속 호스트만 쉼표로 구분한다. 예시는 `erp.example.org,127.0.0.1`이다. 스킴, 포트, 와일드카드는 제외한다. |
+| `CSRF_TRUSTED_ORIGINS` | 신뢰하는 외부 출처가 필요하면 `https://erp.example.org`처럼 스킴과 필요한 포트만 쓴다. 경로와 끝의 슬래시는 제외한다. |
 
-코드 수정 후 메인 서버에 반영할 때는 반드시 **[1단계: 내 PC]** ➔ **[2단계: 메인 서버]** 순서로 진행합니다.
+외부 호스트를 설정하면 로그인 쿠키와 CSRF 쿠키는 HTTPS에서만 전송된다. 기존에 HTTP로 직접 접속하는 PC가 있다면 HTTPS 주소부터 준비한다. 운영용 키는 서버의 비공개 셸에서 다음 명령으로 만들 수 있다. 출력은 비밀 저장소에만 보관한다.
 
-### [1단계] 로컬 개발 PC (Windows)에서 작업
-
-로컬에서 기능 개발 및 `http://127.0.0.1:8001/` 테스트를 완료한 후 GitHub 저장소로 푸시합니다.
-
-```powershell
-# 1. 변경된 파일 확인
-git status
-
-# 2. 변경사항 스테이징 및 커밋
-git add .
-git commit -m "feat/fix: 작업 내용 요약"
-
-# 3. GitHub 원격 저장소(origin/main)로 푸시
-git push origin main
+```sh
+venv/bin/python -c 'import secrets; print(secrets.token_urlsafe(64))'
 ```
 
----
+### HTTPS 중계
 
-### [2단계] 메인 서버 (라즈베리파이)에서 반영
+- 외부 HTTP 요청은 중계 서버 또는 Django 한 곳에서 HTTPS로 전환한다. 중계 서버가 외부에서 보낸 `X-Forwarded-Proto`를 제거하고 정확한 값을 다시 설정하며 앱 직접 접속을 차단하는 경우에만 `TRUST_PROXY_HTTPS=True`를 사용한다.
+- Django에서 직접 전환하려면 HTTPS 인식 여부를 확인한 뒤 `SECURE_SSL_REDIRECT=True`를 적용한다. 중계 서버에서 이미 전환하면 Django의 리디렉션은 꺼 둘 수 있다. 로그인 후 같은 주소가 반복되면 전달 헤더와 전환 위치를 확인한다.
+- `SECURE_HSTS_SECONDS`는 기본 0이다. 인증서와 전체 접속 경로를 확인한 후 짧은 시간부터 적용한다. 모든 하위 도메인의 HTTPS와 장기 운영이 확인되기 전까지 `SECURE_HSTS_INCLUDE_SUBDOMAINS`와 `SECURE_HSTS_PRELOAD`는 기본값인 `False`를 유지한다. 두 번째 설정은 사전 등록 의사를 나타내는 헤더만 추가한다. `check --deploy`의 관련 경고는 중계 구성과 함께 검토한다.
 
-라즈베리파이 화면(또는 SSH 터미널)에서 아래 명령어를 순서대로 실행합니다.
+## 3. 검증과 전환
 
-```bash
-# 1. 프로젝트 폴더로 이동
-cd ~/AS_APP
+1. 분리된 릴리스 폴더와 가상환경에 검토한 버전을 준비한다. 먼저 복원한 테스트 DB에 연결한다. 설정이 적용된 해당 폴더에서 다음을 실행한다.
 
-# 2. GitHub에서 최신 코드 내려받기
-git pull origin main
-
-# 3. ⭐️ 가상환경 활성화 (필수! 누락 시 No module named 'django' 발생)
-source venv/bin/activate
-# (정상 활성화 시 프롬프트 맨 앞에 '(venv)' 표시 생성됨)
-
-# 4. DB 마이그레이션 (DB 모델이나 필드가 변경된 경우 필수)
-python manage.py migrate
-
-# 5. 특수 일괄 작업 스크립트 실행 (필요한 경우에만 실행)
-# 예: python mark_legacy_data.py
-
-# 6. 정적 파일 수집 (CSS, JS, 폰트 등 정적 리소스 변경 시)
-python manage.py collectstatic --noinput
-
-# 7. 웹 서비스 프로세스 재시작
-sudo systemctl restart as_app
+```sh
+venv/bin/python -m pip install -r requirements.txt
+venv/bin/python -m pip check
+venv/bin/python manage.py check
+venv/bin/python manage.py check --deploy
+venv/bin/python manage.py showmigrations as_app master_data tool_inventory
+venv/bin/python manage.py migrate --plan
 ```
 
-> [!TIP]
-> 만약 백그라운드 서비스명이 기억나지 않거나 프로세스가 꼬였을 때는 간단하게 **`sudo reboot`** 로 라즈베리파이를 재부팅해도 부팅 시 모든 서비스가 최신 상태로 자동 구동됩니다.
+2. 기존 버전의 전체 이력이 있는 복원본에서 계획에 `tool_inventory.0018_inventory_date_label`만 있는지 확인한다. 이미 적용했다면 계획이 비어 있어야 한다. 이 단계는 Django 모델의 표시명만 갱신한다. `sqlmigrate tool_inventory 0018`로 업무 테이블에 실행할 SQL이 없음을 확인할 수 있다.
 
----
+   이번 버전은 새 DB에서 기준정보 이전에 실패하던 순서를 바로잡았다. 먼저 `as_app.0026`까지 테이블을 준비하고 `master_data.0001`에서 공용 모델을 정의한다. 이어서 `tool_inventory.0015`에서 재고 참조를 옮긴 후 `as_app.0027`에서 이전 모델 정의를 제거한다. 이미 모두 적용된 DB는 이 작업을 반복하지 않는다.
 
-## ⚡️ 3. 빠른 업데이트 한 줄 복사본 (라즈베리파이 터미널용)
+   **다른 변경이나 이력 불일치가 보이면 전환을 멈춘다.** 특히 기준정보 이전이 일부만 기록된 DB는 기존 버전의 적용 내역과 실제 테이블을 복원본에서 대조한다. `--fake`나 이력 수동 편집으로 건너뛰지 않는다.
 
-일반적인 소스코드 수정(버그 수정, UI 변경 등) 시 라즈베리파이에서 아래 한 줄을 복사하여 실행하면 한 번에 끝납니다:
+3. 확인한 복원본에서 다음 명령을 실행한다. 외부 호스트 설정은 JS·CSS 파일 내용에 따라 주소를 만든다. 검증할 릴리스의 정적 파일을 같은 환경변수로 수집한다. `mark_legacy_data.py`와 데이터 가져오기 도구는 배포 과정에서 실행하지 않는다.
 
-```bash
-cd ~/AS_APP && git pull origin main && source venv/bin/activate && python manage.py migrate && python manage.py collectstatic --noinput && sudo systemctl restart as_app
+```sh
+venv/bin/python manage.py inventory_checkup --json
+venv/bin/python manage.py migrate --noinput
+venv/bin/python manage.py migrate --check
+venv/bin/python manage.py inventory_checkup --json
+venv/bin/python manage.py collectstatic --noinput
 ```
 
----
+4. 3단계에서 두 번 출력된 재고·출고·구 이력 수량을 대조한다. 점검 명령은 읽기 전용이며 거래처명과 시리얼을 출력하지 않는다. `현행 확인 필요` 항목이 있어도 종료 코드는 0이다. 같은 시점의 자료에서 집계가 달라지면 전환을 중지하고 원인을 조사한다. 수량 일치와 별개로 최근 거래를 직접 대조한다. [현장 스캔 점검](tool_inventory/TOOL_INVENTORY.MD#현장-점검)과 입출고 저장 시험은 분리된 DB에서 마친다.
+5. 운영 서버의 변경 요청을 잠시 멈추고 최종 백업을 만든다. 준비한 릴리스 폴더에서 운영 설정과 대상 DB를 확인한다. 운영에서도 1~2단계의 검사와 계획 확인을 반복한다. 복원본과 동일한 계획일 때만 3단계를 적용하고 검증한 코드와 설정으로 서비스를 재시작한다.
+6. 직원과 관리자 각각 로그인한다. 운영에서는 대시보드 재고, 구 이력, 최근 거래, 바코드 인쇄 미리보기와 스캔 후 화면 이동까지만 확인한다. 저장 없이 취소한다. 재고 수량과 기존 이력을 재확인한다.
 
-## 🚨 4. 트러블슈팅 (자주 발생하는 오류 및 대처법)
+## 4. 복구
 
-### Q1. `ModuleNotFoundError: No module named 'django'`
-* **원인**: 파이썬 가상환경(`venv`)을 켜지 않고 시스템 파이썬(`python3`)으로 직접 실행했을 때 발생합니다.
-* **해결**: 반드시 `source venv/bin/activate`를 먼저 입력하여 `(venv)` 상태에서 `python manage.py ...`를 실행하세요.
-
----
-
-### Q2. `EXT4-fs (sda2): shut down requested` / `cd: Input/output error` / `command not found`
-* **원인**: USB 외장 SSD 또는 SD카드의 전원 부족, 케이블 접촉 불량으로 인해 리눅스 커널이 디스크 연결을 안전상 강제 차단(Shut down)한 상태입니다. 디스크가 끊겼으므로 `git`, `sudo`, `whoami` 등 디스크에 저장된 모든 명령어가 `command not found`로 뜹니다.
-* **해결**:
-  1. 라즈베리파이에 연결된 USB 저장장치 케이블을 꽉 다시 꽂습니다.
-  2. 라즈베리파이 **전원 케이블을 뽑고 5초 후 다시 꽂아 재부팅(콜드 리부트)**합니다.
-  3. 부팅 후 `My IP address is 192.168.X.X` 정상 IP가 뜨는지 확인하고 작업을 재개합니다.
-
----
-
-### Q3. 윈도우(내 PC) 터미널에서 `python` 치면 아무 반응 없이 `Python` 글자만 뜨고 종료되는 경우
-* **원인**: 윈도우 스토어 앱 실행 별칭(stub)이 호출된 상태입니다.
-* **해결**: 가상환경 경로를 직접 지정하여 실행합니다:
-  ```powershell
-  .\venv\Scripts\python.exe manage.py runserver 8001
-  ```
-
----
-
-### Q4. DB 접속 포트 충돌 방지 원리
-* 본 프로젝트는 [`as_project/settings.py`](file:///c:/Users/rlao1/AS_APP/as_project/settings.py#L102-L108)에서 OS를 자동 감지하도록 설정되어 있습니다:
-  * **Windows (내 PC)**: 포트 `5433` 자동 사용
-  * **Linux (라즈베리파이)**: 포트 `5432` 자동 사용
-* 따라서 로컬과 운영 서버 간에 DB 포트 설정을 매번 수동으로 변경할 필요 없이 그대로 배포하시면 됩니다.
+접속, 로그인, 스캔 분기, 수량 중 하나라도 어긋나면 신규 입력을 멈춘다. 설정·중계 오류부터 확인하고 필요시 이전에 검증한 릴리스와 정적 파일로 되돌린다. 복구본도 교체한 인증정보를 읽고 외부 조회를 보호하는지 확인한다. 이전 암호나 공개된 설정을 그대로 복구하지 않는다. 이번 변경은 스키마를 바꾸지 않으므로 코드 복구 시 DB를 덮어쓰지 않는다. 저장장치 입출력 오류가 있으면 추가 쓰기를 중단하고 장치 상태와 백업부터 점검한다.

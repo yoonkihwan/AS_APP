@@ -1,0 +1,48 @@
+{% if request.GET.signup == 'ok' %}
+<div
+    style="background-color: #ecfdf5; border: 1px solid #10b981; color: #047857; padding: 1rem; border-radius: 8px; margin-bottom: 2rem;">
+    회원가입이 완료되었습니다! <b>관리자의 가입 승인</b> 이후 로그인하실 수 있습니다.
+</div>
+{% endif %}
+
+<!-- 로그인/유저 영역 -->
+{% if not user.is_authenticated %}
+<div class="login-wrapper">
+    <h2>로그인</h2>
+    <form method="post" action="{% url 'portal_view' %}">
+        {% csrf_token %}
+        <div class="input-group">
+            <input type="text" name="username" placeholder="아이디를 입력하세요" required autofocus>
+        </div>
+        <div class="input-group">
+            <input type="password" name="password" placeholder="비밀번호를 입력하세요" required>
+        </div>
+        {% if form.errors %}
+        <p
+            style="color: #ef4444; font-size: 0.85rem; margin-top: -0.5rem; margin-bottom: 1rem; text-align: left;">
+            아이디 또는 비밀번호가 올바르지 않거나 아직 승인 대기 중입니다.
+        </p>
+        {% endif %}
+        <div class="btn-group">
+            <button type="submit" class="login-btn">로그인</button>
+            <a href="{% url 'signup_view' %}" class="signup-btn">회원가입</a>
+        </div>
+    </form>
+</div>
+{% else %}
+<div class="user-wrapper">
+    <span class="user-info" style="display: inline-flex; align-items: center; gap: 6px;">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75"
+            stroke="currentColor" style="width: 1.2rem; height: 1.2rem; color: #9333ea;">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+        </svg>
+        <span><b>{{ user.username }}</b>님 환영합니다!</span>
+    </span>
+    <form method="post" action="{% url 'portal_view' %}" style="margin: 0;">
+        {% csrf_token %}
+        <input type="hidden" name="logout" value="1">
+        <button type="submit" class="logout-btn">로그아웃</button>
+    </form>
+</div>
+{% endif %}

@@ -14,7 +14,6 @@ class Migration(migrations.Migration):
     dependencies = [
         ("tool_inventory", "0014_protect_inventory_batch_fk"),
         ("master_data", "0001_initial"),
-        ("as_app", "0027_move_master_data"),
     ]
 
     operations = [

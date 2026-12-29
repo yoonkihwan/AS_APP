@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'">
+<title>업무 자료 현황 · AS_APP</title>
+<style>
+/* PC와 좁은 화면에서 같은 순서로 안내와 실행 버튼을 제공한다. */
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{color:#152f35;background:#f2f6f6;font:16px/1.65 'Malgun Gothic','Apple SD Gothic Neo',sans-serif;word-break:keep-all}
+body{margin:0} main{width:min(920px,92%);margin:32px auto 70px}
+header,.row,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row{justify-content:space-between} header{margin-bottom:22px}
+header strong{letter-spacing:2px} header span{color:#126858;font-size:14px;font-weight:bold}
+h1,h2,h3,p{margin:0} h1{font-size:clamp(26px,4vw,36px);letter-spacing:-1.6px;line-height:1.3}
+h2{font-size:21px;letter-spacing:-.6px} h3{font-size:16px} p{color:#475e65}
+.panel{background:white;border:1px solid #d7e3e3;border-radius:18px;padding:clamp(18px,4vw,34px);margin:16px 0}
+#intro{background:#103637;color:#fff;border:0}
+#intro p{color:#d9e9e8;max-width:670px;margin-top:12px}
+#intro small{display:block;color:#c5dcda;margin-top:16px}
+.actions{margin-top:24px}
+button,summary{font:inherit;font-weight:bold;cursor:pointer}
+button{border:1px solid #c6d6d7;background:white;color:#194447;padding:10px 18px;border-radius:10px}
+button:hover{filter:brightness(.94)} button:focus-visible,summary:focus-visible{outline:3px solid #df9f17;outline-offset:4px}
+button:disabled{cursor:default;opacity:.5}
+#pick{background:#a7efd3;border-color:#a7efd3;color:#113d37}
+#sample{background:transparent;color:white;border-color:#6a9292}
+#save{background:#08715d;border-color:#08715d;color:white}
+#notice{font-size:15px;font-weight:bold;padding:0 4px;color:#175c52}
+progress{width:100%;height:12px;accent-color:#08715d}
+ol{margin:16px 0 0;padding-left:25px}li+li{margin-top:12px}li::marker{font-weight:bold;color:#06715e}
+small,.hint{font-size:14px;color:#50666e}
+.hint{margin-top:8px}.soft{padding:15px 18px;background:#eff6f5;border-radius:10px;margin-top:18px}
+summary{color:#1a5354}summary+*{margin-top:12px}
+details{margin-top:18px} details+details{border-top:1px solid #deebeb;padding-top:16px}
+/*  공유용 집계와 이름이 보이는 개인용 영역을 분리한다. */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}
+.stats div{background:#f0f6f5;border-radius:12px;padding:16px;color:#37585b;font-size:14px}
+.stats b{display:block;color:#074f45;font-size:clamp(20px,3.2vw,29px);font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:right;padding:8px 5px;border-bottom:1px solid #e3ebeb}
+th{color:#557073;font-weight:normal}td:first-child,th:first-child{text-align:left}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f7f8;padding:14px;border-radius:8px;font:14px/1.6 monospace}
+#local{background:#fffdf5;border:1px solid #ecdfb6;border-radius:10px;padding:16px}
+#local summary{color:#794c15}#local p{overflow-wrap:anywhere;word-break:break-all;margin:6px 0}
+#local h3{margin-top:12px}footer{font-size:13px;color:#5a6c71;padding:0 5px}
+@media(max-width:620px){main{margin-top:18px}.stats{grid-template-columns:1fr}.stats div{display:flex;align-items:center;justify-content:space-between;padding:10px 14px}td,th{font-size:13px}.actions button{flex:1 1 100%}}
+@media print{#local,button,#intro,#help,footer{display:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><strong>AS_APP</strong><span>● &nbsp;이 PC에서만 처리</span></header>
+<!-- 브라우저가 제공하는 파일 목록만 사용한다. 외부 의존성과 전송 양식은 없다. -->
+<section class="panel" id="intro">
+  <h1>업무 자료 현황 확인</h1>
+  <p>견적서와 거래명세서가 섞여 있어도 그대로 선택하세요.<br>하위 폴더를 포함해 파일 이름과 형식, 크기, 수정일로 분류합니다.</p>
+  <div class="actions">
+    <input type="file" id="folder" webkitdirectory multiple hidden>
+    <button type="button" id="pick">업무 폴더 선택</button>
+    <button type="button" id="sample">가상 자료로 미리 보기</button>
+  </div>
+  <small>파일 본문을 열거나 원본을 변경하지 않습니다. 이 페이지에 서버 전송 기능은 없습니다.</small>
+</section>
+<noscript>Windows의 Edge 또는 Chrome에서 이 HTML 파일을 열어 주세요. JavaScript가 필요합니다.</noscript>
+<div class="row"><span id="notice" role="status" aria-live="polite"></span><button id="reset" hidden>결과 지우기</button></div>
+<progress id="progress" hidden aria-label="집계 중"></progress>
+<!-- 파일명과 경로가 없는 정보만 다운로드할 수 있게 한다. -->
+<section class="panel" id="result" hidden>
+  <div class="row"><h2 id="heading">폴더 집계</h2><button id="save">요약 파일 저장</button></div>
+  <div class="stats">
+    <div>집계한 파일<b id="total"></b></div>
+    <div>전체 용량<b id="volume"></b></div>
+    <div>엑셀 파일<b id="books"></b></div>
+  </div>
+  <table><thead><tr><th>문서 종류 추정</th><th>전체</th><th>엑셀</th><th>PDF</th></tr></thead><tbody id="breakdown"></tbody></table>
+  <p class="hint" id="footnote"></p>
+  <div class="soft" id="next"></div>
+  <details id="preview"><summary>공유할 요약 파일 내용 보기</summary><pre id="contents"></pre></details>
+  <details id="local"><summary>내 PC에서 양식 후보 찾기 · 파일명 표시 주의</summary>
+    <p class="hint">아래 목록은 요약 파일에 포함되지 않습니다. 화면을 공유할 때 닫아 두세요.</p>
+    <div id="candidates"></div>
+  </details>
+</section>
+<section class="panel" id="help">
+  <h2>사용 순서</h2>
+  <ol>
+    <li><strong>외장하드 또는 PC에 저장된 업무 폴더를 선택하세요.</strong>
+    <p>드라이브 전체보다 업무 자료가 모인 상위 폴더를 권장합니다. 온라인 전용 파일은 동기화 프로그램이 내려받을 수 있습니다.</p></li>
+    <li><strong>브라우저에 ‘업로드’ 확인창이 뜨면 선택한 폴더를 확인하세요.</strong>
+    <p>이 페이지가 파일 목록을 볼 수 있게 하는 브라우저 안내입니다. 인터넷을 끊고도 쓸 수 있습니다. 파일이 많으면 목록 준비에 시간이 걸립니다.</p></li>
+    <li><strong>요약 파일을 저장하고 채팅에 ERP_summary.txt만 첨부하세요.</strong>
+    <p>회사명, 폴더 경로, 파일명, 문서 내용은 요약에 넣지 않습니다. 수량과 용량도 공유 가능한지 먼저 확인하세요.</p></li>
+  </ol>
+</section>
+<footer>AS_APP &nbsp;·&nbsp; 업무 자료 사전 점검 &nbsp;·&nbsp; 창을 닫으면 이 페이지의 집계가 사라집니다. 저장한 요약 파일은 남습니다.</footer>
+</main>
+<script>
+'use strict';
+// 다운로드는 이 고정 분류명과 집계 숫자만 사용한다. 경로는 후보 목록에만 남긴다.
+const $ = id => document.getElementById(id);
+const formats = [
+  ['엑셀 일반', ['xlsx','xltx']], ['엑셀 구형', ['xls','xlt']],
+  ['엑셀 매크로 지원', ['xlsm','xltm']], ['엑셀 바이너리', ['xlsb']],
+  ['PDF', ['pdf']], ['표 데이터', ['csv','tsv','ods']], ['한글·워드', ['hwp','hwpx','doc','docx','docm','odt']],
+  ['사진·이미지', ['jpg','jpeg','png','tif','tiff','bmp','heic','webp','gif']],
+  ['압축 파일', ['zip','rar','7z','tar','gz','alz','egg']], ['바로가기', ['lnk','url']], ['기타 형식', []]
+];
+const kinds = [
+  ['견적서', /견적|quotation|estimate|quote/],
+  ['거래명세서', /거래명세|거래내역서|거래명새|납품명세|거래명표|거래명서|거래장|명세서/],
+  ['발주서', /발주|purchaseorder/], ['주문·수주', /주문|수주|salesorder/],
+  ['세금계산서', /세금계산|전자세금|taxinvoice/],
+  ['납품·출고', /납품서|출고증|출고서|납품확인|deliverynote/],
+  ['단가표', /단가|가격표|pricelist/], ['재고·입출고', /입출고|재고|수불|입고대장|출고대장|inventory/],
+  ['수리·AS', /수리|에이에스|as접수|as내역|as대장/], ['여러 종류', null], ['기타·미분류', null]
+];
+let revision = 0;
+let sharedText = '';
+// 임시 파일과 본문이 없는 바로가기를 견적서나 엑셀 양식으로 세지 않는다.
+function fileType(name) {
+  const ext = name.includes('.') ? name.split('.').pop().toLowerCase() : '';
+  const index = formats.findIndex(item => item[1].includes(ext));
+  return index < 0 ? formats.length - 1 : index;
+}
+// 문서명부터 판정하고 단서가 없으면 가장 가까운 업무 폴더를 참고한다.
+function classify(name, path) {
+  const parts = path.split('/').slice(0,-1).reverse();
+  for (const raw of [name, ...parts]) {
+    const key = raw.normalize('NFKC').toLowerCase().replace(/[\s._/\-()\[\]]/g,'');
+    const matches = [];
+    kinds.forEach((pair, i) => { if (pair[1]?.test(key)) matches.push(i); });
+    if (matches.length) return matches.length === 1 ? matches[0] : kinds.length - 2;
+  }
+  return kinds.length - 1;
+}
+// 결과를 새로 만들고 이전 폴더의 후보와 공유 내용을 지운다.
+function clearResult() {
+  revision++;
+  sharedText = '';
+  $('result').hidden = $('progress').hidden = $('reset').hidden = true;
+  $('preview').open = $('local').open = false;
+  $('notice').textContent = $('contents').textContent = '';
+  $('candidates').replaceChildren();
+  $('breakdown').replaceChildren();
+  $('pick').disabled = $('sample').disabled = false;
+  $('folder').value = '';
+}
+// 후보 목록은 문서별로 양식 표시가 있는 파일과 최근 파일만 소수 보관한다.
+function remember(bucket, file, type) {
+  const blank = /양식|서식|빈파일|template|샘플|sample/i.test(file.name) || /\.xlt[xm]?$/i.test(file.name);
+  const item = {path:file.webkitRelativePath || file.name, modified:file.lastModified, type, blank};
+  const list = bucket[blank ? 0 : 1];
+  list.push(item);
+  list.sort((a,b) => b.modified - a.modified);
+  if (list.length > 3) list.pop();
+}
+// 분류 중 파일을 열지 않는다. 수정연도는 발행일과 구분한다.
+function addFile(state, file) {
+  const name = file.name;
+  if (/^(~\$|\.~lock\.|\._)|^(thumbs\.db|desktop\.ini|\.ds_store)$|\.tmp$/i.test(name)) {
+    state.skipped++;
+    return;
+  }
+  const type = fileType(name);
+  state.total++;
+  state.bytes += file.size;
+  state.formats[type]++;
+  if (!file.size) state.empty++;
+  const book = type < 4;
+  if (book) state.books++;
+  const kind = type <= 6 ? classify(name, file.webkitRelativePath || '') : kinds.length - 1;
+  const row = state.rows[kind];
+  row[0]++;
+  if (book) row[1]++;
+  if (type === 4) row[2]++;
+  if (book || type === 4) {
+    const y = new Date(file.lastModified).getFullYear();
+    const year = y >= 1980 && y <= new Date().getFullYear() ? y : '기타';
+    const count = state.years[year] ??= [0,0];
+    count[book ? 0 : 1]++;
+    if (book && kind < 2 && file.size > 0) remember(state.local[kind], file, type);
+  }
+}
+// 공유 자료는 로컬 후보 객체와 분리한다. 자유 텍스트나 원본 이름은 받지 않는다.
+function report({total, bytes, books, skipped, empty, rows, formats:counts, years}) {
+  const lines = ['AS_APP 업무 자료 집계 v1', '파일명과 폴더명 기반 추정. 발행 여부와 중복 여부는 미확인.',
+    '파일 수 ' + total, '크기 합계(MiB, 반올림) ' + Math.round(bytes/1048576), '엑셀 수 ' + books,
+    '빈 파일 수 ' + empty, '임시·시스템 파일 제외 수 ' + skipped, '', '[형식별 파일 수]'];
+  counts.forEach((count, i) => lines.push(formats[i][0] + ' ' + count));
+  lines.push('', '[문서 종류 추정 / 전체 / 엑셀 / PDF]');
+  rows.forEach((row,i) => lines.push([kinds[i][0], ...row].join(' / ')));
+  lines.push('', '[최종 수정연도 / 엑셀 / PDF]');
+  Object.keys(years).sort().forEach(y => lines.push([y, ...years[y]].join(' / ')));
+  return lines.join('\r\n') + '\r\n';
+}
+// 경로는 HTML 코드나 링크로 해석되지 않도록 일반 글자로만 표시한다.
+function append(parent, tag, text) {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  parent.append(element);
+  return element;
+}
+// 양식 여부와 민감한 내용은 사용자가 로컬에서 최종 확인한다.
+function showLocal(groups) {
+  const area = $('candidates');
+  groups.forEach((pair, i) => {
+    append(area,'h3', kinds[i][0]);
+    if (!pair.flat().length) append(area,'p','이름으로 찾은 엑셀 후보가 없습니다.');
+    for (const item of pair.flat()) {
+      const tag = item.blank ? '양식 추정' : '최근 수정';
+      append(area, 'p', '[' + tag + ' · ' + formats[item.type][0] + '] ' + item.path);
+    }
+  });
+  append(area,'small','‘양식’이라는 이름에도 실제 거래 정보가 남아 있을 수 있습니다. 원본은 첨부하지 마세요.');
+}
+// 공유 전에 내보낼 전체 내용을 화면에서 확인할 수 있게 한다.
+function show(state, demo) {
+  $('heading').textContent = demo ? '예시 결과 · 가상 자료' : '폴더 집계';
+  $('total').textContent = state.total.toLocaleString('ko-KR') + '개';
+  $('books').textContent = state.books.toLocaleString('ko-KR') + '개';
+  $('volume').textContent = state.bytes >= 1073741824 ? (state.bytes / 1073741824).toFixed(2) + ' GiB'
+    : (state.bytes / 1048576).toFixed(1) + ' MiB';
+  state.rows.forEach((row,i) => {
+    if (!row[0] && i > 1) return;
+    const tr = $('breakdown').insertRow();
+    for (const value of [kinds[i][0], ...row]) tr.insertCell().textContent = value.toLocaleString('ko-KR');
+  });
+  $('footnote').textContent = '임시·시스템 파일 ' + state.skipped + '개 제외 · 0바이트 파일 ' + state.empty
+    + '개 포함. 분류는 이름에 따른 추정입니다. 중복이나 발행 상태는 확인하지 않습니다.';
+  $('next').textContent = demo ? '예시를 확인했으면 ‘업무 폴더 선택’을 눌러 실제 자료를 집계하세요.'
+    : '‘요약 파일 저장’을 누르고 ERP_summary.txt만 이 채팅에 첨부하세요. 원본 폴더는 그대로 보관하세요.';
+  const text = report(state);
+  $('contents').textContent = text;
+  sharedText = demo ? '' : text;
+  showLocal(state.local);
+  $('result').hidden = false;
+  $('save').hidden = demo;
+  $('notice').textContent = demo ? '가상 자료로 보는 예시입니다.' : '집계를 마쳤습니다. 공유할 내용을 확인하세요.';
+}
+// 대용량 폴더에서도 취소와 진행률 표시가 가능하도록 나눠 처리한다.
+async function summarize(list, demo = false) {
+  // 폴더 입력을 비우면 FileList도 비워질 수 있어 처리 종료 시에 해제한다.
+  const run = ++revision;
+  sharedText = '';
+  $('pick').disabled = $('sample').disabled = true;
+  $('local').open = $('preview').open = false;
+  $('candidates').replaceChildren();
+  $('breakdown').replaceChildren();
+  $('contents').textContent = '';
+  $('result').hidden = true;
+  $('progress').hidden = $('reset').hidden = false;
+  $('reset').textContent = '집계 취소';
+  const state = {total:0,bytes:0,books:0,skipped:0,empty:0,rows:kinds.map(() => [0,0,0]),
+    formats:formats.map(() => 0),years:{},local:[[[],[]],[[],[]]]};
+  try {
+    $('progress').max = list.length || 1;
+    for (let i=0; i<list.length; i++) {
+      addFile(state,list[i]);
+      if ((i+1) % 500 === 0) {
+        $('notice').textContent = (i+1).toLocaleString() + ' / ' + list.length.toLocaleString() + '개 확인 중';
+        $('progress').value = i+1;
+        await new Promise(resolve => setTimeout(resolve,0));
+        if (run !== revision) return;
+      }
+    }
+    if (state.total) show(state, demo);
+    else $('notice').textContent = '집계할 파일이 없습니다. 다른 업무 폴더를 선택하세요.';
+  } catch {
+    sharedText = '';
+    $('result').hidden = true;
+    $('notice').textContent = '목록을 확인할 수 없습니다. PC에 저장된 작은 폴더부터 다시 선택하세요.';
+  } finally {
+    if (run === revision) {
+      $('folder').value = '';
+      $('pick').disabled = $('sample').disabled = false;
+      $('progress').hidden = true;
+      $('reset').textContent = '결과 지우기';
+    }
+  }
+}
+// 실제 파일 없이 사용 절차를 확인한다.
+$('sample').onclick = () => summarize(
+  ['견적서 양식.xlsx','견적서.pdf','거래명세표.xls','거래명세서.xlsx','발주서.xlsm','단가표.xls','현장사진.jpg']
+    .map((name,i) => ({name, webkitRelativePath:'예시/'+name,size:145300*(i+1),lastModified:Date.UTC(2024,6,1)})), true);
+$('pick').onclick = () => {
+  if (!('webkitdirectory' in $('folder'))) {
+    $('notice').textContent = '최신 Windows Edge 또는 Chrome에서 열어 주세요.';
+    return;
+  }
+  clearResult();
+  $('folder').click();
+};
+$('folder').onchange = () => summarize($('folder').files);
+$('reset').onclick = clearResult;
+// 사용자가 직접 저장할 때만 UTF-8 텍스트 파일을 생성한다.
+$('save').onclick = () => {
+  if (!sharedText) return;
+  const url = URL.createObjectURL(new Blob(['\uFEFF',sharedText],{type:'text/plain;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'ERP_summary.txt';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 15000);
+};
+</script>
+</body>
+</html>

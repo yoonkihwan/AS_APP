@@ -1,279 +1,12 @@
+// AS 및 장비 입고 등록의 연속 스캔과 무시리얼 입력을 연결한다.
 document.addEventListener("DOMContentLoaded", function () {
-  /**
-   * 사내 AS & 툴 입출고 관리 시스템: 입고 등록 스크립트 (Inbound Fast Form)
-   * 1. 품목 바코드(TOOL-1-20 등) 연속 스캔 시:
-   *    - 포커스 이동을 비동기 콜백이 아닌 0ms 동기식으로 처리하여 타건 갈라짐(L-1-20 잔류) 원천 차단
-   *    - 시리얼이 비어 있는 행이 있으면 100% 일관되게 해당 행의 품목을 변경하고,
-   *      시리얼이 입력된 행만 있을 때는 100% 일관되게 새 티켓(행)을 추가
-   * 2. 박스 품목명(모델명) 바코드 오스캔 방어:
-   *    - 시리얼 번호 근처의 품목명 바코드(예: 18ESE17Q, MPRO300GCD 등)가 찍히면
-   *      시리얼 번호에서 즉시 제외하고 품목 자동 선택 또는 안내 토스트 표시
-   * 3. 한글(IME) 100% 영문 QWERTY 자동 치환 및 연속 시리얼 쉼표(,) 분리 누적
-   */
+  const { convertHangulToEnglish } = InventoryScanner;
+  const feedback = InventoryScanner.createFeedback("barcode-toast", "#059669", 0.12);
+  const { playBeep, showToast: showToastNotification } = feedback;
+  const { parseToolMasterBarcode, stripMasterBarcodeTokens, updateToolOptions, handleToolMasterBarcode }
+    = InventoryScanner.inboundTools(feedback);
 
-  // ── 1. 한글(2벌식) -> 영문 QWERTY 역변환 ──
-  const CHO = ['r', 'R', 's', 'e', 'E', 'f', 'a', 'q', 'Q', 't', 'T', 'd', 'w', 'W', 'c', 'z', 'x', 'v', 'g'];
-  const JUNG = ['k', 'o', 'i', 'O', 'j', 'p', 'u', 'P', 'h', 'hk', 'ho', 'hl', 'y', 'n', 'nj', 'np', 'nl', 'b', 'm', 'ml', 'l'];
-  const JONG = ['', 'r', 'R', 'rt', 's', 'sw', 'sg', 'e', 'f', 'fr', 'fa', 'fq', 'ft', 'fx', 'fv', 'fg', 'a', 'q', 'qt', 't', 'T', 'd', 'w', 'c', 'z', 'x', 'v', 'g'];
-  const JAMO_TO_ENG = {
-    'ㄱ': 'r', 'ㄲ': 'R', 'ㄴ': 's', 'ㄷ': 'e', 'ㄸ': 'E', 'ㄹ': 'f',
-    'ㅁ': 'a', 'ㅂ': 'q', 'ㅃ': 'Q', 'ㅅ': 't', 'ㅆ': 'T', 'ㅇ': 'd',
-    'ㅈ': 'w', 'ㅉ': 'W', 'ㅊ': 'c', 'ㅋ': 'z', 'ㅌ': 'x', 'ㅍ': 'v', 'ㅎ': 'g',
-    'ㅏ': 'k', 'ㅐ': 'o', 'ㅑ': 'i', 'ㅒ': 'O', 'ㅓ': 'j', 'ㅔ': 'p',
-    'ㅕ': 'u', 'ㅖ': 'P', 'ㅗ': 'h', 'ㅘ': 'hk', 'ㅙ': 'ho', 'ㅚ': 'hl',
-    'ㅛ': 'y', 'ㅜ': 'n', 'ㅝ': 'nj', 'ㅞ': 'np', 'ㅟ': 'nl', 'ㅠ': 'b',
-    'ㅡ': 'm', 'ㅢ': 'ml', 'ㅣ': 'l',
-    'ㄳ': 'rt', 'ㄵ': 'sw', 'ㄶ': 'sg', 'ㄺ': 'fr', 'ㄻ': 'fa',
-    'ㄼ': 'fq', 'ㄽ': 'ft', 'ㄾ': 'fx', 'ㄿ': 'fv', 'ㅀ': 'fg', 'ㅄ': 'qt'
-  };
-
-  function convertHangulToEnglish(str) {
-    if (!str) return '';
-    let result = '';
-    for (let i = 0; i < str.length; i++) {
-      const code = str.charCodeAt(i);
-      if (code >= 0xAC00 && code <= 0xD7A3) {
-        const offset = code - 0xAC00;
-        result += CHO[Math.floor(offset / 588)] + JUNG[Math.floor((offset % 588) / 28)] + JONG[offset % 28];
-      } else if (JAMO_TO_ENG[str[i]]) {
-        result += JAMO_TO_ENG[str[i]];
-      } else {
-        result += str[i];
-      }
-    }
-    return result;
-  }
-
-  // ── 2. 품목 마스터 바코드(TOOL-1-20 등) 완전 분석 및 찌꺼기 제거기 ──
-  function parseToolMasterBarcode(rawStr) {
-    if (!rawStr) return { found: false };
-    let s = convertHangulToEnglish(rawStr).toUpperCase().trim();
-    s = s.replace(/[;_\-]/g, ':');
-
-    // 쉼표로 구분된 토큰들 중 가장 마지막에 찍힌 마스터 바코드 탐색 (앞글자 T, TO, TOO 누락까지 모두 포착)
-    const regexFull = /(?:T?O?O?L):(\d+):(\d+)/g;
-    let match;
-    let lastMatch = null;
-    while ((match = regexFull.exec(s)) !== null) {
-      lastMatch = match;
-    }
-    if (lastMatch) {
-      return {
-        found: true,
-        brandId: lastMatch[1],
-        toolId: lastMatch[2],
-      };
-    }
-
-    const matchToolOnly = s.match(/(?:TOOL|OOL):(\d+)(?!:)/);
-    if (matchToolOnly) {
-      return {
-        found: true,
-        brandId: null,
-        toolId: matchToolOnly[1],
-      };
-    }
-
-    return { found: false };
-  }
-
-  function stripMasterBarcodeTokens(rawStr) {
-    if (!rawStr) return '';
-    const converted = convertHangulToEnglish(rawStr).toUpperCase();
-    const tokens = converted.split(',').map(t => t.trim()).filter(Boolean);
-    const cleanTokens = tokens.filter(tok => {
-      const norm = tok.replace(/[;_\-]/g, ':');
-      if (/^(?:T?O?O?L)?:?\d+:\d+$/.test(norm)) return false;
-      if (/^(?:T?O?O?L):\d+$/.test(norm)) return false;
-      if (/(?:T?O?O?L):\d+:\d+/.test(norm)) return false;
-      return true;
-    });
-    return cleanTokens.join(', ');
-  }
-
-  // ── 3. 사운드 및 토스트 알림 ──
-  let audioCtx = null;
-  function playBeep(freq = 1500, duration = 0.08) {
-    try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.frequency.value = freq;
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration);
-    } catch (_) {}
-  }
-
-  function showToastNotification(msg, isWarning = false) {
-    let toast = document.getElementById("barcode-toast");
-    if (!toast) {
-      toast = document.createElement("div");
-      toast.id = "barcode-toast";
-      toast.style.cssText = "position:fixed; top:24px; right:24px; z-index:999999; color:#fff; font-weight:700; font-size:14px; padding:12px 20px; border-radius:8px; box-shadow:0 4px 16px rgba(0,0,0,0.2); transition:opacity 0.25s ease; pointer-events:none;";
-      document.body.appendChild(toast);
-    }
-    toast.style.background = isWarning ? "#dc2626" : "#059669";
-    toast.textContent = msg;
-    toast.style.opacity = "1";
-    clearTimeout(toast._timeout);
-    toast._timeout = setTimeout(() => {
-      toast.style.opacity = "0";
-    }, 3000);
-  }
-
-  // ── 4. 브랜드 -> 툴 목록 비동기 동적 갱신 ──
-  function updateToolOptions(brandSelect, targetToolId = null, callback = null) {
-    const row = brandSelect.closest("tr");
-    if (!row) return;
-
-    const toolSelect = row.querySelector("select[name$='-tool']");
-    if (!toolSelect) return;
-
-    const brandId = brandSelect.value;
-    if (!brandId) {
-      toolSelect.innerHTML = '<option value="">---------</option>';
-      if (callback) callback();
-      return;
-    }
-
-    fetch(`/api/tools-by-brand/?brand_id=${brandId}`)
-      .then((response) => response.json())
-      .then((data) => {
-        const currentToolId = targetToolId || toolSelect.value;
-        toolSelect.innerHTML = '<option value="">---------</option>';
-
-        if (data.tools && Array.isArray(data.tools)) {
-          data.tools.forEach((tool) => {
-            const option = document.createElement("option");
-            option.value = tool.id;
-            option.textContent = tool.model_name;
-            if (String(tool.id) === String(currentToolId)) {
-              option.selected = true;
-            }
-            toolSelect.appendChild(option);
-          });
-        }
-        if (targetToolId) {
-          toolSelect.value = String(targetToolId);
-        }
-        if (callback) callback();
-      })
-      .catch((err) => {
-        console.error("Error fetching tools:", err);
-        if (callback) callback();
-      });
-  }
-
-  function getActiveInboundRows() {
-    return Array.from(
-      document.querySelectorAll("tr.form-row:not(.empty-form), tr.has_original:not(.empty-form), tr.dynamic-inventories:not(.empty-form)")
-    );
-  }
-
-  function scrubAllSerialInputs() {
-    document.querySelectorAll("input[name$='-serial'], input[name$='-serial_number']").forEach(inp => {
-      const cleaned = stripMasterBarcodeTokens(inp.value);
-      if (cleaned !== inp.value.replace(/^[, ]+|[, ]+$/g, '').trim()) {
-        inp.value = cleaned ? cleaned + ', ' : '';
-      }
-    });
-  }
-
-  // ── 5. 품목 마스터 바코드 자동 선택 핸들러 (100% 일관된 행 선택 보장) ──
-  function handleToolMasterBarcode(brandId, toolId) {
-    if (!toolId) return;
-
-    // 모든 시리얼 입력창에서 마스터 바코드 찌꺼기(TOOL-1-20 등) 즉시 청소
-    scrubAllSerialInputs();
-
-    let targetRow = null;
-    const allRows = getActiveInboundRows();
-
-    // 1순위: 이미 동일한 품목(toolId)이 선택된 행이 있다면 그 행으로 포커스
-    targetRow = allRows.find(r => {
-      const tSel = r.querySelector("select[name$='-tool']");
-      return (tSel && String(tSel.value) === String(toolId)) || r.dataset.pendingToolId === String(toolId);
-    });
-
-    // 2순위: 시리얼 번호가 아직 비어있고 '시리얼번호 없음'도 체크되지 않은 행이 있다면 무조건 그 행의 품목을 변경!
-    // (시리얼을 안 찍고 품목 바코드만 연속으로 찍을 때 빈 행이 증식하거나 랜덤하게 동작하는 현상 100% 해결)
-    if (!targetRow) {
-      targetRow = allRows.find(r => {
-        const sInp = r.querySelector("input[name$='-serial'], input[name$='-serial_number']");
-        const noSerialCb = r.querySelector("input[name$='-no_serial_number'], input[name$='-no_serial']");
-        const hasNoSerialChecked = noSerialCb && noSerialCb.checked;
-        const cleanVal = sInp ? stripMasterBarcodeTokens(sInp.value) : '';
-        return !hasNoSerialChecked && !cleanVal;
-      });
-    }
-
-    // 3순위: 모든 기존 행에 이미 시리얼이 입력되어 있거나 '시리얼번호 없음'이 체크되어 있다면 -> 새 티켓(행) 추가!
-    if (!targetRow) {
-      const addRowBtn = document.querySelector(".add-row a, tr.add-row a, .inline-related .add-row a");
-      if (addRowBtn) {
-        addRowBtn.click();
-        const updatedRows = getActiveInboundRows();
-        targetRow = updatedRows[updatedRows.length - 1];
-      } else if (allRows.length > 0) {
-        targetRow = allRows[allRows.length - 1];
-      }
-    }
-
-    if (!targetRow) return;
-
-    targetRow.dataset.pendingToolId = String(toolId);
-    const brandSelect = targetRow.querySelector("select[name$='-brand']");
-    const toolSelect = targetRow.querySelector("select[name$='-tool']");
-    const serialInput = targetRow.querySelector("input[name$='-serial'], input[name$='-serial_number']");
-
-    // 포커스를 비동기 fetch 완료 후가 아니라 지금 즉시(0ms 동기식) 이동시켜 다음 스캔 시 타건이 쪼개지지 않게 방어!
-    if (serialInput) {
-      const cleanVal = stripMasterBarcodeTokens(serialInput.value);
-      serialInput.value = cleanVal ? cleanVal + ', ' : '';
-      serialInput.focus();
-    }
-
-    function applySelection(bId, tId) {
-      if (brandSelect && bId) {
-        brandSelect.value = String(bId);
-      }
-      if (bId) {
-        updateToolOptions(brandSelect, tId, function () {
-          delete targetRow.dataset.pendingToolId;
-          playBeep(2000, 0.08);
-
-          const bText = brandSelect ? (brandSelect.options[brandSelect.selectedIndex]?.text || '') : '';
-          const tText = toolSelect ? (toolSelect.options[toolSelect.selectedIndex]?.text || '') : '';
-          showToastNotification(`품목 선택: ${bText} > ${tText}`);
-        });
-      }
-    }
-
-    if (brandId) {
-      applySelection(brandId, toolId);
-    } else {
-      fetch(`/inventory/barcode-api/tool-info/?tool_id=${toolId}`)
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.success && data.brand_id) {
-            applySelection(data.brand_id, toolId);
-          } else {
-            delete targetRow.dataset.pendingToolId;
-          }
-        })
-        .catch((err) => {
-          delete targetRow.dataset.pendingToolId;
-          console.error("Error fetching tool info:", err);
-        });
-    }
-  }
-
-  // ── 5.1. 페이지 내 모든 시리얼 중복 검사 헬퍼 ──
+  // ── 페이지 내 모든 시리얼 중복 검사 헬퍼 ──
   function isSerialAlreadyEnteredOnPage(serial, currentField = null) {
     const s = serial.trim().toUpperCase();
     if (!s) return false;
@@ -288,9 +21,23 @@ document.addEventListener("DOMContentLoaded", function () {
     return false;
   }
 
-  // ── 6. 시리얼 검증 및 필드 누적 헬퍼 ──
-  function validateAndAppendSerial(field, targetSerial, existingTokens) {
+  // 늦은 조회 결과가 이후 입력이나 다른 행을 덮어쓰지 않도록 해당 번호만 제외한다.
+  function removeScannedSerial(field, serial) {
+    const parts = field.value.split(',');
+    const index = parts.findIndex(part => part.trim() === serial);
+    if (index < 0) return;
+    parts.splice(index, 1);
+    field.value = parts.join(',').trimStart();
+  }
+
+  // 다음 스캔이나 직접 입력이 시작되면 이전 요청에 따른 자동 화면 이동은 취소한다.
+  let scanRevision = 0;
+
+  // 엔터를 받은 시점에 시리얼을 구분한다. 조회 응답 순서와 입력 순서는 다를 수 있다.
+  async function validateAndAppendSerial(field, targetSerial, existingTokens) {
     const row = field.closest("tr");
+    const revision = ++scanRevision;
+    const isCurrent = () => revision === scanRevision && document.activeElement === field;
 
     // 1) 마스터 바코드 조각인지 한 번 더 검증
     const parsed = parseToolMasterBarcode(targetSerial);
@@ -316,56 +63,61 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
 
-    // 4) 백엔드 조회: 품목명(모델명) 바코드 오스캔 여부 및 기존 재고 여부 검증
-    fetch(`/inventory/barcode-api/lookup/?serial=${encodeURIComponent(targetSerial)}`)
-      .then(res => res.json())
-      .then(data => {
-        // [핵심] 박스에 적힌 품목명(모델명) 바코드가 찍힌 경우 시리얼란에서 즉시 제거!
-        if (data.is_tool_model) {
-          field.value = existingTokens.length > 0 ? existingTokens.join(', ') + ', ' : '';
-          const toolSelect = row ? row.querySelector("select[name$='-tool']") : null;
-          if (toolSelect && !toolSelect.value && data.brand_id && data.tool_id) {
-            // 아직 품목이 선택되지 않은 행이었다면 해당 품목을 자동 선택해 줌
-            handleToolMasterBarcode(data.brand_id, data.tool_id);
-          } else {
-            playBeep(400, 0.25);
-            showToastNotification(`품목명 바코드 제외: [${data.tool_name}]은 품목명이므로 시리얼에서 제외되었습니다.`, true);
-          }
-          return;
-        }
+    // 다음 번호가 바로 이어져도 방금 입력한 번호와 합쳐지지 않게 먼저 구분자를 넣는다.
+    field.value = [...existingTokens, targetSerial].join(', ') + ', ';
+    field.focus();
+    field.setSelectionRange(field.value.length, field.value.length);
 
-        if (data.found && data.is_stock) {
-          field.value = existingTokens.length > 0 ? existingTokens.join(', ') + ', ' : '';
-          showToastNotification(`재고 확인: [${targetSerial}] 출고 등록 화면으로 이동합니다.`, true);
-          playBeep(1000, 0.15);
-          setTimeout(() => {
-            window.location.href = `/inventory/tool_inventory/outboundbatch/add/?serial=${encodeURIComponent(targetSerial)}`;
-          }, 600);
-          return;
-        }
+    let data;
+    try {
+      const response = await fetch(`/inventory/barcode-api/lookup/?serial=${encodeURIComponent(targetSerial)}`);
+      if (!response.ok) throw new Error("조회 실패");
+      data = await response.json();
+    } catch (_) {
+      // 입력은 보존한다. 저장 시 서버에서 중복 여부를 다시 검증한다.
+      showToastNotification("시리얼 조회가 지연됩니다. 저장 전 번호를 확인해 주세요.", true);
+      return;
+    }
+    // 작업자가 지우거나 시리얼 없음으로 바꾼 행을 조회 응답으로 복원하지 않는다.
+    if (!field.isConnected || !field.value.split(',').some(part => part.trim() === targetSerial)) return;
 
-        // 정상 신규 시리얼 누적
-        const updated = [...existingTokens, targetSerial];
-        const finalVal = updated.join(', ') + ', ';
-        field.value = finalVal;
-        field.focus();
-        field.setSelectionRange(finalVal.length, finalVal.length);
-        playBeep(1400, 0.08);
-      })
-      .catch(() => {
-        const updated = [...existingTokens, targetSerial];
-        const finalVal = updated.join(', ') + ', ';
-        field.value = finalVal;
-        playBeep(1400, 0.08);
-      });
+    if (data.is_tool_model) {
+      removeScannedSerial(field, targetSerial);
+      const toolSelect = row?.querySelector("select[name$='-tool']");
+      if (isCurrent() && toolSelect && !toolSelect.value && data.brand_id && data.tool_id) {
+        handleToolMasterBarcode(data.brand_id, data.tool_id);
+      } else {
+        playBeep(400, 0.25);
+        showToastNotification(`품목명 바코드 제외: [${data.tool_name}]은 품목명이므로 시리얼에서 제외되었습니다.`, true);
+      }
+      return;
+    }
+    if (data.found && data.is_stock) {
+      removeScannedSerial(field, targetSerial);
+      if (!isCurrent()) {
+        showToastNotification(`재고 확인: [${targetSerial}]은 입고에서 제외했습니다.`, true);
+        return;
+      }
+      showToastNotification(`재고 확인: [${targetSerial}] 출고 등록 화면으로 이동합니다.`, true);
+      playBeep(1000, 0.15);
+      setTimeout(() => {
+        if (isCurrent()) {
+          window.location.href = `/inventory/tool_inventory/outboundbatch/add/?serial=${encodeURIComponent(targetSerial)}`;
+        }
+      }, 600);
+      return;
+    }
+    playBeep(1400, 0.08);
   }
 
-  // ── 7. 글로벌 & 시리얼 인풋 통합 스캔 버퍼 ──
+  // ── 글로벌 & 시리얼 인풋 통합 스캔 버퍼 ──
   let scanBuffer = [];
   let lastKeyTime = 0;
   const SCAN_INTERVAL = 70;
 
+  // 영문 대문자로 치환하되 현재 커서와 선택 범위를 보존한다.
   document.body.addEventListener("input", function (e) {
+    scanRevision++;
     if (e.target.matches("input[name$='-serial'], input[name$='-serial_number']")) {
       const raw = e.target.value;
       const converted = convertHangulToEnglish(raw).toUpperCase();
@@ -380,12 +132,14 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   });
 
+  // 한글 조합 완료 이벤트로 들어온 글자도 같은 규칙으로 변환한다.
   document.body.addEventListener("compositionend", function (e) {
     if (e.target.matches("input[name$='-serial'], input[name$='-serial_number']")) {
       e.target.value = convertHangulToEnglish(e.target.value).toUpperCase();
     }
   });
 
+  // 엔터가 양식을 제출하지 않도록 막고 품목 코드와 시리얼을 분기한다.
   document.body.addEventListener("keydown", function (e) {
     if (e.target.matches("input[name$='-serial'], input[name$='-serial_number']")) {
       if (e.key === "Enter") {
@@ -428,7 +182,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   });
 
-  // ── 8. 글로벌 바코드 인터셉터 (포커스가 시리얼 인풋에 없을 때) ──
+  // ── 글로벌 바코드 인터셉터 (포커스가 시리얼 인풋에 없을 때) ──
   window.addEventListener("keydown", function (e) {
     const activeEl = document.activeElement;
     if (activeEl && activeEl.matches && activeEl.matches("input[name$='-serial'], input[name$='-serial_number']")) {
@@ -477,7 +231,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   });
 
-  // ── 9. 시리얼 없음 체크박스 제어 및 URL 파라미터 처리 ──
+  // ── 시리얼 없음 체크박스 제어 및 URL 파라미터 처리 ──
   function toggleSerialFields(row) {
     if (!row) return;
     const noSerialCheckbox = row.querySelector("input[name$='-no_serial_number'], input[name$='-no_serial']");
@@ -518,6 +272,7 @@ document.addEventListener("DOMContentLoaded", function () {
     toggleSerialFields(row);
   });
 
+  // 브랜드 변경과 시리얼 없음 선택은 해당 행에만 적용한다.
   document.body.addEventListener("change", function (e) {
     if (e.target.matches("select[name$='-brand']")) {
       const row = e.target.closest("tr");
@@ -530,6 +285,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   });
 
+  // 관리자가 복제한 새 행의 입력 가능 상태를 초기화한다.
   document.addEventListener("formset:added", function (event) {
     toggleSerialFields(event.target);
   });
@@ -551,9 +307,8 @@ document.addEventListener("DOMContentLoaded", function () {
   if (initialSerial) {
     const firstSerialInput = document.querySelector("input[name$='-serial'], input[name$='-serial_number']");
     if (firstSerialInput) {
-      setTimeout(() => {
-        validateAndAppendSerial(firstSerialInput, convertHangulToEnglish(initialSerial).trim().toUpperCase(), []);
-      }, 150);
+      // 에이전트가 전달한 첫 번호를 즉시 넣어 다음 스캔이 사라지지 않게 한다.
+      validateAndAppendSerial(firstSerialInput, convertHangulToEnglish(initialSerial).trim().toUpperCase(), []);
     }
   }
 });

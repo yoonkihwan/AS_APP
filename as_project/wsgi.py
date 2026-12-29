@@ -1,11 +1,4 @@
-"""
-WSGI config for as_project project.
-
-It exposes the WSGI callable as a module-level variable named ``application``.
-
-For more information on this file, see
-https://docs.djangoproject.com/en/5.2/howto/deployment/wsgi/
-"""
+"""WSGI 서버가 Django 애플리케이션을 불러오는 진입점이다."""
 
 import os
 

@@ -1,0 +1,54 @@
+<!-- 오른쪽: PDF 리포트와 품목 바코드 출력 -->
+<div style="display:flex; flex-direction:column; gap:1rem;">
+    <!-- 재고현황 PDF 다운로드 -->
+    <div class="kpi-card"
+        style="cursor:pointer; flex-direction:row; gap:0.75rem; padding:1rem 1.25rem; align-items:center;"
+        onclick="window.location.href='{% url 'tool_admin:dashboard_stock_pdf' %}'">
+        <div class="kpi-icon"
+            style="background: linear-gradient(135deg, #9333ea, #7c3aed); width:40px; height:40px;">
+            <span class="material-icons-outlined" style="font-size:20px;">download</span>
+        </div>
+        <div class="kpi-info" style="gap:0.2rem;">
+            <span class="kpi-label">퀵 리포트</span>
+            <span style="font-size: 0.95rem; font-weight: 700; color: var(--text-color, #111827);">재고현황 PDF</span>
+        </div>
+    </div>
+
+    <!-- 기간별 입출고 이력 PDF -->
+    <div class="kpi-card" style="flex-direction:column; align-items:stretch; gap:0.6rem; padding:1rem 1.25rem;">
+        <div style="display:flex; align-items:center; gap:0.75rem;">
+            <div class="kpi-icon"
+                style="background: linear-gradient(135deg, #f59e0b, #d97706); width:40px; height:40px;">
+                <span class="material-icons-outlined" style="font-size:20px;">date_range</span>
+            </div>
+            <div class="kpi-info" style="gap:0.2rem;">
+                <span class="kpi-label">퀵 리포트</span>
+                <span style="font-size: 0.95rem; font-weight: 700; color: var(--text-color, #111827);">기간별 입출고
+                    이력</span>
+            </div>
+        </div>
+        <form id="history-pdf-form" method="get" action="{% url 'tool_admin:dashboard_history_pdf' %}"
+            style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
+            <input type="date" name="start" id="history-start" class="quick-date-input" title="시작일">
+            <span style="color:var(--text-muted, #6b7280); font-size:0.8rem;">~</span>
+            <input type="date" name="end" id="history-end" class="quick-date-input" title="종료일">
+            <button type="submit" class="quick-dl-btn" title="PDF 다운로드">
+                <span class="material-icons-outlined" style="font-size:1rem;">download</span> PDF
+            </button>
+        </form>
+    </div>
+
+    <!-- 툴 바코드 시트 인쇄 -->
+    <div class="kpi-card"
+        style="cursor:pointer; flex-direction:row; gap:0.75rem; padding:1rem 1.25rem; align-items:center;"
+        onclick="window.location.href='{% url 'tool_admin:barcode_sheet' %}'">
+        <div class="kpi-icon"
+            style="background: linear-gradient(135deg, #2563eb, #1d4ed8); width:40px; height:40px;">
+            <span class="material-icons-outlined" style="font-size:20px;">qr_code_scanner</span>
+        </div>
+        <div class="kpi-info" style="gap:0.2rem;">
+            <span class="kpi-label">퀵 리포트</span>
+            <span style="font-size: 0.95rem; font-weight: 700; color: var(--text-color, #111827);">품목 바코드 출력</span>
+        </div>
+    </div>
+</div>

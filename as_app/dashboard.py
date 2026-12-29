@@ -1,176 +1,77 @@
-from datetime import timedelta
-from django.utils import timezone
-from django.db.models import Sum
+"""AS 대시보드의 수리 진행 상황, 매출과 바로가기 목록을 구성한다."""
+
+from datetime import date, timedelta
+
+from django.db.models import Count, Q, Sum
 from django.urls import reverse
+from django.utils import timezone
+
+from .models import ASTicket
+
+
+# 이 순서는 대시보드의 카드 순서이며 장기 미처리 집계에도 동일한 상태를 적용한다.
+OPEN_STATUSES = (
+    (ASTicket.Status.INBOUND, "수리 대기", "현재 수리 대기 중", "pending_actions", "#f59e0b"),
+    (ASTicket.Status.ESTIMATE_DONE, "견적완료", "고객 결정 대기 중", "receipt_long", "#22c55e"),
+    (ASTicket.Status.OUTSOURCED, "수리의뢰 중", "현재 외주 의뢰 중인 건수", "send", "#eab308"),
+    (ASTicket.Status.HOLD, "수리보류", "비용 등의 이유로 보류 중", "pause_circle", "#f97316"),
+    (ASTicket.Status.REPAIRED, "수리 완료 (미출고)", "출고 대기 중인 건수", "check_circle", "#10b981"),
+)
+
+
+def _status_cards(cutoff: date, overdue: Q) -> list[dict]:
+    """대기 상태별 건수와 30일 이상 미처리 건수를 같은 시점에 집계한다."""
+    counts = ASTicket.objects.aggregate(
+        overdue=Count("pk", filter=overdue),
+        **{status: Count("pk", filter=Q(status=status)) for status, *_ in OPEN_STATUSES},
+    )
+    history_url = reverse("admin:as_app_ashistory_changelist")
+    cards = [{
+        "title": "장기 미처리 대기",
+        "metric": counts["overdue"],
+        "footer": "30일 이상 방치된 건수",
+        "icon": "warning",
+        "color": "#ef4444",
+        "link": f"{history_url}?inbound_date__lte={cutoff.isoformat()}",
+    }]
+    for status, title, footer, icon, color in OPEN_STATUSES:
+        cards.append({
+            "title": title, "metric": counts[status], "footer": footer, "icon": icon, "color": color,
+            "link": f"{history_url}?status__exact={status}",
+        })
+    return cards
+
+
+def _revenue(today: date) -> list[dict]:
+    """수리 완료 후 출고한 건만 집계하며 한 주가 월말이나 연말에 걸쳐도 전부 포함한다."""
+    monday = today - timedelta(days=today.weekday())
+    amounts = ASTicket.objects.filter(status=ASTicket.Status.SHIPPED).aggregate(
+        week=Sum("repair_cost", filter=Q(outbound_date__range=(monday, monday + timedelta(days=6)))),
+        month=Sum("repair_cost", filter=Q(outbound_date__year=today.year, outbound_date__month=today.month)),
+        year=Sum("repair_cost", filter=Q(outbound_date__year=today.year)),
+    )
+    return [
+        {"title": title, "amount": f"{amounts[key] or 0:,}", "icon": icon, "color": color}
+        for key, title, icon, color in [
+            ("week", "이번 주 수리매출", "date_range", "#3b82f6"),
+            ("month", "이번 달 수리매출", "calendar_month", "#8b5cf6"),
+            ("year", "이번 년도 수리매출", "event_note", "#6366f1"),
+        ]
+    ]
 
 
 def dashboard_callback(request, context):
-    """
-    Django Unfold 대시보드 콜백 함수
-    KPI 통계, 수리 매출 요약, 수리 대기 목록, 최근 출고 목록 데이터를 생성하여 컨텍스트에 추가합니다.
-    """
-    from .models import ASTicket
-
+    """상태와 매출 카드 및 거래처·브랜드를 함께 조회하는 세 목록을 전달한다."""
     today = timezone.localdate()
-    thirty_days_ago = today - timedelta(days=30)
-    
-    start_of_week = today - timedelta(days=today.weekday())
-    end_of_week = start_of_week + timedelta(days=6)
-    start_of_month = today.replace(day=1)
-    start_of_year = today.replace(month=1, day=1)
-
-    # ── KPI 통계 ──
-    # 1. 장기 미처리 (30일 이상 경과)
-    long_pending_count = ASTicket.objects.filter(
-        inbound_date__lte=thirty_days_ago,
-        status__in=[
-            ASTicket.Status.INBOUND,
-            ASTicket.Status.ESTIMATE_DONE,
-            ASTicket.Status.OUTSOURCED,
-            ASTicket.Status.HOLD,
-            ASTicket.Status.REPAIRED,
-        ]
-    ).count()
-
-    # 2. 수리 대기 (입고 상태이거나 수리대기 상태)
-    waiting_count = ASTicket.objects.filter(
-        status=ASTicket.Status.INBOUND,
-    ).count()
-
-
-
-    # 4. 수리 완료 (미출고)
-    repaired_count = ASTicket.objects.filter(
-        status=ASTicket.Status.REPAIRED,
-    ).count()
-
-    # 4-1. 수리의뢰 중 (외주 의뢰 중)
-    outsourced_count = ASTicket.objects.filter(
-        status=ASTicket.Status.OUTSOURCED,
-    ).count()
-
-    # 4-2. 수리보류 중
-    hold_count = ASTicket.objects.filter(
-        status=ASTicket.Status.HOLD,
-    ).count()
-
-    # 4-3. 견적완료 (고객 결정 대기)
-    estimate_done_count = ASTicket.objects.filter(
-        status=ASTicket.Status.ESTIMATE_DONE,
-    ).count()
-
-
-
-    # ── KPI 카드 링크 생성 ──
-    history_url = reverse("admin:as_app_ashistory_changelist")
-    long_pending_url = f"{history_url}?inbound_date__lte={thirty_days_ago.isoformat()}"
-    waiting_url = f"{history_url}?status__exact=inbound"
-    outsourced_url = f"{history_url}?status__exact=outsourced"
-    repaired_url = f"{history_url}?status__exact=repaired"
-    hold_url = f"{history_url}?status__exact=hold"
-    estimate_done_url = f"{history_url}?status__exact=estimate_done"
-
-    kpi = [
-        {
-            "title": "장기 미처리 대기",
-            "metric": long_pending_count,
-            "footer": "30일 이상 방치된 건수",
-            "icon": "warning",
-            "color": "#ef4444",  # red
-            "link": long_pending_url,
-        },
-        {
-            "title": "수리 대기",
-            "metric": waiting_count,
-            "footer": "현재 수리 대기 중",
-            "icon": "pending_actions",
-            "color": "#f59e0b",  # amber
-            "link": waiting_url,
-        },
-        {
-            "title": "견적완료",
-            "metric": estimate_done_count,
-            "footer": "고객 결정 대기 중",
-            "icon": "receipt_long",
-            "color": "#22c55e",  # green
-            "link": estimate_done_url,
-        },
-        {
-            "title": "수리의뢰 중",
-            "metric": outsourced_count,
-            "footer": "현재 외주 의뢰 중인 건수",
-            "icon": "send",
-            "color": "#eab308",  # yellow
-            "link": outsourced_url,
-        },
-        {
-            "title": "수리보류",
-            "metric": hold_count,
-            "footer": "비용 등의 이유로 보류 중",
-            "icon": "pause_circle",
-            "color": "#f97316",  # orange
-            "link": hold_url,
-        },
-        {
-            "title": "수리 완료 (미출고)",
-            "metric": repaired_count,
-            "footer": "출고 대기 중인 건수",
-            "icon": "check_circle",
-            "color": "#10b981",  # emerald
-            "link": repaired_url,
-        },
-    ]
-
-    # ── 수리 매출 요약 (출고(수리완료) 기준만 집계 — 출고(미수리)는 제외) ──
-    shipped_qs = ASTicket.objects.filter(status=ASTicket.Status.SHIPPED)
-
-
-    week_rev = shipped_qs.filter(outbound_date__gte=start_of_week, outbound_date__lte=end_of_week).aggregate(Sum('repair_cost'))['repair_cost__sum'] or 0
-    # "이번 달" 통계 기준을 출고 건수 조회 기준과 동일하게 맞춤 (outbound_date__lte=today -> __month=today.month)
-    month_rev = shipped_qs.filter(outbound_date__month=today.month, outbound_date__year=today.year).aggregate(Sum('repair_cost'))['repair_cost__sum'] or 0
-    year_rev = shipped_qs.filter(outbound_date__year=today.year).aggregate(Sum('repair_cost'))['repair_cost__sum'] or 0
-
-    revenue_data = [
-        {"title": "이번 주 수리매출", "amount": f"{week_rev:,}", "icon": "date_range", "color": "#3b82f6"},  # blue
-        {"title": "이번 달 수리매출", "amount": f"{month_rev:,}", "icon": "calendar_month", "color": "#8b5cf6"},  # violet
-        {"title": "이번 년도 수리매출", "amount": f"{year_rev:,}", "icon": "event_note", "color": "#6366f1"},     # indigo
-    ]
-
-    # ── ③ 장기 미처리 대기 목록 (최근 5건) ──
-    long_pending_tickets_list = (
-        ASTicket.objects.filter(
-            inbound_date__lte=thirty_days_ago,
-            status__in=[
-                ASTicket.Status.INBOUND,
-                ASTicket.Status.ESTIMATE_DONE,
-                ASTicket.Status.OUTSOURCED,
-                ASTicket.Status.HOLD,
-                ASTicket.Status.REPAIRED,
-            ]
-        )
-        .select_related("company", "tool", "tool__brand")
-        .order_by("inbound_date", "created_at")[:5]
-    )
-
-    # ── ④ 수리 대기 목록 (최근 5건) ──
-    pending_tickets = (
-        ASTicket.objects.filter(status=ASTicket.Status.INBOUND)
-        .select_related("company", "tool", "tool__brand")
-        .order_by("inbound_date", "created_at")[:5]
-    )
-
-    # ── ⑤ 최근 출고 목록 (최근 5건) ──
-    recent_shipped = (
-        ASTicket.objects.filter(status=ASTicket.Status.SHIPPED)
-        .select_related("company", "tool", "tool__brand")
-        .order_by("-outbound_date", "-updated_at")[:5]
-    )
-
+    cutoff = today - timedelta(days=30)
+    overdue = Q(inbound_date__lte=cutoff, status__in=[status for status, *_ in OPEN_STATUSES])
+    tickets = ASTicket.objects.select_related("company", "tool__brand")
+    waiting = tickets.order_by("inbound_date", "created_at")
     context.update({
-        "kpi": kpi,
-        "revenue_data": revenue_data,
-        "long_pending_tickets_list": long_pending_tickets_list,
-        "pending_tickets": pending_tickets,
-        "recent_shipped": recent_shipped,
+        "kpi": _status_cards(cutoff, overdue),
+        "revenue_data": _revenue(today),
+        "long_pending_tickets_list": waiting.filter(overdue)[:5],
+        "pending_tickets": waiting.filter(status=ASTicket.Status.INBOUND)[:5],
+        "recent_shipped": tickets.filter(status=ASTicket.Status.SHIPPED).order_by("-outbound_date", "-updated_at")[:5],
     })
     return context

@@ -13,6 +13,8 @@ class Migration(migrations.Migration):
     dependencies = [
         ("as_app", "0026_remove_part_price"),
         ("master_data", "0001_initial"),
+        # 과거 재고 이력이 참조하는 모델을 지우기 전에 참조와 프록시를 이전한다.
+        ("tool_inventory", "0015_update_fk_to_master_data"),
     ]
 
     operations = [

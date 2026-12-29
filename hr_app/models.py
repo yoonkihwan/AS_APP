@@ -1,3 +1,5 @@
+"""기존 직원 근태 자료와 데이터베이스 이력을 보존한다."""
+
 from django.db import models
 from django.contrib.auth import get_user_model
 from django.utils import timezone
@@ -6,7 +8,11 @@ User = get_user_model()
 
 
 class AttendanceRecord(models.Model):
+    """직원별 근무 형태와 시간, 휴가 메모를 보관한다."""
+
     class WorkType(models.TextChoices):
+        """기존 기록에 저장된 근무 구분 코드와 표시명을 대응시킨다."""
+
         NORMAL = 'NORMAL', '정상근무'
         OVERTIME = 'OVERTIME', '연장근무'
         WEEKEND = 'WEEKEND', '주말특근'
@@ -35,10 +41,13 @@ class AttendanceRecord(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        """한 직원의 같은 근무일을 중복 기록하지 않는다."""
+
         verbose_name = "근태 기록"
         verbose_name_plural = "근태 기록 목록"
         unique_together = ('user', 'date')
         ordering = ['-date', 'user']
 
     def __str__(self):
+        """근무일과 직원, 근무 유형으로 기록을 구분한다."""
         return f"{self.user.username} - {self.date} ({self.get_work_type_display()})"

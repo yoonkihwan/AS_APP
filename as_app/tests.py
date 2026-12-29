@@ -1,3 +1,5 @@
+"""AS 목록의 다중 선택 필터를 실제 관리자 화면에서 검증한다."""
+
 import datetime
 
 from django.contrib.auth import get_user_model
@@ -8,12 +10,14 @@ from as_app.models import ASTicket, Brand, Company, CompanyCategory, Tool
 
 
 class MultiSelectAdminFilterTests(TestCase):
+    """상태가 서로 다른 티켓으로 목록별 필터 결과를 확인한다."""
+
     def setUp(self):
+        """서로 다른 매출처와 출고·견적·수리 완료 상태를 준비한다."""
         user_model = get_user_model()
         self.admin_user = user_model.objects.create_superuser(
             username="admin_test",
             email="admin_test@example.com",
-            password="password123",
         )
         self.client.force_login(self.admin_user)
 
@@ -73,12 +77,14 @@ class MultiSelectAdminFilterTests(TestCase):
         )
 
     def assert_admin_filter_count(self, url_name, params, expected_count):
+        """필터를 유지한 상태로 목록이 열리는지와 조회 건수를 검사한다."""
         response = self.client.get(reverse(url_name), params)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["cl"].result_count, expected_count)
         self.assertNotIn("e=1", response.request.get("QUERY_STRING", ""))
 
     def test_ashistory_filters_allow_custom_query_params(self):
+        """통합 이력에서 상태·기간·거래처 조건을 확인한다."""
         self.assert_admin_filter_count(
             "admin:as_app_ashistory_changelist",
             {"mf_status": ASTicket.Status.SHIPPED},
@@ -102,6 +108,7 @@ class MultiSelectAdminFilterTests(TestCase):
         )
 
     def test_estimate_ticket_filters_allow_custom_query_params(self):
+        """견적서 발행 목록의 필터 조건을 검증한다."""
         self.assert_admin_filter_count(
             "admin:as_app_estimateticket_changelist",
             {"mf_status": ASTicket.Status.ESTIMATE_DONE},
@@ -109,6 +116,7 @@ class MultiSelectAdminFilterTests(TestCase):
         )
 
     def test_tax_invoice_filters_allow_custom_query_params(self):
+        """세금계산서 등록 목록에서 발행 여부를 확인한다."""
         self.assert_admin_filter_count(
             "admin:as_app_taxinvoiceticket_changelist",
             {
@@ -119,6 +127,7 @@ class MultiSelectAdminFilterTests(TestCase):
         )
 
     def test_status_registration_filters_allow_custom_query_params(self):
+        """상태 등록 화면이 다중 선택 조건을 보존하는지 확인한다."""
         self.assert_admin_filter_count(
             "admin:as_app_statusregistration_changelist",
             {"mf_status": ASTicket.Status.REPAIRED},

@@ -1,0 +1,45 @@
+<!-- 포탈 카드 -->
+<div class="cards">
+    <a href="/admin/" class="card as-app {% if not user.is_authenticated %}disabled-card{% endif %}">
+        <div class="icon" style="color: #3b82f6;">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                stroke="currentColor" style="width: 3rem; height: 3rem; margin: 0 auto;">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.83M11.42 15.17l-.896-.897a4.67 4.67 0 115.895-5.894l-.896-.897M11.42 15.17l-4.22 4.22a2.652 2.652 0 01-3.75-3.75l4.22-4.22" />
+            </svg>
+        </div>
+        <div class="title">AS 관리</div>
+    </a>
+    <a href="/inventory/" class="card inventory {% if not user.is_authenticated %}disabled-card{% endif %}">
+        <div class="icon" style="color: #10b981;">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                stroke="currentColor" style="width: 3rem; height: 3rem; margin: 0 auto;">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+            </svg>
+        </div>
+        <div class="title">툴 입출고 관리</div>
+    </a>
+    <a href="/master/" class="card master-data {% if not user.is_authenticated %}disabled-card{% endif %}">
+        <div class="icon" style="color: #8b5cf6;">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                stroke="currentColor" style="width: 3rem; height: 3rem; margin: 0 auto;">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.556 18 12 18s-8.25-1.847-8.25-4.125v-3.75m16.5 0c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" />
+            </svg>
+        </div>
+        <div class="title">기준정보 관리</div>
+    </a>
+    {% if user.is_superuser %}
+    <a href="/sysadmin/" class="card sysadmin">
+        <div class="icon" style="color: #f59e0b;">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                stroke="currentColor" style="width: 3rem; height: 3rem; margin: 0 auto;">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+            </svg>
+        </div>
+        <div class="title">시스템 관리</div>
+    </a>
+    {% endif %}
+</div>

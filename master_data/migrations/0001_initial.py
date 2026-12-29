@@ -14,7 +14,8 @@ class Migration(migrations.Migration):
 
     initial = True
 
-    dependencies = []
+    # 기준정보가 공유하는 실제 테이블과 단가를 먼저 생성한다.
+    dependencies = [("as_app", "0026_remove_part_price")]
 
     operations = [
         # SeparateDatabaseAndState: DB 작업 없이 state만 변경

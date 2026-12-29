@@ -2,14 +2,13 @@
 {% load i18n admin_urls static admin_list unfold_list %}
 
 {% comment %}
-    Multi-select filter layout for admin change lists.
-    This template hides the default Unfold sidebar filter and renders
-    the custom search + filter toolbar in its place.
+    기본 목록 필터 대신 검색과 다중 조건 선택을 함께 표시한다.
 {% endcomment %}
 
 {% block extrastyle %}
     {{ block.super }}
     <link rel="stylesheet" href="{% static 'as_app/css/filter_bar.css' %}">
+    <link rel="stylesheet" href="{% static 'as_app/css/filter_dropdown.css' %}">
 {% endblock %}
 
 {% block extrahead %}
@@ -18,7 +17,7 @@
 {% endblock %}
 
 {% block filters %}
-    {# Default Unfold sidebar filters are replaced by the custom filter bar. #}
+    {# 검색 영역에서 필터를 렌더링한다. #}
 {% endblock %}
 
 {% block search %}

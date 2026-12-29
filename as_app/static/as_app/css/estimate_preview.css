@@ -1,0 +1,237 @@
+/* 견적서 출력 전 편집 영역과 품목 표 */
+.preview-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1rem;
+}
+
+.header-section {
+    margin-bottom: 2rem;
+}
+
+.page-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-color, #111827);
+    margin-bottom: 0.5rem;
+}
+
+.dark .page-title {
+    color: #f8fafc;
+}
+
+.page-desc {
+    font-size: 0.9rem;
+    color: var(--text-muted, #64748b);
+    line-height: 1.5;
+}
+
+.dark .page-desc {
+    color: #94a3b8;
+}
+
+.ticket-card {
+    background: var(--color-bg, #ffffff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 0.75rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+
+.dark .ticket-card {
+    background: #1e293b;
+    border-color: #334155;
+}
+
+.ticket-header {
+    padding: 1.25rem;
+    border-bottom: 1px solid var(--border-color, #e2e8f0);
+    background: #f8fafc;
+}
+
+.dark .ticket-header {
+    background: #0f172a;
+    border-color: #334155;
+}
+
+.grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+}
+
+.form-input {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border-color, #cbd5e1);
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+    background: #fff;
+    color: #334155;
+    transition: border-color 0.15s;
+}
+
+.dark .form-input {
+    background: #0f172a;
+    border-color: #475569;
+    color: #e2e8f0;
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: #6366f1;
+}
+
+.parts-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.parts-table th {
+    background: #f1f5f9;
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #475569;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.dark .parts-table th {
+    background: #1e293b;
+    color: #94a3b8;
+    border-color: #334155;
+}
+
+.parts-table td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: middle;
+}
+
+.dark .parts-table td {
+    border-color: #334155;
+}
+
+.w-20 {
+    width: 5rem;
+}
+
+.w-32 {
+    width: 8rem;
+}
+
+.w-16 {
+    width: 4rem;
+}
+
+.text-center {
+    text-align: center;
+}
+
+.text-right {
+    text-align: right;
+}
+
+.btn-icon {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0.25rem;
+    border-radius: 0.25rem;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+}
+
+.btn-icon:hover {
+    opacity: 1;
+    background: #fee2e2;
+}
+
+.dark .btn-icon:hover {
+    background: #7f1d1d;
+}
+
+.btn-add {
+    background: none;
+    border: 1px dashed #cbd5e1;
+    color: #64748b;
+    padding: 0.5rem 1rem;
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.2s;
+}
+
+.dark .btn-add {
+    border-color: #475569;
+    color: #94a3b8;
+}
+
+.btn-add:hover {
+    border-color: #6366f1;
+    color: #6366f1;
+    background: #eef2ff;
+}
+
+.dark .btn-add:hover {
+    background: rgba(99, 102, 241, 0.1);
+}
+
+.action-bar {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid #e2e8f0;
+}
+
+.dark .action-bar {
+    border-color: #334155;
+}
+
+.btn {
+    padding: 0.625rem 1.5rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+}
+
+.btn-cancel {
+    background: #fff;
+    border-color: #d1d5db;
+    color: #374151;
+}
+
+.dark .btn-cancel {
+    background: #1e293b;
+    border-color: #475569;
+    color: #cbd5e1;
+}
+
+.btn-cancel:hover {
+    background: #f3f4f6;
+}
+
+.dark .btn-cancel:hover {
+    background: #334155;
+}
+
+.btn-submit {
+    background: #6366f1;
+    color: #fff;
+}
+
+.btn-submit:hover {
+    background: #4f46e5;
+}

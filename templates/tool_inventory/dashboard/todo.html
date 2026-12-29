@@ -1,0 +1,36 @@
+<!-- 왼쪽: 할 일 목록 -->
+<div class="dash-panel" id="todo-panel" data-csrf-token="{{ csrf_token }}">
+    <div class="dash-panel-header">
+        <span class="dash-panel-title">
+            <span class="material-icons-outlined" style="color: #f59e0b;">checklist</span>
+            할 일 목록
+            {% if todo_pending_count %}
+            <span class="dash-panel-badge" style="background: #f59e0b;">{{ todo_pending_count }}</span>
+            {% endif %}
+        </span>
+    </div>
+    <!-- 입력 영역 -->
+    <div class="todo-input-row">
+        <input type="text" id="todo-input" class="todo-input" placeholder="새로운 할 일을 입력하세요..." autocomplete="off">
+        <button type="button" id="todo-add-btn" class="todo-add-btn">
+            <span class="material-icons-outlined" style="font-size:1rem;">add</span> 추가
+        </button>
+    </div>
+    <!-- 목록 -->
+    <ul class="todo-list" id="todo-list">
+        {% for todo in todo_items %}
+        <li class="todo-item" data-id="{{ todo.id }}">
+            <input type="checkbox" class="todo-checkbox" {% if todo.is_done %}checked{% endif %}>
+            <span class="todo-text {% if todo.is_done %}done{% endif %}">{{ todo.title }}</span>
+            <button type="button" class="todo-delete" title="삭제">
+                <span class="material-icons-outlined" style="font-size:1.1rem;">close</span>
+            </button>
+        </li>
+        {% empty %}
+        <li class="todo-item" id="todo-empty"
+            style="justify-content:center; color:var(--text-muted, #9ca3af); font-size:0.85rem; padding:1.5rem;">
+            등록된 할 일이 없습니다.
+        </li>
+        {% endfor %}
+    </ul>
+</div>

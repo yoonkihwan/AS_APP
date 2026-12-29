@@ -1,30 +1,21 @@
-"""
-URL configuration for as_project project.
-
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/5.2/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
-"""
+"""업무별 관리 사이트와 포털의 진입 경로를 연결한다."""
 
 from django.contrib import admin
-from django.urls import path, include
+from django.contrib.auth.models import Group, User
+from django.urls import path
 from django.views.generic.base import RedirectView
 from as_app import views as as_views
 from as_project import views as as_project_views
 from tool_inventory.admin import tool_admin_site
 from as_project.sysadmin import sysadmin_site
 from tool_inventory import views as tool_views
-from hr_app.admin import hr_admin_site
 from master_data.admin import master_data_site
+
+# Django가 자동 등록한 계정·그룹 편집 경로는 AS 사이트 URL을 만들기 전에
+# 제거한다. 계정 관리는 별도 등록된 관리자 전용 /sysadmin/에서만 제공한다.
+for model in (User, Group):
+    if admin.site.is_registered(model):
+        admin.site.unregister(model)
 
 urlpatterns = [
     path("", as_project_views.portal_view, name="portal_view"),
@@ -34,9 +25,6 @@ urlpatterns = [
     path("inventory/", tool_admin_site.urls),
     path("master/", master_data_site.urls),
     path("sysadmin/", sysadmin_site.urls),
-    path("hr/hr_app/calendar/", RedirectView.as_view(url="/hr/api/calendar/", permanent=False)), # temporary redirect
-    path("hr/api/", include("hr_app.urls")), # API and custom views for HR
-    path("hr/", hr_admin_site.urls),
     path("signup/", as_project_views.signup_view, name="signup_view"),
     path("api/tools-by-brand/", as_views.get_tools_by_brand, name="api_tools_by_brand"),
     path("api/inventory-by-tool/", tool_views.get_inventory_by_tool, name="api_inventory_by_tool"),
