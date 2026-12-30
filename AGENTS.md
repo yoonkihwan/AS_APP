@@ -11,6 +11,7 @@
 | 공통 화면 | [개발 규칙](docs/development/conventions.md) | [사이트별 메뉴](as_project/navigation.py), [관리 화면 공통 설정](as_project/admin_mixins.py), [공통 스캔 입력](as_app/static/as_app/js/scanner.js) |
 | 포털·계정 | [업무 명세](GEMINI_SPEC.MD) | [진입 경로](as_project/urls.py), [권한](as_project/backends.py), [계정 관리](as_project/sysadmin.py), [근태 기록 보존](hr_app/models.py) |
 | ERP 자료 준비·엑셀 검토 | [자료 전달과 검토](docs/operations/intake.md) | [폴더 집계](scripts/intake/folder_summary.html), [양식 구조 검사](scripts/intake/workbook_profile.py), [재고 대조](tool_inventory/management/commands/inventory_checkup.py) |
+| 매출 견적·거래명세·매입 발주 분석 | [업무자료 분석과 확인 과제](docs/business/README.md) | 자료 검토 단계다. 담당자 설명, 문서에서 확인한 사실, 미확정 규칙을 구분한다. |
 | 서버 운영·임시 접속 | [배포 안내](SERVER_DEPLOY_GUIDE.md), [터널 안내](CLOUDFLARE_TUNNEL_GUIDE.md) | 실제 운영 환경과 대상 DB를 먼저 구분한다. |
 
 ## 자료를 읽을 때
