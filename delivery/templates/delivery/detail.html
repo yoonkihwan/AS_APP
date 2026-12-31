@@ -11,6 +11,7 @@
       {% if quote.orders.count %}<a class="d-btn" href="{% url 'delivery:receipts' quote.pk %}">발주 · 입고 {{ quote.incoming }}/{{ quote.orders.count }}건</a>{% endif %}
     </div>
 </div>
+{% include 'delivery/revision_links.html' %}
 <div class="d-block">견적 내역<span class="muted">{{ quote.department }}　·　견적일 {{ quote.quoted_on|date:"Y-m-d" }}　·　납품 예정 {{ quote.due_on|date:"Y-m-d"|default:"미정" }}</span></div>
 <div class="d-panel">
   <div class="d-scroll"><table class="d-table">
@@ -65,6 +66,9 @@
     <a class="d-btn soft" target="_blank" rel="noopener" href="{% url 'delivery:statement_pdf' stmt.pk %}">거래명세서 PDF</a>
   </div>
   <div class="d-row" style="margin-top:14px">
+    {% for entry in stmt.confirmations %}
+      <a href="{% url 'delivery:invoice' entry.batch_id %}">계산서 {{ entry.batch.number }} · {{ entry.batch.issued_on|date:"Y.m.d" }}</a>
+    {% endfor %}
     {% if stmt.sent_on %}<span class="d-badge green">명세서 발송 {{ stmt.sent_on|date:"Y.m.d" }}</span>
     {% else %}{% include 'delivery/action.html' with action='send_statement' label='명세서 발송 확인' %}{% endif %}
     {% if stmt.delivered_on %}<span class="d-badge green">납품 완료 {{ stmt.delivered_on|date:"Y.m.d" }}</span>
@@ -76,9 +80,18 @@
 <a class="d-btn primary" href="{% url 'delivery:statement' quote.pk %}">거래명세서 작성</a></div>{% endif %}
 <div class="d-block" id="tax">세금계산서</div>
 <div class="d-panel d-pad d-between">
-  {% if quote.tax_on %}<span class="d-badge green">외부 발행 확인　{{ quote.tax_on|date:"Y.m.d" }}</span>
-  {% else %}<span><span class="d-badge orange">미확인</span>　외부에서 발급한 세금계산서의 발행일만 기록합니다.</span>
-    {% include 'delivery/action.html' with action='tax' label='세금계산서 발행 확인' %}
+  <div>
+    {% if quote.tax_on %}<span class="d-badge green">기존 견적 단위 확인　{{ quote.tax_on|date:"Y.m.d" }}</span>
+    {% elif quote.tax_complete %}<span class="d-badge green">전체 발행 확인</span>
+    {% elif quote.free_only %}<span class="d-badge gray">금액 없음</span>
+    {% elif quote.billed_any %}<span class="d-badge orange">일부 확인</span>
+    {% else %}<span class="d-badge orange">미확인</span>{% endif %}
+    <small>분할 납품이나 AS와 함께 발행한 건은 완료 대장에서 선택하세요.</small>
+  </div>
+  <a class="d-btn" href="{% url 'delivery:closing' %}?customer={{ quote.customer_id }}{% if last_delivery %}&amp;month={{ last_delivery|date:'Y-m' }}{% endif %}">완료 대장 · 월마감</a>
+  {% if billing_revision %}
+    <div class="d-row">이 견적 전체를 한 장으로 발행한 경우
+    {% include 'delivery/action.html' with action='tax' label='세금계산서 발행 확인' %}</div>
   {% endif %}
 </div>
 {% endif %}

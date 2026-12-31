@@ -3,12 +3,14 @@
 from datetime import date
 
 from django.contrib import admin, messages
+from django.db import transaction
 from django.db.models import QuerySet
 from django.http import HttpRequest
 from django.template.response import TemplateResponse
 from django.utils import timezone
 
 from ..models import ASTicket, OutsourceCompany
+from .protection import lock_tickets
 
 OUTSOURCE_FIELDS = ("status", "outsource_company", "outsource_date", "repair_content")
 
@@ -23,6 +25,14 @@ def selected_date(request: HttpRequest, field: str, *, required=False) -> date |
     except (ValueError, TypeError):
         messages.error(request, "올바른 날짜 형식이 아닙니다.")
         return None
+
+
+def valid_shipping_day(request: HttpRequest, queryset: QuerySet, day: date) -> bool:
+    """출고는 실제 입고일과 오늘 사이에서만 가능하다."""
+    if day > timezone.localdate() or queryset.filter(inbound_date__gt=day).exists():
+        messages.error(request, "출고일은 선택한 장비의 입고일부터 오늘까지여야 합니다.")
+        return False
+    return True
 
 
 def shipping_page(
@@ -75,10 +85,13 @@ def assign_outsource(ticket: ASTicket, company: OutsourceCompany, outsource_date
     ticket.repair_content = f"{ticket.repair_content}\n{note}" if ticket.repair_content else note
 
 
+@transaction.atomic
 def bulk_outsource(
     screen: admin.ModelAdmin, request: HttpRequest, queryset: QuerySet
 ) -> TemplateResponse | None:
     """입고 상태만 선택했는지 확인하고 선택한 업체로 일괄 의뢰한다."""
+    selected = lock_tickets(queryset.values("pk"))
+    queryset = queryset.filter(pk__in=selected)
     if queryset.exclude(status=ASTicket.Status.INBOUND).exists():
         messages.error(
             request, "입고 상태가 아닌 항목이 포함되어 있습니다. 입고 상태인 항목만 선택해 주세요."

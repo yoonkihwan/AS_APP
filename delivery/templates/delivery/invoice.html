@@ -1,0 +1,38 @@
+{% extends 'delivery/base.html' %}
+{% load humanize %}
+{% block delivery_content %}
+{# 발행 당시 저장한 대상과 금액을 나중에 원본이 정정된 뒤에도 그대로 확인한다. #}
+<div class="d-between">
+  <a href="{% url 'delivery:closing' %}?customer={{ batch.customer_id }}&amp;month={{ return_month|date:'Y-m' }}&amp;through={{ last_month|date:'Y-m' }}">← 해당 업체 완료 대장</a>
+  <a class="d-btn" href="{% url 'delivery:invoices' %}">계산서 확인 이력</a>
+</div>
+<section class="d-panel d-pad d-grid">
+  <div>매출처<br><strong>{{ batch.customer_name }}</strong><br>{{ batch.business_number }}</div>
+  <div>외부 발행일<br><strong>{{ batch.issued_on|date:"Y.m.d" }}</strong></div>
+  <div>승인번호<br><strong style="overflow-wrap:anywhere">{{ batch.reference|default:"미입력" }}</strong></div>
+  <div>확인자 · 기록 시각<br><strong>{{ batch.created_by }}</strong> · {{ batch.created_at|date:"Y.m.d H:i" }}</div>
+</section>
+<section class="d-panel">
+  <div class="d-scroll"><table class="d-table">
+    <thead><tr><th>완료일</th><th>구분 · 문서번호</th><th>상세 내역</th><th class="num">공급가액</th><th class="num">부가세</th><th class="num">합계</th></tr></thead>
+    <tbody>{% for entry in batch.entries.all %}<tr>
+      <td>{{ entry.day|date:"Y.m.d" }}</td><td>{% if entry.ticket_id %}AS{% else %}납품{% endif %} · {{ entry.number }}</td>
+      <td class="wrap">{{ entry.description }}<br><small>{{ entry.manager }}</small></td>
+      <td class="num">{{ entry.supply|intcomma }}</td><td class="num">{{ entry.vat|intcomma }}</td><td class="num">{{ entry.total|intcomma }}원</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <div class="d-summary"><span>{{ totals.count }}건</span><span>공급가액 {{ totals.supply|intcomma }}원</span>
+    <span>부가세 {{ totals.vat|intcomma }}원</span><strong>합계 {{ totals.total|intcomma }}원</strong></div>
+</section>
+{% if batch.cancelled_at %}
+  <div class="d-note">확인 해제 · {{ batch.cancelled_at|date:"Y.m.d H:i" }} · {{ batch.cancelled_by }}<br>{{ batch.cancel_reason }}</div>
+{% else %}
+  <details class="d-panel d-pad"><summary style="cursor:pointer">잘못 기록한 발행 확인 해제</summary>
+    <p class="muted" style="margin:12px 0">이 기록에 포함된 {{ totals.count }}건 전체가 미확인으로 돌아갑니다. 국세청에 발급한 세금계산서에는 영향이 없습니다.</p>
+    <form method="post" class="d-row">
+      {% csrf_token %}<label style="flex:1">해제 사유<input name="reason" maxlength="250" required></label>
+      <button name="action" value="undo" class="d-btn">확인 해제</button>
+    </form>
+  </details>
+{% endif %}
+{% endblock %}

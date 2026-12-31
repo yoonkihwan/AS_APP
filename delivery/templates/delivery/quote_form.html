@@ -22,6 +22,7 @@
     </div>
     <label style="margin-top:15px">견적서 비고{{ form.memo }}{{ form.memo.errors }}</label>
   </div>
+  {% if quote %}{% include "delivery/revision_links.html" %}{% endif %}
   <div class="d-actions">
     <span class="muted push">저장 후 상태 등록에서 발행할 수 있습니다.</span>
     <a href="{% url 'delivery:quotes' %}" class="d-btn">돌아가기</a>

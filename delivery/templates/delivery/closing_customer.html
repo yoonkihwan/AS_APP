@@ -1,0 +1,7 @@
+{# 같은 상호의 다른 매출처는 사업자번호와 업체 키로 구분한다. #}
+<label class="search">매출처
+  <select name="customer">
+    <option value="">전체 매출처</option>
+    {% for c in customers %}<option value="{{ c.pk }}" {% if c.pk == customer.pk %}selected{% endif %}>{{ c.name }}{% if c.business_number %} · {{ c.business_number }}{% endif %}</option>{% endfor %}
+  </select>
+</label>

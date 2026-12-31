@@ -45,7 +45,7 @@ def _status_cards(cutoff: date, overdue: Q) -> list[dict]:
 def _revenue(today: date) -> list[dict]:
     """수리 완료 후 출고한 건만 집계하며 한 주가 월말이나 연말에 걸쳐도 전부 포함한다."""
     monday = today - timedelta(days=today.weekday())
-    amounts = ASTicket.objects.filter(status=ASTicket.Status.SHIPPED).aggregate(
+    amounts = ASTicket.objects.filter(status=ASTicket.Status.SHIPPED, is_free=False).aggregate(
         week=Sum("repair_cost", filter=Q(outbound_date__range=(monday, monday + timedelta(days=6)))),
         month=Sum("repair_cost", filter=Q(outbound_date__year=today.year, outbound_date__month=today.month)),
         year=Sum("repair_cost", filter=Q(outbound_date__year=today.year)),

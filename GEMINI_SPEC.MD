@@ -1,6 +1,6 @@
 # AS·기준정보·계정 명세
 
-현재 사용하는 기능과 보존 범위는 [사내 사용 범위](docs/operations/usage.md)에 기록한다.
+현재 사용하는 기능과 보존 범위는 [사내 사용 범위](docs/operations/usage.md)에 기록한다. 아래 기존 설명 중 수리 수량·단가, 무상 처리, 문서 발행·정정과 세금계산서 관련 검토본 동작은 [AS 검토](docs/operations/as_review.md)와 [납품·AS 완료 대장](docs/operations/closing.md)을 우선한다.
 
 ## 1. 프로젝트 개요
 

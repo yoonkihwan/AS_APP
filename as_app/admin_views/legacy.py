@@ -1,6 +1,7 @@
 """기존 수리의뢰와 출고 메뉴의 단건 주소 및 일괄 처리 기능을 유지한다."""
 
 from django.contrib import admin, messages
+from django.db import transaction
 from django.http import HttpResponseRedirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
@@ -19,7 +20,9 @@ from .dispatch import (
     outsource_input,
     selected_date,
     shipping_page,
+    valid_shipping_day,
 )
+from .protection import TicketChangeProtection, lock_tickets
 
 
 class OutsourcedTicketAdmin(
@@ -77,9 +80,12 @@ class OutsourcedTicketAdmin(
         ]
         return custom_urls + super().get_urls()
 
+    @transaction.atomic
     def outsource_single_view(self, request, pk):
         """개별 티켓 수리의뢰 처리 (의뢰업체 선택 페이지)"""
 
+        if request.method == "POST":
+            lock_tickets([pk])
         try:
             ticket = ASTicket.objects.select_related("company", "tool", "tool__brand").get(
                 pk=pk, status=ASTicket.Status.INBOUND
@@ -144,7 +150,7 @@ class OutsourcedTicketAdmin(
 
 
 class OutboundTicketAdmin(
-    CompositeDisplayMixin, StatusBadgeMixin, CustomTitleMixin, NoRelatedButtonsMixin, ModelAdmin
+    TicketChangeProtection, CompositeDisplayMixin, StatusBadgeMixin, CustomTitleMixin, NoRelatedButtonsMixin, ModelAdmin
 ):
     """출고 등록 - 수리완료 목록에서 선택하여 출고 처리"""
 
@@ -195,9 +201,12 @@ class OutboundTicketAdmin(
         ]
         return custom_urls + super().get_urls()
 
+    @transaction.atomic
     def outbound_single_view(self, request, pk):
         """개별 티켓 출고 처리 (날짜 선택 페이지)"""
 
+        if request.method == "POST":
+            lock_tickets([pk])
         try:
             ticket = ASTicket.objects.select_related("company", "tool", "tool__brand").get(
                 pk=pk, status=ASTicket.Status.REPAIRED
@@ -208,7 +217,7 @@ class OutboundTicketAdmin(
 
         if request.method == "POST":
             outbound_date = selected_date(request, "outbound_date")
-            if outbound_date is None:
+            if outbound_date is None or not valid_shipping_day(request, ASTicket.objects.filter(pk=pk), outbound_date):
                 return HttpResponseRedirect(request.get_full_path())
             ticket.status = ASTicket.Status.SHIPPED
             ticket.outbound_date = outbound_date
@@ -277,5 +286,7 @@ class OutboundTicketAdmin(
 
     def _ship(self, request, queryset, outbound_date):
         """이 목록의 조회 조건을 유지한 채 수리완료 건을 출고한다."""
+        if not valid_shipping_day(request, queryset, outbound_date):
+            return
         updated = queryset.update(status=ASTicket.Status.SHIPPED, outbound_date=outbound_date)
         messages.success(request, f"{updated}건이 출고 처리되었습니다. (출고일: {outbound_date})")

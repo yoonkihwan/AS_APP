@@ -3,8 +3,10 @@
 import uuid
 
 from django.contrib import admin, messages
+from django.db import transaction
 from django.http import HttpResponseRedirect
 from django.urls import reverse
+from django.utils import timezone
 from unfold.admin import ModelAdmin, TabularInline
 
 from as_project.admin_mixins import (
@@ -16,6 +18,7 @@ from as_project.admin_mixins import (
 from ..forms import ASTicketForm
 from ..models import ASTicket, InboundBatch
 from .common import StatusBadgeMixin
+from .protection import TicketChangeProtection, admin_pk, lock_tickets, adjustment_error
 
 
 def _expand_row(batch: InboundBatch, row: ASTicketForm) -> list[ASTicket]:
@@ -93,6 +96,12 @@ class InboundBatchAdmin(CustomTitleMixin, NoRelatedButtonsMixin, ModelAdmin):
         css = {"all": ("as_app/css/inline_fix.css", "as_app/css/hide_fab.css")}
         js = ("as_app/js/inbound_form.js",)
 
+    def get_changeform_initial_data(self, request):
+        """당일 입고는 날짜를 다시 입력하지 않아도 되며 이전 날짜를 선택할 수도 있다."""
+        initial = super().get_changeform_initial_data(request)
+        initial.setdefault("inbound_date", timezone.localdate())
+        return initial
+
     def render_change_form(self, request, context, add=False, change=False, form_url="", obj=None):
         """저장 부가 버튼 제거"""
         context["show_save_and_add_another"] = False
@@ -144,6 +153,19 @@ class InboundBatchAdmin(CustomTitleMixin, NoRelatedButtonsMixin, ModelAdmin):
             suffix = " 외 %d건" % (tools.count() - 3) if tools.count() > 3 else ""
             return ", ".join(items) + suffix
         return "-"
+
+    def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
+        """기존 일괄 입고 URL로 출고된 티켓을 다시 입고 상태로 덮어쓰지 못하게 한다."""
+        if request.method == "POST" and object_id:
+            with transaction.atomic():
+                rows = ASTicket.objects.filter(inbound_batch_id=admin_pk(object_id))
+                ids = lock_tickets(rows.values("pk"))
+                error = adjustment_error(ids, documents=True)
+                if error or rows.exclude(status=ASTicket.Status.INBOUND).exists():
+                    messages.error(request, error or "이미 처리한 장비가 있습니다. 통합 이력에서 확인하세요.")
+                    return HttpResponseRedirect(reverse("admin:as_app_ashistory_changelist"))
+                return super().changeform_view(request, object_id, form_url, extra_context)
+        return super().changeform_view(request, object_id, form_url, extra_context)
 
     def response_add(self, request, obj, post_url_continue=None):
         """저장 후 목록 대신 새 입고 등록 폼으로 리다이렉트"""
@@ -255,7 +277,7 @@ class InboundBatchAdmin(CustomTitleMixin, NoRelatedButtonsMixin, ModelAdmin):
             )
 
 
-class InboundTicketAdmin(StatusBadgeMixin, ModelAdmin):
+class InboundTicketAdmin(TicketChangeProtection, StatusBadgeMixin, ModelAdmin):
     """개별 입고 티켓 관리 (사이드바 숨김)"""
 
     list_display = [

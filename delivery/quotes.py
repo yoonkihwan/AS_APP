@@ -101,7 +101,7 @@ def _save(form, request, quote_id):
     customer = Company.objects.select_for_update().get(pk=quote.customer_id)
     if quote_id:
         current = Quote.objects.select_for_update().get(pk=quote_id)
-        if current.issued_on or current.updated_at.isoformat() != request.POST.get("revision"):
+        if current.cancelled_at or current.issued_on or current.updated_at.isoformat() != request.POST.get("revision"):
             raise ValidationError("다른 화면에서 변경하거나 발행한 견적입니다. 목록에서 다시 확인하세요.")
     else:
         duplicate = Quote.objects.filter(submission=form.cleaned_data["submission"]).first()
@@ -128,6 +128,8 @@ def _save(form, request, quote_id):
 def edit_quote(request, quote_id=None):
     """새 견적을 시작하거나 발행 전 저장한 견적을 이어 쓴다."""
     quote = get_object_or_404(Quote, pk=quote_id) if quote_id else None
+    if quote and quote.cancelled_at:
+        return redirect("delivery:revisions", quote.pk)
     if quote and quote.issued_on:
         return redirect("delivery:detail", quote_id)
     customer = quote.customer if quote else selected_customer(request.GET.get("customer"))

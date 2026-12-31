@@ -334,3 +334,9 @@
         justify-content: flex-end;
     }
 }
+
+/* AS 문서와 납품·AS 통합 정산으로 이동 */
+.as-doc-nav { display:flex; gap:1rem; flex-wrap:wrap; align-items:center; margin-bottom:1rem; }
+.as-doc-nav a, .as-doc-link { color:#6942c2; font-weight:600; white-space:nowrap; }
+.dark .as-doc-nav a, .dark .as-doc-link { color:#c4b5fd; }
+.as-doc-nav small { opacity:.82; }

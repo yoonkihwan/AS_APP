@@ -1,0 +1,102 @@
+{% extends "delivery/base.html" %}
+{% load humanize %}
+{% block delivery_content %}
+{# 취소된 문서의 파일과 이력을 활성본과 구분한다. #}
+<div class="d-between">
+  <div class="d-row">
+    <a href="{% url 'delivery:status' %}">← 상태 등록</a>
+    <strong>{{ quote.customer_name }}</strong> {{ quote.number }}
+    {% if quote.cancelled_at %}<span class="d-badge orange">견적 취소</span>{% endif %}
+  </div>
+  <div class="d-row">
+    {% if quote.replaces_id %}<a class="d-btn" href="{% url 'delivery:revisions' quote.replaces_id %}">이전 견적 {{ quote.replaces.number }}</a>{% endif %}
+    {% if quote.replacement %}
+      <a class="d-btn soft" href="{% url 'delivery:detail' quote.replacement.pk %}">재작성본 {{ quote.replacement.number }}</a>
+    {% elif quote.cancelled_at %}
+      <form method="post" action="{% url 'delivery:rewrite' quote.pk %}">
+        {% csrf_token %}<button class="d-btn primary">새 견적으로 다시 작성</button>
+      </form>
+    {% else %}
+      <a class="d-btn primary" href="{% url 'delivery:detail' quote.pk %}">{% if quote.is_draft %}견적 이어 쓰기{% else %}견적 상세 · 납품 준비{% endif %}</a>
+    {% endif %}
+  </div>
+</div>
+<div class="d-panel d-pad">
+  <strong>재출력과 정정</strong>
+  <p>같은 파일이 필요하면 해당 행의 PDF 또는 엑셀을 받으세요. 내용이 틀린 문서만 사유를 기록해 취소합니다.</p>
+  <p>수량과 날짜는 입고 정정에서 고칩니다. 발주서와 명세서는 견적 상세에서 새 번호로 발행합니다.</p>
+  {% if quote.tax_on %}<p class="d-note">세금계산서 발행 확인 기록이 있습니다. 확인 내역부터 점검하세요.</p>{% endif %}
+</div>
+<div class="d-block">견적 · 발주 · 거래명세서 <span class="muted">취소 이력 포함</span></div>
+<div class="d-panel d-scroll">
+  <table class="d-table">
+    <thead><tr>
+      <th>구분 · 번호</th><th>거래처 · 품목</th><th class="num">합계</th><th>처리 내역</th>
+      <th>파일</th><th>정정 · 취소 사유</th>
+    </tr></thead>
+    <tbody>
+    {% for row in rows %}{% with p=row.paper %}
+      <tr>
+        <td><strong>{{ row.label }}</strong><br>{{ p.number }}<br>
+          {% if p.cancelled_at %}<span class="d-badge orange">취소</span>
+          {% elif row.kind == "quote" and not p.issued_on %}<span class="d-badge gray">발행 전</span>
+          {% else %}<span class="d-badge green">유효</span>{% endif %}
+        </td>
+        <td class="wrap">
+          <strong>{{ p.supplier_name|default:quote.customer_name }}</strong>
+          {% for item in p.lines.all %}<br>
+            {% if row.kind == "quote" %}{{ item.name }} {{ item.quantity|intcomma }} {{ item.unit }}
+            {% else %}{{ item.quote_line.name }} {{ item.quantity|intcomma }} {{ item.quote_line.unit }}{% endif %}
+          {% endfor %}
+        </td>
+        <td class="num">
+          {% if p.total is None %}미확정{% else %}{{ p.total|intcomma }}원{% endif %}<br>
+          <small>부가세 {% if row.kind == "order" %}별도{% else %}포함{% endif %}</small>
+        </td>
+        <td>
+          <small>등록 {{ p.created_by.get_full_name|default:p.created_by.username }}</small>
+          {% if row.kind == "order" %}<br>발주 {{ p.ordered_on|date:"Y-m-d" }}
+          {% elif p.issued_on %}<br>발행 {{ p.issued_on|date:"Y-m-d" }}{% endif %}
+          {% if p.sent_on %}<br>발송 {{ p.sent_on|date:"Y-m-d" }}{% endif %}
+          {% if p.delivered_on %}<br>납품 {{ p.delivered_on|date:"Y-m-d" }}{% endif %}
+        </td>
+        <td>
+          {% if p.cancelled_at %}
+            {% if p.document_archive %}
+              <details><summary>취소본 보관</summary>
+                <small>거래처 재발송 금지</small>
+                <form method="post" action="{% url 'delivery:historical_file' quote.pk row.kind p.pk %}">
+                  {% csrf_token %}<button class="d-btn">이력용 파일 받기</button>
+                </form>
+              </details>
+            {% else %}—{% endif %}
+          {% elif row.kind == "order" %}<a class="d-btn soft" href="{% url 'delivery:order_excel' p.pk %}">발주서 엑셀</a>
+          {% elif row.kind == "statement" %}<a class="d-btn soft" target="_blank" rel="noopener" href="{% url 'delivery:statement_pdf' p.pk %}">명세서 PDF</a>
+          {% elif p.issued_on %}<a class="d-btn soft" target="_blank" rel="noopener" href="{% url 'delivery:quote_pdf' p.pk %}">견적서 PDF</a>
+          {% else %}—{% endif %}
+          {% if p.document_archive %}<br><small>{% if p.document_archive.at_issue %}발행 원본{% else %}저장값 복원본{% endif %}</small>
+          {% elif p.issued_on or p.ordered_on %}<br><small>첫 출력 시 복원</small>{% endif %}
+        </td>
+        <td class="wrap">{% include "delivery/revision_action.html" with target=p kind=row.kind label=row.label %}</td>
+      </tr>
+    {% endwith %}{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if receipts %}
+  <div class="d-block" id="revision-receipts">입고 이력<span class="muted">실물 수량과 다른 입고만 정정하세요.</span></div>
+  <div class="d-panel d-scroll">
+    <table class="d-table">
+      <thead><tr><th>입고일 · 확인자</th><th>매입처 · 발주번호</th><th>품목</th><th class="num">입고 수량</th><th>장소 · 메모</th><th>정정 · 취소 사유</th></tr></thead>
+      <tbody>{% for receipt in receipts %}<tr>
+        <td>#{{ receipt.pk }} · {{ receipt.received_on|date:"Y-m-d" }}{% if receipt.replaces_id %}<br><small>입고 #{{ receipt.replaces_id }} 정정</small>{% endif %}<br><small>{{ receipt.created_by.get_full_name|default:receipt.created_by.username }}</small></td>
+        <td>{{ receipt.line.order.supplier_name }}<br><small>{{ receipt.line.order.number }}</small></td>
+        <td class="wrap">{{ receipt.line.quote_line.name }}<br><small>{{ receipt.line.supplier_code }}</small></td>
+        <td class="num">{{ receipt.quantity|intcomma }} {{ receipt.line.quote_line.unit }}</td>
+        <td class="wrap">{{ receipt.location|default:"—" }}<br><small>{{ receipt.memo }}</small></td>
+        <td class="wrap">{% include "delivery/revision_action.html" with target=receipt kind="receipt" label="입고" %}</td>
+      </tr>{% endfor %}</tbody>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}

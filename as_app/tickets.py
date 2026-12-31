@@ -2,6 +2,7 @@
 
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 
 from master_data.models import Company, OutsourceCompany, Tool
 
@@ -91,6 +92,7 @@ class ASTicket(models.Model):
         related_name="tickets",
         blank=True,
     )
+    is_free = models.BooleanField("전액 무상 수리", default=False, help_text="사용 내역을 보존하고 청구액을 0원으로 기록합니다.")
     repair_cost = models.PositiveIntegerField("AS 비용", default=0, help_text="사용 부품/공임 단가 합산 (자동 계산)")
     status = models.CharField(
         "상태",
@@ -130,6 +132,10 @@ class ASTicket(models.Model):
     def clean(self):
         """동일 툴+시리얼 번호가 출고 전(활성) 상태로 이미 존재하면 중복 방지"""
         super().clean()
+        if self.outbound_date and self.inbound_date and not self.inbound_date <= self.outbound_date <= timezone.localdate():
+            raise ValidationError("출고일은 입고일부터 오늘까지여야 합니다.")
+        if self.status in (self.Status.SHIPPED, self.Status.SHIPPED_UNREPAIRED) and not self.outbound_date:
+            raise ValidationError("출고 상태의 장비는 출고일을 지정해야 합니다.")
         if self.tool_id and self.serial_number:
             active_statuses = [
                 self.Status.INBOUND,

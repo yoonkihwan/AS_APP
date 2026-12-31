@@ -5,7 +5,7 @@
 <form class="d-panel d-pad d-filters" method="get">
   {% if not sales %}<input type="hidden" name="tab" value="supplier">{% endif %}
   <label class="search">{% if sales %}매출처{% else %}매입처{% endif %}
-    <select name="{{ owner_key }}" required data-owner>
+    <select name="{{ owner_key }}" data-owner>
       <option value="">업체 선택</option>
       {% for firm in owners %}
         <option value="{{ firm.pk }}" {% if owner == firm %}selected{% endif %}>{{ firm }}{% if sales %} · {{ firm.business_number }}{% endif %}</option>

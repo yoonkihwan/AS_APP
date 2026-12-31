@@ -43,6 +43,7 @@ def prepare() -> str:
     from django.contrib.auth.models import Permission
     from django.db import connection, transaction
     from delivery.demo_data import seed_examples
+    from delivery.demo_closing import seed_closing_examples
 
     if connection.vendor != "sqlite" or Path(connection.settings_dict["NAME"]).resolve() != DB_PATH.resolve():
         raise RuntimeError("검토용 DB 경로를 확인하세요.")
@@ -57,6 +58,7 @@ def prepare() -> str:
         user.user_permissions.add(Permission.objects.get(content_type__app_label="delivery", codename="use_delivery"))
         if new:
             seed_examples(user)
+            seed_closing_examples(user)
     return password
 
 
@@ -79,8 +81,8 @@ def main() -> None:
         password = prepare()
         server.set_app(StaticFilesHandler(get_wsgi_application()))
         url = "http://127.0.0.1:8712/"
-        print(f"\n납품관리 검토용    {url}\n\n아이디     demo\n비밀번호   {password}\n", flush=True)
-        print("로그인 후 [납품 관리]를 선택하세요. 재시작할 때 비밀번호만 바뀝니다.")
+        print(f"\n납품 · AS 검토용    {url}\n\n아이디     demo\n비밀번호   {password}\n", flush=True)
+        print("로그인 후 [납품 관리], [AS 관리] 또는 [완료 대장 · 월마감]을 선택하세요. 재시작할 때 비밀번호만 바뀝니다.")
         print("이 창을 열어 두세요. 종료하려면 Ctrl+C를 누르세요.", flush=True)
         if "--no-browser" not in sys.argv:
             webbrowser.open(url)

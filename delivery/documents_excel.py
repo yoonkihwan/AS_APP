@@ -137,11 +137,12 @@ def order_excel(order: "PurchaseOrder") -> bytes:
     return output.getvalue()
 
 
-def orders_zip(quote: "Quote") -> bytes:
+def orders_zip(quote: "Quote", *, render=order_excel) -> bytes:
     """해당 견적의 발주서를 서버가 지정한 문서번호별 파일로 분리해 내려준다."""
     prefetch_related_objects([quote], "orders__lines__quote_line")
     output = BytesIO()
     with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
         for order in quote.orders.all():
-            archive.writestr(f"{order.number}.xlsx", order_excel(order))
+            if not order.cancelled_at:
+                archive.writestr(f"{order.number}.xlsx", render(order))
     return output.getvalue()

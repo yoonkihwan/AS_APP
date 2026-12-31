@@ -13,11 +13,16 @@
 <div class="preview-container">
     <div class="header-section">
         <h2 class="page-title">📄 견적서 미리보기 및 수정</h2>
+        {% if review %}
+        <p class="page-desc">수량과 금액은 등록된 수리 기록을 사용합니다. 수량을 바꾸려면 AS 이력에서 수정하세요.
+            품명과 비고 등 여기서 바꾼 문구는 견적서에만 반영됩니다.</p>
+        {% else %}
         <p class="page-desc">출력될 견적서의 내용을 확인하고 필요한 항목(금액, 수량, 품명)을 수정하거나 추가/삭제할 수 있습니다.<br>※ 이 화면에서의 수정은 원본 수리 기록에 반영되지
-            않고 <strong>견적서 출력용</strong>으로만 사용됩니다.</p>
+            않고 <strong>견적서 출력용</strong>으로만 사용됩니다. 거래명세서와 월마감에는 원래 수리비를 반영합니다.</p>
+        {% endif %}
     </div>
 
-    <form method="post" id="estimateForm" data-tickets="{{ tickets_data_json }}">
+    <form method="post" id="estimateForm" data-review="{{ review|yesno:'true,false' }}" data-tickets="{{ tickets_data_json }}">
         {% csrf_token %}
         <input type="hidden" name="estimate_data" id="estimate_data" value="">
 

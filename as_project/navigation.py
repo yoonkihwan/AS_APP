@@ -53,6 +53,10 @@ MENUS = {
             ("견적등록", "request_quote", "delivery:quotes"),
             ("상태 등록", "swap_horiz", "delivery:status"),
         )),
+        ("매출 마감", (
+            ("완료 대장 · 월마감", "fact_check", "delivery:closing"),
+            ("계산서 확인 이력", "receipt_long", "delivery:invoices"),
+        )),
         ("기준 정보", (
             ("업체관리", "business", "delivery:companies"),
             ("품목 · 단가 관리", "sell", "delivery:prices"),
@@ -137,5 +141,12 @@ def sidebar_callback(request) -> list[dict]:
                 {"title": label, "icon": icon, "link": reverse_lazy(route)}
                 for label, icon, route in entries
             ],
+        })
+    # 납품·AS 통합 금액은 전용 권한을 부여받은 직원에게만 표시한다.
+    user = getattr(request, "user", None)
+    if _site(request) == "admin" and user and user.is_staff and user.has_perm("delivery.use_delivery"):
+        groups.append({
+            "title": "매출 마감", "separator": True,
+            "items": [{"title": "완료 대장 · 월마감", "icon": "fact_check", "link": reverse_lazy("delivery:closing")}],
         })
     return groups

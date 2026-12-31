@@ -12,7 +12,8 @@ from as_project.admin_mixins import CustomTitleMixin, NoRelatedButtonsMixin
 from ..models import ASTicket, Part
 from ..widgets import PartsTableWidget
 from .common import CompositeDisplayMixin, StatusBadgeMixin, ticket_button
-from .pricing import available_parts, preset_context, save_repair_cost, widget_parts
+from .protection import TicketChangeProtection
+from .pricing import available_parts, estimate_price, preset_context, save_repair_cost, widget_parts
 
 
 class RepairTicketForm(forms.ModelForm):
@@ -36,6 +37,8 @@ class RepairTicketForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         if self.instance and self.instance.pk:
             self.fields["selected_parts"].initial = self.instance.used_parts.all()
+            if "status" in self.fields and self.instance.status == ASTicket.Status.OUTSOURCED:
+                self.initial["status"] = ASTicket.Status.ESTIMATE_DONE
 
     def clean(self):
         """업체에 단가 그룹이 없으면 금액 계산을 할 수 없으므로 저장을 막는다."""
@@ -49,11 +52,26 @@ class RepairTicketForm(forms.ModelForm):
             )
             self.add_error(None, error)
             self.add_error("selected_parts", error)
+        # 이전 양식은 수량을 보내지 않으므로 기존 수량을 보존하고 최초 선택은 1개로 본다.
+        self.quantities = {}
+        total = 0
+        for part in data.get("selected_parts") or []:
+            item = self.fields["selected_parts"].widget.parts_data.get(part.pk, {})
+            value = self.data.get(f"part_qty_{part.pk}", item.get("quantity", 1))
+            try:
+                quantity = forms.IntegerField(min_value=1, max_value=99999).clean(value)
+            except forms.ValidationError:
+                self.add_error("selected_parts", f"{part.name} 수량은 1~99,999의 정수로 입력하세요.")
+                continue
+            self.quantities[part.pk] = quantity
+            total += (item.get("price") or 0) * quantity
+        if estimate_price(total) * 11 // 10 > 2_147_483_647 and not data.get("is_free"):
+            self.add_error("selected_parts", "수리 비용이 저장 가능한 범위를 넘었습니다. 수량을 확인하세요.")
         return data
 
 
 class RepairEditor(
-    CompositeDisplayMixin, StatusBadgeMixin, CustomTitleMixin, NoRelatedButtonsMixin, ModelAdmin
+    TicketChangeProtection, CompositeDisplayMixin, StatusBadgeMixin, CustomTitleMixin, NoRelatedButtonsMixin, ModelAdmin
 ):
     """등록된 티켓의 부품과 수리비만 수정한다. 상태 전환은 각 화면에서 결정한다."""
 
@@ -67,7 +85,7 @@ class RepairEditor(
     saved_label = "수리 정보가 저장되었습니다."
     columns = ["display_status", "inbound_date", "display_company_info", "display_tool_info"]
     inbound_group = ("입고 정보", {"fields": tuple(readonly_fields)})
-    parts_fields = ("selected_parts", "repair_content")
+    parts_fields = ("is_free", "selected_parts", "repair_content")
 
     class Media:
         """세 편집 화면에서 동일한 부품 표와 스타일을 사용한다."""
@@ -104,7 +122,11 @@ class RepairEditor(
                 )
                 field.widget = PartsTableWidget(disabled_message=warning)
             else:
-                field.widget = PartsTableWidget(parts_data=widget_parts(obj, parts))
+                display = widget_parts(obj, parts)
+                if request.method == "POST":
+                    for key, info in display.items():
+                        info["quantity"] = request.POST.get(f"part_qty_{key}", info["quantity"])
+                field.widget = PartsTableWidget(parts_data=display)
         if "repair_content" in form.base_fields:
             form.base_fields["repair_content"].widget = forms.TextInput(
                 attrs={"placeholder": "추가 메모가 있으면 입력하세요 (선택사항)", "style": "width:100%"}
@@ -132,7 +154,7 @@ class RepairEditor(
     def save_related(self, request, form, formsets, change):
         """선택한 부품을 반영하고 단가 누락으로 반영하지 못한 항목을 알린다."""
         super().save_related(request, form, formsets, change)
-        missing = save_repair_cost(form.instance, form.cleaned_data.get("selected_parts"))
+        missing = save_repair_cost(form.instance, form.cleaned_data.get("selected_parts"), form.quantities)
         if missing:
             company = form.instance.company
             group = company.price_group.name if company and company.price_group else "미지정"

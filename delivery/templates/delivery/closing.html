@@ -1,0 +1,84 @@
+{% extends 'delivery/base.html' %}
+{% load static humanize %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'delivery/closing.css' %}">{% endblock %}
+{% block delivery_content %}
+{# 두 업무의 완료일로 묶되 명세서와 AS 티켓을 원래 단위로 유지한다. #}
+<header class="d-between c-heading">
+  <div><strong>납품 완료 · AS 출고 완료</strong>　<span class="muted">물품 납품일과 AS 출고일 기준</span></div>
+  <a class="d-btn" href="{% url 'delivery:invoices' %}"><span class="material-symbols-outlined">history</span>계산서 확인 이력</a>
+</header>
+<form method="get" class="d-panel d-pad d-filters c-filters">
+  {% include 'delivery/closing_customer.html' %}
+  <label>기준월<input type="month" name="month" value="{{ month }}" required></label>
+  <label>마지막 달 (선택)<input type="month" name="through" value="{{ params.through }}" min="{{ month }}"></label>
+  <label>업무<select name="kind">
+    <option value="">납품 + AS</option>
+    <option value="delivery" {% if params.kind == 'delivery' %}selected{% endif %}>납품</option>
+    <option value="as" {% if params.kind == 'as' %}selected{% endif %}>AS</option>
+  </select></label>
+  <label>세금계산서<select name="tax">
+    <option value="">전체</option>
+    <option value="no" {% if params.tax == 'no' %}selected{% endif %}>미확인 유상</option>
+    <option value="yes" {% if params.tax == 'yes' %}selected{% endif %}>발행 확인</option>
+    <option value="free" {% if params.tax == 'free' %}selected{% endif %}>금액 없음</option>
+  </select></label>
+  <label class="search">검색<input name="q" type="search" placeholder="품목, 시리얼, 문서번호" value="{{ params.q }}"></label>
+  <button class="d-btn soft">조회</button><a href="{% url 'delivery:closing' %}" class="d-btn">초기화</a>
+</form>
+<section class="d-panel c-totals" aria-label="조회 결과 요약">
+  <div>납품 {{ sales.count }}건<strong>{{ sales.total|intcomma }}원</strong></div>
+  <div>AS {{ repairs.count }}건<strong>{{ repairs.total|intcomma }}원</strong></div>
+  <div>총 {{ summary.count }}건 · 부가세 포함<strong>{{ summary.total|intcomma }}원</strong></div>
+  <div>발행 미확인 {{ outstanding.count }}건<strong>{{ outstanding.total|intcomma }}원</strong></div>
+</section>
+{# 고객에게 보낼 월마감과 아래에서 선택하는 계산서의 범위를 분리한다. #}
+<div class="d-block">
+  <div>월마감 자료　<span class="muted">{% if can_export %}{{ customer.name }} · {{ month }} 전체 {{ month_total.count }}건 · {{ month_total.total|intcomma }}원 (검색·선택과 무관)
+    {% elif not customer %}매출처를 선택하고 조회하면 해당 월의 납품과 AS를 함께 출력합니다.
+    {% elif needs_review %}출력 전에 <a href="{% url 'delivery:closing' %}?customer={{ customer.pk }}&amp;month={{ month }}">이 달 전체 내역</a>에서 경고가 표시된 건을 확인하세요.
+    {% elif not month_total %}한 달만 선택해 조회하세요.{% else %}이 달에 완료된 거래가 없습니다.{% endif %}</span></div>
+  {% if can_export %}<div class="d-row">
+    <a class="d-btn" href="{% url 'delivery:monthly_file' customer.pk month 'pdf' %}" target="_blank" rel="noopener"><span class="material-symbols-outlined">picture_as_pdf</span>월마감 PDF</a>
+    <a class="d-btn" href="{% url 'delivery:monthly_file' customer.pk month 'xlsx' %}"><span class="material-symbols-outlined">download</span>월마감 엑셀</a>
+  </div>{% endif %}
+</div>
+<form method="post" id="billing-form">
+  {% csrf_token %}
+  <div class="d-panel">
+    <div class="d-scroll"><table class="d-table c-table">
+      <thead><tr>
+        <th>{% if customer and outstanding.count %}<input type="checkbox" id="billing-all" aria-label="미확인 유상분 전체 선택">{% else %}선택{% endif %}</th>
+        <th>완료일 · 구분</th><th>매출처 · 담당</th><th>내역 · 문서번호</th>
+        <th class="num">공급가액</th><th class="num">부가세</th><th class="num">합계</th><th>세금계산서</th>
+      </tr></thead>
+      <tbody>{% for r in rows %}<tr>
+        <td>{% if r.billable %}<input name="row" type="checkbox" value="{{ r.token }}" aria-label="{{ r.number }} 선택"
+            data-owner="{{ r.customer_id }}" data-name="{{ r.customer_name }}" data-supply="{{ r.supply }}" data-vat="{{ r.vat }}" data-day="{{ r.day|date:'Y-m-d' }}">
+            {% else %}<span class="muted">—</span>{% endif %}</td>
+        <td>{{ r.day|date:"Y.m.d" }}<br>{% if r.kind == 'delivery' %}<span class="d-badge">납품</span>{% else %}<span class="d-badge green">AS</span>{% endif %}</td>
+        <td class="wrap"><a href="{% url 'delivery:closing' %}?customer={{ r.customer_id }}&amp;month={{ r.day|date:'Y-m' }}">{{ r.customer_name }}</a><br><small>{{ r.manager }}</small></td>
+        <td class="wrap">{% if r.kind == 'delivery' %}<a href="{% url 'delivery:detail' r.quote_id %}#papers">{{ r.number }}</a>
+          {% else %}<a href="{% url 'admin:as_app_ashistory_change' r.pk %}">{{ r.number }}</a>
+          · <a href="{% url 'admin:as_app_as_documents' %}?ticket={{ r.pk }}">문서 이력</a>{% endif %}
+          <br>{{ r.description }}{% if r.warning %}<br><span class="error">{{ r.warning }}</span>{% endif %}</td>
+        <td class="num">{{ r.supply|intcomma }}</td><td class="num">{{ r.vat|intcomma }}</td><td class="num"><b>{{ r.total|intcomma }}원</b></td>
+        <td>{% if r.batch_id %}<a href="{% url 'delivery:invoice' r.batch_id %}">발행 {{ r.invoice_day|date:"m.d" }} ↗</a>
+          {% elif r.invoiced %}<span class="d-badge green">기존 확인 {{ r.invoice_day|date:"m.d" }}</span>
+          {% elif r.warning %}<span class="d-badge orange">검토 필요</span>
+          {% elif r.billable %}<span class="d-badge orange">미확인</span>
+          {% else %}<span class="d-badge gray">금액 없음</span>{% endif %}</td>
+      </tr>{% empty %}<tr><td colspan="8"><div class="d-empty">조건에 맞는 완료 건이 없습니다. 조회 기간과 업체를 확인하세요.</div></td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+  {% if outstanding.count %}
+  <section class="d-actions c-actions">
+    <div class="push"><strong id="bill-total" aria-live="polite">같은 업체의 납품과 AS를 선택하세요.</strong><br>
+      <span class="muted" id="bill-note">외부에서 발행한 계산서 한 장에 포함된 건만 체크하세요.</span></div>
+    <label>외부 발행일<input type="date" name="issued_on" required max="{{ today|date:'Y-m-d' }}" value="{{ today|date:'Y-m-d' }}"></label>
+    <label>승인번호 (선택)<input type="text" name="reference" maxlength="80" placeholder="외부 승인번호"></label>
+    <button class="d-btn primary">발행 확인 기록</button>
+  </section>
+  {% endif %}
+</form>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'delivery/closing.js' %}"></script>{% endblock %}

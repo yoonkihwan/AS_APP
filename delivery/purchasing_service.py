@@ -14,6 +14,7 @@ from django.utils import timezone
 
 from .catalog_prices import active_prices
 from .models import OrderLine, Price, PurchaseOrder, Quote, QuoteLine, Receipt
+from .revision_archive import archive_document
 
 
 def purchasing_quote(quote_id: int, *, lock: bool = False) -> Quote:
@@ -22,14 +23,16 @@ def purchasing_quote(quote_id: int, *, lock: bool = False) -> Quote:
     return get_object_or_404(
         quotes.prefetch_related(
             "lines",
-            Prefetch("orders", queryset=PurchaseOrder.objects.order_by("pk")),
+            Prefetch("orders", queryset=PurchaseOrder.objects.filter(cancelled_at=None).order_by("pk")),
             Prefetch("orders__lines", queryset=OrderLine.objects.order_by("pk")),
             Prefetch(
                 "orders__lines__receipts",
-                queryset=Receipt.objects.select_related("created_by").order_by("received_on", "pk"),
+                queryset=Receipt.objects.filter(cancelled_at=None).select_related("created_by").order_by(
+                    "received_on", "pk",
+                ),
             ),
         ),
-        pk=quote_id,
+        pk=quote_id, cancelled_at=None,
     )
 
 
@@ -40,7 +43,7 @@ def revision(quote: Quote) -> str:
         (order.pk, order.sent_on, [(row.pk, row.quantity, row.received) for row in order.lines.all()])
         for order in quote.orders.all()
     ]
-    state = (quote.pk, quote.confirmed_on, stock, orders)
+    state = (quote.pk, quote.updated_at.isoformat(), quote.confirmed_on, stock, orders)
     return Signer(salt="delivery.purchasing").signature(str(state))
 
 
@@ -125,7 +128,7 @@ def _allocation_rows(data: QueryDict, line: QuoteLine, prices: dict[str, Price])
 def _group_orders(quote: Quote, data: QueryDict, ordered_on: date) -> dict:
     """보유분과 기발주분을 각각 빼고 이번에 필요한 수량만 업체별로 모은다."""
     prices = purchase_prices(quote, ordered_on)
-    stock_locked = quote.orders.exists() or quote.statements.exists()
+    stock_locked = quote.orders.exists() or quote.statements.filter(cancelled_at=None).exists()
     grouped = defaultdict(list)
     stock_changes = []
     ordered = ordered_quantities(quote)
@@ -185,6 +188,7 @@ def issue_orders(quote_id: int, data: QueryDict, user) -> int:
             )
             for line, price, quantity in rows
         ])
+        archive_document(order)
     return len(grouped)
 
 

@@ -6,6 +6,7 @@ from django.utils import timezone
 from unfold.decorators import action as unfold_action
 
 from ..models import ASTicket
+from .protection import guarded_action
 
 
 class HistoryActionsMixin:
@@ -28,6 +29,7 @@ class HistoryActionsMixin:
         return True
 
     @unfold_action(description="⏪ 출고 취소 → 수리완료로 되돌리기")
+    @guarded_action
     def revert_shipped_to_repaired(self, request, queryset):
         """수리 출고를 취소하고 출고일을 비운다."""
         if not self._validate_status(request, queryset, ASTicket.Status.SHIPPED, "출고"):
@@ -40,6 +42,7 @@ class HistoryActionsMixin:
 
     @unfold_action(description="⏪ 수리완료 취소 → 입고로 되돌리기")
     @transaction.atomic
+    @guarded_action
     def revert_repaired_to_inbound(self, request, queryset):
         """수리 취소 시 사용 내역과 비용, 작업 메모를 함께 초기화한다."""
         if not self._validate_status(request, queryset, ASTicket.Status.REPAIRED, "수리완료"):
@@ -49,6 +52,7 @@ class HistoryActionsMixin:
             ticket.ticket_used_parts.all().delete()
         queryset.update(
             status=ASTicket.Status.INBOUND,
+            is_free=False,
             repair_cost=0,
             repair_content="",
         )
@@ -58,6 +62,7 @@ class HistoryActionsMixin:
         )
 
     @unfold_action(description="⏪ 수리의뢰 취소 → 입고로 되돌리기")
+    @guarded_action
     def revert_outsourced_to_inbound(self, request, queryset):
         """의뢰 취소 시 업체 연결과 의뢰일을 초기화한다."""
         if not self._validate_status(request, queryset, ASTicket.Status.OUTSOURCED, "수리의뢰"):
@@ -70,6 +75,7 @@ class HistoryActionsMixin:
         messages.success(request, f"{updated}건이 입고 상태로 되돌려졌습니다. (의뢰업체/날짜 초기화)")
 
     @unfold_action(description="⏪ 자체폐기 취소 → 입고로 되돌리기")
+    @guarded_action
     def revert_disposed_to_inbound(self, request, queryset):
         """폐기 등록을 취소하고 입고 상태로 되돌린다."""
         if not self._validate_status(request, queryset, ASTicket.Status.DISPOSED, "자체폐기"):
@@ -78,18 +84,21 @@ class HistoryActionsMixin:
         messages.success(request, f"{updated}건이 입고 상태로 되돌려졌습니다.")
 
     @unfold_action(description="🔄 견적서 추출 상태 초기화")
+    @guarded_action
     def reset_estimate_status(self, request, queryset):
         """견적서 출력 여부만 초기화한다."""
         updated = queryset.update(estimate_status=False)
         messages.success(request, f"{updated}건의 견적서 추출 상태가 초기화되었습니다.")
 
     @unfold_action(description="🔄 세금계산서 발행 상태 초기화")
+    @guarded_action
     def reset_tax_invoice(self, request, queryset):
         """세금계산서 발행 체크만 해제한다."""
         updated = queryset.update(tax_invoice=False)
         messages.success(request, f"{updated}건의 세금계산서 발행 상태가 초기화되었습니다.")
 
     @unfold_action(description="⏸️ 선택 항목 → 수리보류 처리")
+    @guarded_action
     def mark_as_hold(self, request, queryset):
         """선택된 티켓들을 수리보류 상태로 변경 (수리완료/수리의뢰/입고 상태 모두 가능)"""
         valid_statuses = [
@@ -115,6 +124,7 @@ class HistoryActionsMixin:
         messages.success(request, f"{updated}건이 수리보류 처리되었습니다.")
 
     @unfold_action(description="▶️ 수리보류 해제 → 수리완료로 변경")
+    @guarded_action
     def revert_hold_to_previous(self, request, queryset):
         """수리보류 상태를 수리완료로 전환 (단가 변동 경고 필수)"""
         if not self._validate_status(request, queryset, ASTicket.Status.HOLD, "수리보류"):
@@ -130,6 +140,7 @@ class HistoryActionsMixin:
         )
 
     @unfold_action(description="🗑️ 입고 → 자체폐기 처리")
+    @guarded_action
     def mark_as_disposed(self, request, queryset):
         """입고 상태인 티켓에 한해 폐기 처리한다."""
         if not self._validate_status(request, queryset, ASTicket.Status.INBOUND, "입고"):
@@ -138,6 +149,7 @@ class HistoryActionsMixin:
         messages.success(request, f"{updated}건이 자체폐기 처리되었습니다.")
 
     @unfold_action(description="⏪ 출고(미수리) 취소 → 입고로 되돌리기")
+    @guarded_action
     def revert_shipped_unrepaired_to_inbound(self, request, queryset):
         """미수리 출고는 취소 시 입고로 되돌린다."""
         if not self._validate_status(
@@ -148,6 +160,7 @@ class HistoryActionsMixin:
         messages.success(request, f"{updated}건이 입고 상태로 되돌려졌습니다. (출고일 초기화)")
 
     @unfold_action(description="⏪ 견적완료 취소 → 입고로 되돌리기")
+    @guarded_action
     def revert_estimate_done_to_inbound(self, request, queryset):
         """견적완료 상태를 취소하고 입고로 되돌린다."""
         if not self._validate_status(request, queryset, ASTicket.Status.ESTIMATE_DONE, "견적완료"):

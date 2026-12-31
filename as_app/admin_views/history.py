@@ -1,6 +1,9 @@
 """AS 통합 이력의 검색, 수리 내역 확인 및 수정 화면을 제공한다."""
 
+from django.conf import settings
 from django.contrib import admin
+from django.core.exceptions import ValidationError
+from django.forms import BaseInlineFormSet
 from django.urls import reverse
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
@@ -18,6 +21,9 @@ from .common import (
     ticket_filters,
 )
 from .history_actions import HistoryActionsMixin
+from .documents import TicketDocumentMixin
+from .pricing import estimate_price, update_cost
+from .protection import TicketChangeProtection
 
 
 def _remarks(content: str) -> str:
@@ -41,19 +47,52 @@ def _remarks(content: str) -> str:
     )
 
 
+class UsageFormSet(BaseInlineFormSet):
+    """통합 이력에서 정정한 수량과 비용도 견적등록과 같은 범위인지 검사한다."""
+
+    def clean(self):
+        """입력 단가를 직접 수정할 수 없는 경우에는 보관 중인 적용 단가를 사용한다."""
+        super().clean()
+        if any(self.errors):
+            return
+        total = 0
+        for form in self.forms:
+            data = form.cleaned_data
+            if not data or data.get("DELETE"):
+                continue
+            if data["quantity"] > 99999:
+                raise ValidationError("품목별 수량을 99,999개 이하로 입력하세요.")
+            total += data.get("applied_price", form.instance.applied_price) * data["quantity"]
+        if estimate_price(total) * 11 // 10 > 2_147_483_647 and not self.instance.is_free:
+            raise ValidationError("수리 비용이 저장 가능한 범위를 넘었습니다. 수량을 확인하세요.")
+
+
 class TicketUsedPartInline(TabularInline):
     """수리 시점에 기록한 사용 부품과 실제 적용 단가를 표시한다."""
 
     model = TicketUsedPart
+    formset = UsageFormSet
     extra = 0
     autocomplete_fields = ["part"]
-    fields = ["part", "applied_price"]
+    fields = ["part", "applied_price", "quantity"]
     verbose_name = "사용 부품/공임 (스냅샷)"
     verbose_name_plural = "수리 사용 부품/공임 (스냅샷)"
 
+    def get_readonly_fields(self, request, obj=None):
+        """검토본에서는 이미 적용된 단가를 보존하고 수량만 정정할 수 있다."""
+        if getattr(settings, "DELIVERY_REVIEW", False):
+            return ["part", "applied_price"]
+        return super().get_readonly_fields(request, obj)
+
+    def has_add_permission(self, request, obj):
+        """검토 시 신규 부품은 거래처별 단가 검증을 거치는 견적등록에서만 받는다."""
+        return not getattr(settings, "DELIVERY_REVIEW", False) and super().has_add_permission(request, obj)
+
 
 class ASHistoryAdmin(
+    TicketChangeProtection,
     HistoryActionsMixin,
+    TicketDocumentMixin,
     MultiSelectFilterMixin,
     CompositeDisplayMixin,
     StatusBadgeMixin,
@@ -72,6 +111,7 @@ class ASHistoryAdmin(
         "display_tool_info",
         "display_repair_summary",
         "display_cost_and_docs",
+        "display_documents",
         "display_edit_button",
     ]
     list_filter = []
@@ -90,6 +130,7 @@ class ASHistoryAdmin(
     list_per_page = 30
     inlines = [TicketUsedPartInline]
     actions = [
+        "export_statement",
         "revert_shipped_to_repaired",
         "revert_shipped_unrepaired_to_inbound",
         "revert_repaired_to_inbound",
@@ -122,6 +163,7 @@ class ASHistoryAdmin(
             {
                 "fields": (
                     "repair_content",
+                    "is_free",
                     "repair_cost",
                     "status",
                 ),
@@ -168,6 +210,12 @@ class ASHistoryAdmin(
             .select_related("company", "tool", "tool__brand", "outsource_company")
             .prefetch_related("ticket_used_parts", "ticket_used_parts__part")
         )
+
+    def save_related(self, request, form, formsets, change):
+        """이력에서 사용 부품을 고쳐도 단가·수량 합계와 청구액이 일치해야 한다."""
+        super().save_related(request, form, formsets, change)
+        if form.instance.is_free or "is_free" in form.changed_data or any(fs.has_changed() for fs in formsets):
+            update_cost(form.instance)
 
     def has_add_permission(self, request):
         """등록된 티켓만 처리하며 신규 입고는 입고 등록에서만 허용한다."""

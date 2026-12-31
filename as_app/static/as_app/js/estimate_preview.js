@@ -73,7 +73,7 @@ function renderTickets() {
                 </div>
                 <div style="background: #f8fafc; padding: 1rem 1.25rem; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;" class="dark:bg-slate-900 dark:border-slate-700">
                     <div style="font-size: 0.8rem; color: #64748b;" class="dark:text-slate-400">
-                        ※ 단가 및 수량을 변경하면 합계 금액이 자동으로 재계산됩니다.
+                        ※ ${ticket.is_free ? '무상 수리로 고객 청구액은 0원입니다.' : '최종네고가는 부가세 별도 공급가액입니다.'}
                     </div>
                     <div class="text-right">
                         <div style="font-size: 0.875rem; color: #475569; margin-bottom: 0.5rem;" class="dark:text-slate-400">
@@ -84,7 +84,7 @@ function renderTickets() {
                         </div>
                         <div style="font-size: 1rem; font-weight: 700; color: #4f46e5;" class="dark:text-indigo-400">
                             최종네고가:
-                            <input type="number" class="form-input" style="display:inline-block; width: 8rem; margin-left: 0.5rem; text-align: right; font-weight: 700;" value="${inputValue(ticket.nego_price)}" onchange="updateTicket(${t_idx}, 'nego_price', this.value)">
+                            <input type="number" class="form-input" style="display:inline-block; width: 8rem; margin-left: 0.5rem; text-align: right; font-weight: 700;" min="0" step="1" ${ticket.is_free ? 'readonly' : ''} value="${inputValue(ticket.nego_price)}" onchange="updateTicket(${t_idx}, 'nego_price', this.value)">
                         </div>
                     </div>
                 </div>
@@ -92,6 +92,11 @@ function renderTickets() {
         `;
         container.innerHTML += ticketHtml;
     });
+    // 검토본에서는 거래명세서와 월마감에도 사용하는 수량과 금액만 표시한다.
+    if (document.getElementById('estimateForm').dataset.review === 'true') {
+        container.querySelectorAll('input[type="number"]').forEach(input => { input.readOnly = true; });
+        container.querySelectorAll('.btn-icon, tfoot').forEach(button => button.remove());
+    }
 }
 
 // 품목 합계에서 10% 할인 후 소수점 이하는 버린다.
@@ -102,7 +107,7 @@ function calculateTotal(t_idx) {
         part.amount = parseInt(part.quantity) * parseInt(part.unit_price) || 0;
         ticket.total_price += part.amount;
     });
-    ticket.nego_price = Math.floor(ticket.total_price * 0.9);
+    ticket.nego_price = ticket.is_free ? 0 : Math.floor(ticket.total_price * 9 / 10);
     renderTickets();
 }
 
@@ -146,6 +151,17 @@ function updateTicket(t_idx, field, value) {
 
 // 수정 사항은 원본 정비 기록을 덮지 않고 PDF 출력 요청에만 전달한다.
 document.getElementById('estimateForm').addEventListener('submit', function (e) {
+    // PDF 미리보기 전용 네고와 월마감 기준 수리비의 차이를 발행 전에 명시한다.
+    if (ticketsData.some(t => t.nego_price !== t.billing_supply)
+            && !confirm('견적 금액이 AS 청구액과 다릅니다. 거래명세서와 월마감에는 원래 수리비를 사용합니다. PDF만 발행할까요?')) {
+        e.preventDefault();
+        return;
+    }
+    if (ticketsData.some(t => !t.parts.length || t.parts.some(part => !part.name.trim() || part.quantity < 1))) {
+        e.preventDefault();
+        alert('장비마다 품명과 수량이 있는 부품이나 공임을 한 줄 이상 입력하세요.');
+        return;
+    }
     document.getElementById('estimate_data').value = JSON.stringify(ticketsData);
 });
 

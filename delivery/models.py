@@ -6,7 +6,9 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
+from .billing_models import InvoiceBatch, InvoiceEntry  # noqa: F401
 from .catalog_models import Item, Price, Supplier  # noqa: F401
+from .revision_models import Cancellable, DocumentArchive  # noqa: F401
 
 
 class SalesAmounts:
@@ -28,9 +30,12 @@ class SalesAmounts:
         return self.subtotal + self.tax
 
 
-class Quote(SalesAmounts, models.Model):
+class Quote(SalesAmounts, Cancellable):
     """거래처 정보가 바뀌어도 기존 견적서와 명세서의 발행 정보를 유지한다."""
 
+    replaces = models.OneToOneField(
+        "self", on_delete=models.PROTECT, related_name="replacement", null=True, blank=True,
+    )
     submission = models.UUIDField(default=uuid4, unique=True, editable=False)
     customer = models.ForeignKey("master_data.Company", on_delete=models.PROTECT)
     customer_name = models.CharField(max_length=200)
@@ -95,7 +100,7 @@ class QuoteLine(models.Model):
     @property
     def ordered(self):
         """도착하지 않은 물량도 이미 발주한 수량이다."""
-        return sum(row.quantity for row in self.order_lines.all())
+        return sum(row.quantity for row in self.order_lines.all() if not row.order.cancelled_at)
 
     @property
     def to_order(self):
@@ -105,17 +110,19 @@ class QuoteLine(models.Model):
     @property
     def received(self):
         """여러 공급사에서 나눠 받은 수량을 합산한다."""
-        return sum(row.received for row in self.order_lines.all())
+        return sum(row.received for row in self.order_lines.all() if not row.order.cancelled_at)
 
     @property
     def delivered(self):
         """실제 납품일을 확인한 회차만 실적에 반영한다."""
-        return sum(row.quantity for row in self.statement_lines.all() if row.statement.delivered_on)
+        return sum(row.quantity for row in self.statement_lines.all()
+                   if not row.statement.cancelled_at and row.statement.delivered_on)
 
     @property
     def unissued(self):
         """명세서 발행 후 납품 대기 중인 수량도 중복 발행에서 제외한다."""
-        return self.quantity - sum(row.quantity for row in self.statement_lines.all())
+        return self.quantity - sum(row.quantity for row in self.statement_lines.all()
+                                   if not row.statement.cancelled_at)
 
     @property
     def available(self):
@@ -128,7 +135,7 @@ class QuoteLine(models.Model):
         return max(0, self.on_hand + self.received - (self.quantity - self.unissued))
 
 
-class PurchaseOrder(models.Model):
+class PurchaseOrder(Cancellable):
     """공급사별로 발주 당시 전달할 정보와 발송일을 보존한다."""
 
     quote = models.ForeignKey(Quote, on_delete=models.PROTECT, related_name="orders")
@@ -174,12 +181,15 @@ class OrderLine(models.Model):
     @property
     def received(self):
         """날짜별 입고를 합산한다."""
-        return sum(row.quantity for row in self.receipts.all())
+        return sum(row.quantity for row in self.receipts.all() if not row.cancelled_at)
 
 
-class Receipt(models.Model):
+class Receipt(Cancellable):
     """부분 입고를 발주 품목별로 쌓으며 기존 툴 재고에는 기록하지 않는다."""
 
+    replaces = models.OneToOneField(
+        "self", on_delete=models.PROTECT, related_name="replacement", null=True, blank=True,
+    )
     line = models.ForeignKey(OrderLine, on_delete=models.PROTECT, related_name="receipts")
     quantity = models.PositiveIntegerField()
     received_on = models.DateField(default=timezone.localdate)
@@ -189,7 +199,7 @@ class Receipt(models.Model):
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
 
 
-class Statement(SalesAmounts, models.Model):
+class Statement(SalesAmounts, Cancellable):
     """명세서 발행, 발송, 실물 납품을 회차마다 독립적으로 기록한다."""
 
     quote = models.ForeignKey(Quote, on_delete=models.PROTECT, related_name="statements")

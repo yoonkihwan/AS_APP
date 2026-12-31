@@ -14,7 +14,9 @@
   <label>진행 상태<select name="state"><option value="">전체</option>
     {% for code,label in states.items %}{% if drafts or code != 'draft' %}<option value="{{ code }}" {% if code == filters.state %}selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}</select></label>
   {% if not drafts %}<label>세금계산서<select name="tax"><option value="">전체</option>
-    <option value="no" {% if filters.tax == 'no' %}selected{% endif %}>미확인</option>
+    <option value="no" {% if filters.tax == 'no' %}selected{% endif %}>미확인 포함</option>
+    <option value="partial" {% if filters.tax == "partial" %}selected{% endif %}>일부 확인</option>
+    <option value="free" {% if filters.tax == 'free' %}selected{% endif %}>금액 없음</option>
     <option value="yes" {% if filters.tax == 'yes' %}selected{% endif %}>발행 확인</option></select></label>{% endif %}
   <label>견적일 시작<input name="start" type="date" value="{{ filters.start }}"></label>
   <label>견적일 종료<input name="end" type="date" value="{{ filters.end }}"></label>
@@ -28,6 +30,12 @@
     </tr></thead>
     <tbody>{% for q in page %}
       <tr>
+        {% if q.cancelled_at %}
+        <td><span class="d-badge gray">취소</span></td>
+        <td colspan="{% if drafts %}6{% else %}8{% endif %}" class="wrap">
+          <a href="{% url 'delivery:revisions' q.pk %}">{{ q.number }} · {{ q.customer_name }} · {{ q.title }} · 문서 이력</a>
+        </td>
+        {% else %}
         <td><a href="{% url 'delivery:detail' q.pk %}"><span class="d-badge {{ q.tone }}">{{ q.state }}</span></a></td>
         <td>{{ q.quoted_on|date:"Y-m-d" }}<br><a href="{% url 'delivery:detail' q.pk %}">{{ q.number }}</a></td>
         <td class="wrap"><a href="{% url 'delivery:detail' q.pk %}">{{ q.customer_name }}</a><br><small>{{ q.department }}</small></td>
@@ -48,8 +56,11 @@
         <td>{% if q.statements.count %}<a href="{% url 'delivery:detail' q.pk %}#papers">발행 {{ q.statements.count }}건</a><br>{% endif %}
           {% if q.can_issue %}<a href="{% url 'delivery:statement' q.pk %}">명세서 작성</a>
           {% elif not q.statements.count %}<small>미작성</small>{% endif %}</td>
-        <td><a href="{% url 'delivery:detail' q.pk %}#tax">{% if q.tax_on %}<span class="d-badge green">발행 {{ q.tax_on|date:"m.d" }}</span>
+        <td><a href="{% url 'delivery:detail' q.pk %}#tax">{% if q.tax_complete %}<span class="d-badge green">발행 {{ q.billed_date|date:"m.d" }}</span>
+          {% elif q.free_only %}<span class="d-badge gray">금액 없음</span>
+          {% elif q.billed_any %}<span class="d-badge orange">일부 확인</span>
           {% else %}<span class="d-badge orange">미확인</span>{% endif %}</a></td>
+        {% endif %}
         {% endif %}
       </tr>
     {% empty %}<tr><td colspan="9"><div class="d-empty">조건에 맞는 견적이 없습니다. <a href="{% url 'delivery:new' %}">새 견적 등록</a></div></td></tr>{% endfor %}</tbody>

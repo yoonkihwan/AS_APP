@@ -2,7 +2,8 @@
 
 import os
 import io
-from datetime import datetime
+from django.conf import settings
+from django.utils import timezone
 from xml.sax.saxutils import escape
 from reportlab.lib.pagesizes import A4
 from reportlab.platypus import (
@@ -53,6 +54,7 @@ class EstimatePage:
 
     def __init__(self):
         """제목·본문·품목표가 사용할 한글 글꼴과 정렬을 준비한다."""
+        self.review = getattr(settings, "DELIVERY_REVIEW", False)
         self.font_name, bold = register_korean_fonts()
         base = getSampleStyleSheet()["Normal"]
 
@@ -78,13 +80,30 @@ class EstimatePage:
         model_name = _plain_text(data.get("model_name", "품목미정"))
         elements = []
         self._header(elements, model_name, _plain_text(data.get("company_name", "업체미정")))
+        if data.get("number"):
+            elements.append(Paragraph(_plain_text(data["number"]), self.note_style))
+        if data.get("is_free"):
+            elements.append(Paragraph("전액 무상 수리 · 청구액 0원", self.header_style))
         elements.append(self._items(model_name, data))
         self._notes(elements)
         return elements
 
     def _header(self, elements: list, model_name: str, company_name: str) -> None:
         """견적일, 수신처와 공급자 정보 및 저장소에 있는 직인·로고를 배치한다."""
-        today = datetime.now()
+        today = timezone.localdate()
+
+        if self.review:
+            # 검토본에 공급자의 실제 연락처·직인·계약 조건이 노출되지 않게 한다.
+            elements.extend([
+                Paragraph("수리 견적서", self.title_style),
+                Paragraph("검토용 · 예시상사 · 실제 거래에 사용할 수 없습니다.", self.header_style),
+                Spacer(1, 12),
+                Paragraph(f"{company_name} 귀중", self.info_style),
+                Paragraph(f"견적일 {today}　·　유효기간 30일", self.info_style),
+                Paragraph(f"{model_name} 수리비 견적", self.info_style),
+                Spacer(1, 8),
+            ])
+            return
 
         # 1. 見 積 書 제목
         elements.append(Paragraph("<u>見    積    書</u>", self.title_style))
@@ -230,7 +249,7 @@ class EstimatePage:
             "",
         ])
 
-        items_table = Table(table_data, colWidths=col_widths)
+        items_table = Table(table_data, colWidths=col_widths, repeatRows=2, splitInRow=1)
 
         items_table.setStyle(self._table_style(num_data_rows))
         return items_table
@@ -279,6 +298,8 @@ class EstimatePage:
 
     def _notes(self, elements: list) -> None:
         """견적서 하단의 기존 단가·수리 관련 특기사항을 유지한다."""
+        if self.review:
+            return
         elements.append(Spacer(1, 20))
         elements.append(Paragraph(
             "특기사항 :  1. 최종 네고단가는 금회 구매에 한하며, 타사업체에 단가 공개를 금해 줄 것을 요청함.",

@@ -31,7 +31,7 @@ def _purchase_context(quote: Quote, ordered_on: date) -> dict:
     ordered = ordered_quantities(quote)
     for price in purchase_prices(quote, ordered_on).values():
         offers[(price.item_id, price.item.unit)].append(price)
-    stock_locked = quote.orders.exists() or quote.statements.exists()
+    stock_locked = quote.orders.exists() or quote.statements.filter(cancelled_at=None).exists()
     rows = []
     for line in quote.lines.all():
         needed = line.quantity - ordered[line.pk] - line.on_hand

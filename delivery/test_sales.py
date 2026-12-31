@@ -137,7 +137,8 @@ class SalesTests(TestCase):
         self.assertEqual(stmt.total + last.total, q.total)
         self.client.post(detail, {"day": self.today, "action": "deliver", "statement": last.pk})
         self.assertContains(self.client.get(url("status"), {"state": "done", "tax": "no"}), q.number)
-        self.client.post(detail, {"day": self.today, "action": "tax"})
+        revision = self.client.get(detail).context["billing_revision"]
+        self.client.post(detail, {"day": self.today, "action": "tax", "billing_revision": revision})
         self.assertContains(self.client.get(url("status"), {"state": "done", "tax": "yes"}), q.number)
 
     def test_statement_limits(self):

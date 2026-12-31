@@ -9,7 +9,22 @@ from ..models import ASTicket, Part, PartPrice, RepairPreset
 
 def estimate_price(total: int) -> int:
     """기존 견적서와 동일하게 합계에서 10%를 할인하고 원 미만을 버린다."""
-    return int(total * 0.9)
+    return total * 9 // 10
+
+
+def repair_amounts(ticket: ASTicket) -> tuple[int, int, int]:
+    """출고 명세와 월마감에 같은 공급가액·세액·합계를 사용한다."""
+    if ticket.status == ASTicket.Status.SHIPPED_UNREPAIRED or ticket.is_free:
+        return 0, 0, 0
+    # 기존 합계는 공급가액 + (공급가액 // 10)이므로 역산 시 올림으로 복원한다.
+    total = ticket.repair_cost
+    supply = (total * 10 + 10) // 11
+    return supply, total - supply, total
+
+
+def _snapshots(ticket: ASTicket) -> dict:
+    """마스터 단가 변경이나 단가 삭제로 기존 견적의 수량·단가가 바뀌지 않게 한다."""
+    return {row.part_id: row for row in ticket.ticket_used_parts.all()}
 
 
 def _price_map(ticket: ASTicket, part_ids: Iterable[int]) -> dict[int, int]:
@@ -25,17 +40,21 @@ def _price_map(ticket: ASTicket, part_ids: Iterable[int]) -> dict[int, int]:
 
 def available_parts(ticket: ASTicket) -> QuerySet[Part]:
     """장비가 지정된 부품과 적용 장비를 따로 지정하지 않은 공용 부품을 합친다."""
-    return Part.objects.filter(Q(tools=ticket.tool_id) | Q(tools__isnull=True)).distinct()
+    return Part.objects.filter(
+        Q(tools=ticket.tool_id) | Q(tools__isnull=True) | Q(tickets=ticket)
+    ).distinct()
 
 
 def widget_parts(ticket: ASTicket, parts: QuerySet[Part]) -> dict[int, dict]:
     """선택 위젯에서 단가 미지정과 0원을 구별할 수 있도록 가격을 전달한다."""
     prices = _price_map(ticket, [part.pk for part in parts])
+    snapshots = _snapshots(ticket)
     return {
         part.pk: {
             "name": part.name,
             "code": part.code,
-            "price": prices.get(part.pk),
+            "price": snapshots[part.pk].applied_price if part.pk in snapshots else prices.get(part.pk),
+            "quantity": snapshots[part.pk].quantity if part.pk in snapshots else 1,
             "part_type": part.part_type,
         }
         for part in parts
@@ -56,6 +75,7 @@ def preset_context(ticket: ASTicket | None) -> dict[str, list]:
     part_ids = {part.pk for part in parts}
     part_ids.update(part.pk for preset in presets for part in preset.parts.all())
     prices = _price_map(ticket, part_ids)
+    prices.update({key: row.applied_price for key, row in _snapshots(ticket).items()})
     data = []
     for preset in presets:
         items = preset.parts.all()
@@ -76,28 +96,35 @@ def preset_context(ticket: ASTicket | None) -> dict[str, list]:
     }
 
 
-def save_repair_cost(ticket: ASTicket, selected: Iterable[Part] | None) -> list[Part]:
-    """선택이 유지된 부품의 단가를 보존하고 저장에서 빠진 미설정 부품을 반환한다."""
-    missing = []
-    # 입력란이 없으면 기존 연결을 보존하고, 빈 선택이면 모두 해제한다.
-    if selected is not None:
-        selected = set(selected)
-        prices = _price_map(ticket, [p.pk for p in selected])
-        current = set(ticket.used_parts.all())
-        missing = [p for p in selected if p.pk not in prices]
-        valid = selected - set(missing)
-        # 기존 동작에 따라 선택 해제 및 단가 미설정 부품만 연결에서 제외한다.
-        removed = current - valid
-        if removed:
-            ticket.ticket_used_parts.filter(part__in=removed).delete()
-        # 새로 선택한 항목에만 현재 단가를 기록한다.
-        for part in valid - current:
-            ticket.ticket_used_parts.create(part=part, applied_price=prices[part.pk])
-
-    # 할인과 부가세 각각에서 원 미만을 버리므로 한 번의 곱셈으로 합치지 않는다.
-    total = sum(row.applied_price for row in ticket.ticket_used_parts.all())
-    cost = int(estimate_price(total) * 1.1)
+def update_cost(ticket: ASTicket) -> None:
+    """저장된 품목·수량에 10% 할인과 부가세를 순서대로 적용한다."""
+    # 이력 화면에서 인라인 편집 전 미리 불러온 목록을 사용하지 않는다.
+    total = sum(price * qty for price, qty in ticket.ticket_used_parts.values_list("applied_price", "quantity"))
+    supply = 0 if ticket.is_free else estimate_price(total)
+    cost = supply + supply // 10
     if ticket.repair_cost != cost:
         ticket.repair_cost = cost
         ticket.save(update_fields=["repair_cost"])
+
+
+def save_repair_cost(ticket: ASTicket, selected: Iterable[Part] | None,
+                     quantities: dict[int, int] | None = None) -> list[Part]:
+    """선택 유지분은 수량만, 새로 고른 부품은 등록 단가와 수량을 함께 기록한다."""
+    missing = []
+    if selected is not None:
+        selected = {part.pk: part for part in selected}
+        prices = _price_map(ticket, selected)
+        current = _snapshots(ticket)
+        missing = [p for pk, p in selected.items() if pk not in prices and pk not in current]
+        ticket.ticket_used_parts.exclude(part_id__in=selected).delete()
+        for pk, part in selected.items():
+            row = current.get(pk)
+            qty = (quantities or {}).get(pk, row.quantity if row else 1)
+            if row:
+                if row.quantity != qty:
+                    row.quantity = qty
+                    row.save(update_fields=["quantity"])
+            elif pk in prices:
+                ticket.ticket_used_parts.create(part=part, applied_price=prices[pk], quantity=qty)
+    update_cost(ticket)
     return missing

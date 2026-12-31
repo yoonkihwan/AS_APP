@@ -1,0 +1,31 @@
+{% extends 'delivery/base.html' %}
+{% load humanize %}
+{% block delivery_content %}
+{# 외부 발급과 별개로 기록한 세금계산서 한 장당 한 줄씩 표시한다. #}
+<div class="d-between">
+  <a href="{% url 'delivery:closing' %}">← 완료 대장 · 월마감</a>
+  <span class="muted">발행일 기준 · 확인 해제 이력 포함 {{ page.paginator.count }}건</span>
+</div>
+<form class="d-filters d-panel d-pad" method="get">
+  {% include 'delivery/closing_customer.html' %}
+  <label>발행월<input name="month" type="month" value="{{ params.month }}"></label>
+  <label>승인번호<input name="reference" value="{{ params.reference }}" type="search"></label>
+  <button class="d-btn soft">조회</button><a class="d-btn" href="{% url 'delivery:invoices' %}">초기화</a>
+</form>
+<div class="d-panel d-scroll">
+  <table class="d-table">
+    <thead><tr><th>발행일 · 기록번호</th><th>매출처</th><th>승인번호</th><th>건수</th>
+      <th class="num">공급가액</th><th class="num">부가세</th><th class="num">합계</th><th>확인자 · 상태</th></tr></thead>
+    <tbody>{% for batch in page %}<tr>
+      <td>{{ batch.issued_on|date:"Y.m.d" }}<br><a href="{% url 'delivery:invoice' batch.pk %}">{{ batch.number }}</a></td>
+      <td class="wrap">{{ batch.customer_name }}</td><td class="wrap">{{ batch.reference|default:"—" }}</td>
+      <td>{{ batch.totals.count }}건</td><td class="num">{{ batch.totals.supply|intcomma }}</td>
+      <td class="num">{{ batch.totals.vat|intcomma }}</td><td class="num"><strong>{{ batch.totals.total|intcomma }}원</strong></td>
+      <td>{{ batch.created_by }}　{% if batch.cancelled_at %}<span class="d-badge gray">해제</span>
+        {% else %}<span class="d-badge green">확인</span>{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="8" class="d-empty">해당하는 발행 확인 기록이 없습니다.</td></tr>{% endfor %}</tbody>
+  </table>
+  {% include 'delivery/catalog_pager.html' %}
+</div>
+<p class="muted">기존 견적 단위 발행일과 AS 단독 체크는 완료 대장에 ‘기존 확인’으로 표시됩니다.</p>
+{% endblock %}

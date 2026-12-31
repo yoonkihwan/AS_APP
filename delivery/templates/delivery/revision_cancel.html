@@ -1,0 +1,54 @@
+{% extends "delivery/base.html" %}
+{% load humanize %}
+{% block delivery_content %}
+{# 취소 결과와 원본의 상태를 확인하고 실제로 취소할 때만 사유를 받는다. #}
+<div class="d-block">{{ quote.customer_name }} · {{ quote.number }}</div>
+<div class="d-panel d-pad">
+  {% if kind == "receipt" %}
+    <strong>입고 {% if correct %}정정{% else %}취소{% endif %} · {{ target.line.order.supplier_name }} · {{ target.line.order.number }}</strong>
+    <p>{{ target.received_on|date:"Y-m-d" }}　{{ target.line.quote_line.name }} {{ target.quantity|intcomma }} {{ target.line.quote_line.unit }}　{{ target.location }}</p>
+    {% if correct %}
+    <p class="d-note">정정 후의 전체 수량을 입력하세요. 발주 수량과 이미 발행한 거래명세서를 확인해 저장합니다.</p>
+    {% else %}
+    <p class="d-note">입고 수량만큼 미입고 잔량을 되돌립니다. 명세서에 사용한 수량은 취소할 수 없습니다.</p>
+    {% endif %}
+  {% else %}
+    <strong>{{ target.number }} · {{ target.total|intcomma }}원{% if kind == "order" %} (부가세 별도) · {{ target.supplier_name }}{% endif %}</strong>
+    {% if target.sent_on %}<p class="error">이미 발송한 문서입니다. 상대방에게 취소 사실을 별도로 알리세요.</p>{% endif %}
+    {% if kind == "statement" %}
+      {% if target.delivered_on %}<p class="error">{{ target.delivered_on|date:"Y-m-d" }} 납품 완료분입니다. 월마감과 납품 완료 내역에서도 제외됩니다.</p>{% endif %}
+      <p>취소하면 다음 수량을 다시 명세서에 넣을 수 있습니다.</p>
+    {% elif kind == "order" %}
+      <p>해당 발주서의 입고가 없어야 합니다. 취소하면 견적에 남은 수량을 다시 발주할 수 있습니다.</p>
+    {% else %}
+      <p>발주서와 명세서가 모두 취소된 경우에만 견적을 취소할 수 있습니다. 새 견적으로 다시 작성하면 발주·입고 내역은 승계하지 않습니다.</p>
+    {% endif %}
+    <div class="d-note">{% for row in target.lines.all %}
+      {% if kind == "quote" %}{{ row.name }} {{ row.quantity|intcomma }} {{ row.unit }}
+      {% else %}{{ row.quote_line.name }} {{ row.quantity|intcomma }} {{ row.quote_line.unit }}{% endif %}
+      {% if not forloop.last %} · {% endif %}
+    {% endfor %}</div>
+  {% endif %}
+</div>
+<form method="post" class="d-panel d-pad">
+  {% csrf_token %}<input type="hidden" name="revision" value="{{ revision }}">
+  {% if correct %}
+    <div class="d-grid">
+      <label>정정 후 입고 수량<input type="number" name="quantity" required min="1" max="{{ target.line.quantity }}" value="{{ target.quantity }}"></label>
+      <label>입고일<input type="date" name="received_on" required min="{{ target.line.order.sent_on|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" value="{{ target.received_on|date:'Y-m-d' }}"></label>
+      <label>남은 물량 입고 예정일<input type="date" name="next_on" value="{{ target.next_on|date:'Y-m-d' }}"></label>
+      <label>입고 장소<input type="text" name="location" maxlength="200" value="{{ target.location }}"></label>
+    </div>
+    <label style="margin:14px 0">입고 메모<input name="memo" type="text" maxlength="500" value="{{ target.memo }}"></label>
+  {% endif %}
+  <label>{% if correct %}정정{% else %}취소{% endif %} 사유<textarea name="reason" required rows="3" maxlength="300" placeholder="예) 실제 입고 수량과 다르게 등록"></textarea></label>
+  <label style="margin-top:16px"><input type="checkbox" name="confirmed" value="yes" required>
+    {% if correct %}정정 후 수량과 날짜를 확인했습니다. 이전 입고 기록은 이력으로 남습니다.
+    {% else %}취소할 내역을 확인했습니다. 취소 이력은 남고 기존 번호는 다시 사용할 수 없습니다.{% endif %}</label>
+  <div class="d-actions">
+    <a class="d-btn" href="{% url 'delivery:revisions' quote.pk %}">돌아가기</a>
+    {% if correct %}<button class="d-btn primary">입고 정정 저장</button>
+    {% else %}<button class="d-btn primary" style="background:var(--error)">취소 확정</button>{% endif %}
+  </div>
+</form>
+{% endblock %}

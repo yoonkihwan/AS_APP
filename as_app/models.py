@@ -1,5 +1,7 @@
 """AS 모델 진입점으로 부품·단가·티켓과 공용 개선사항 게시판을 등록한다."""
 
+from django.conf import settings
+from django.core.validators import MinValueValidator
 from django.db import models
 from simple_history.models import HistoricalRecords
 
@@ -112,6 +114,7 @@ class TicketUsedPart(models.Model):
         on_delete=models.PROTECT,
         verbose_name="부품",
     )
+    quantity = models.PositiveIntegerField("수량", default=1, validators=[MinValueValidator(1)])
     applied_price = models.PositiveIntegerField(
         "적용 단가",
         default=0,
@@ -122,6 +125,9 @@ class TicketUsedPart(models.Model):
     class Meta:
         """티켓에 추가한 순서대로 적용 단가를 나열한다."""
 
+        constraints = [
+            models.CheckConstraint(condition=models.Q(quantity__gt=0), name="as_used_quantity_positive"),
+        ]
         verbose_name = "수리 사용 부품 (스냅샷)"
         verbose_name_plural = "수리 사용 부품 (스냅샷)"
         ordering = ["id"]
@@ -178,6 +184,40 @@ from .tickets import (  # noqa: E402,F401
     ASHistory, ASTicket, EstimateRegistration, EstimateTicket, HoldTicket, InboundBatch,
     InboundTicket, OutboundTicket, OutsourcedTicket, RepairTicket, StatusRegistration, TaxInvoiceTicket,
 )
+
+
+class ASDocument(models.Model):
+    """발행한 AS 문서를 티켓에 연결하고 출력 당시 PDF와 취소 근거를 보존한다."""
+
+    class Kind(models.TextChoices):
+        """발행 단위와 재발행 규칙을 구분한다."""
+
+        ESTIMATE = "estimate", "수리 견적서"
+        STATEMENT = "statement", "거래명세서"
+
+    kind = models.CharField("구분", max_length=12, choices=Kind.choices)
+    tickets = models.ManyToManyField(ASTicket, related_name="documents")
+    company_name = models.CharField("발행 업체명", max_length=200)
+    created_at = models.DateTimeField("발행일시", auto_now_add=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    supply = models.PositiveBigIntegerField("공급가액")
+    vat = models.PositiveBigIntegerField("부가세")
+    snapshot = models.JSONField("문서 내역")
+    pdf = models.BinaryField("보관 PDF")
+    voided_at = models.DateTimeField("취소일시", null=True)
+    voided_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", null=True)
+    reason = models.CharField("취소 사유", max_length=200, blank=True)
+
+    @property
+    def number(self) -> str:
+        """문서 종류와 일련번호를 이용해 저장 파일을 구별한다."""
+        prefix = "ASQ" if self.kind == self.Kind.ESTIMATE else "ASD"
+        return f"{prefix}-{self.pk:06d}"
+
+    @property
+    def total(self) -> int:
+        """장비별로 확정한 금액을 합산한다."""
+        return self.supply + self.vat
 
 
 class ImprovementRequest(models.Model):

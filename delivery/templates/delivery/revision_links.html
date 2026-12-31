@@ -1,0 +1,9 @@
+{# 발행 원본과 새 견적의 연결을 유지한다. #}
+<div class="d-row" style="margin-bottom:14px">
+  <a class="d-btn" href="{% url 'delivery:revisions' quote.pk %}">
+    <span class="material-symbols-outlined">history</span>문서 이력 · 정정
+  </a>
+  {% if quote.replaces_id %}
+    <a href="{% url 'delivery:revisions' quote.replaces_id %}">이전 견적 {{ quote.replaces.number }}</a>
+  {% endif %}
+</div>

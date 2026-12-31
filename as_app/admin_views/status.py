@@ -1,6 +1,7 @@
 """상태 등록 화면에서 처리 가능한 입고 건과 상태별 일괄 작업을 관리한다."""
 
 from django.contrib import admin, messages
+from django.db import transaction
 from django.utils import timezone
 from unfold.admin import ModelAdmin
 from unfold.decorators import action as unfold_action
@@ -15,7 +16,8 @@ from .common import (
     repair_summary,
     ticket_filters,
 )
-from .dispatch import bulk_outsource, selected_date, shipping_page
+from .dispatch import bulk_outsource, selected_date, shipping_page, valid_shipping_day
+from .protection import lock_tickets
 
 Status = ASTicket.Status
 
@@ -105,6 +107,7 @@ class StatusRegistrationAdmin(
         """원본 티켓을 이 화면에서 삭제하지 못하게 한다."""
         return False
 
+    @transaction.atomic
     def _ship(self, request, queryset, *, repaired: bool, choose_date: bool):
         """수리 여부를 먼저 검증하고 날짜 선택과 최종 제출 때 같은 검사를 실행한다."""
         if repaired:
@@ -122,6 +125,8 @@ class StatusRegistrationAdmin(
             action = "action_ship_unrepaired_with_date"
             error = "이미 출고되었거나 수리완료된 항목이 포함되어 있습니다."
 
+        selected = lock_tickets(queryset.values("pk"))
+        queryset = queryset.filter(pk__in=selected)
         if queryset.exclude(status__in=allowed).exists():
             messages.error(request, error)
             return None
@@ -136,7 +141,7 @@ class StatusRegistrationAdmin(
             )
 
         outbound_date = selected_date(request, "outbound_date") if choose_date else timezone.localdate()
-        if outbound_date is not None:
+        if outbound_date is not None and valid_shipping_day(request, queryset, outbound_date):
             updated = queryset.filter(status__in=allowed).update(
                 status=target, outbound_date=outbound_date
             )

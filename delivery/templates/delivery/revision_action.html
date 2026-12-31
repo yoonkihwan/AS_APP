@@ -1,0 +1,17 @@
+{# 취소자는 취소 시점과 사유를 남기고 같은 건을 다시 취소할 수 없다. #}
+{% if target.cancelled_at %}
+  <span class="d-badge orange">취소</span>
+  <small>{{ target.cancelled_at|date:"Y-m-d H:i" }} · {{ target.cancelled_by.get_full_name|default:target.cancelled_by.username }}</small>
+  <br>{{ target.cancel_reason }}
+  {% if kind == "receipt" and target.replacement %}<br><small>정정 후 입고 #{{ target.replacement.pk }}</small>{% endif %}
+{% elif quote.tax_on or target.billed %}<span class="d-badge">발행 확인</span>
+{% elif kind == "quote" and quote.has_dependents %}
+  <small>발주서와 명세서를 먼저 확인하세요.</small>
+{% elif kind == "order" and target.received_any %}
+  <a href="#revision-receipts">입고 이력 확인 ↓</a>
+{% else %}
+  {% if kind == "receipt" %}
+    <a class="d-btn soft" href="{% url 'delivery:correct_receipt' quote.pk target.pk %}">입고 정정</a>
+  {% endif %}
+  <a class="d-btn" href="{% url 'delivery:cancel' quote.pk kind target.pk %}">{{ label }} 취소</a>
+{% endif %}

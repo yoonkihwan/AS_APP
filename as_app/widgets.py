@@ -26,6 +26,8 @@ class PartsTableWidget(forms.CheckboxSelectMultiple):
                 group = "labor" if meta.get("part_type") == "labor" else "part"
                 groups[group].append({
                     "id": str(key),
+                    "quantity": meta.get("quantity", 1),
+                    "amount": price or 0,
                     "name": meta.get("name", label),
                     "code": meta.get("code") or "-",
                     "checked": str(key) in selected,

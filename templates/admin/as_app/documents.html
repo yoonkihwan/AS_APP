@@ -1,0 +1,71 @@
+{% extends 'admin/base_site.html' %}
+{% load static humanize %}
+{% block extrastyle %}
+    {{ block.super }}<link rel="stylesheet" href="{% static 'delivery/base.css' %}">
+{% endblock %}
+{% block content %}
+{# 발행 원본과 취소 이력, 티켓의 관계를 한 줄로 묶는다. #}
+<div class="delivery">
+    <div class="d-between">
+        <strong>발행 문서 {{ page.paginator.count }}건</strong>
+        <div class="d-row">
+            <a class="d-btn" href="{% url 'admin:as_app_ashistory_changelist' %}">AS 통합 이력</a>
+            <a class="d-btn primary" href="{% url 'admin:as_app_estimateticket_changelist' %}">문서 발행</a>
+        </div>
+    </div>
+    <form method="get" class="d-row d-panel d-pad">
+        {% if filters.ticket %}<input type="hidden" name="ticket" value="{{ filters.ticket }}">
+            <span class="d-badge">AS #{{ filters.ticket }}</span>{% endif %}
+        <label>검색<input type="search" name="q" value="{{ query }}" placeholder="업체명, 문서번호, 시리얼"></label>
+        <label>종류<select name="kind"><option value="">전체</option>
+            {% for key,name in kinds %}<option value="{{ key }}"{% if filters.kind == key %} selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select></label>
+        <button class="d-btn soft">조회</button><a class="d-btn" href="{% url 'admin:as_app_as_documents' %}">전체 보기</a>
+    </form>
+    <div class="d-scroll d-panel">
+        <table class="d-table">
+            <thead><tr><th>구분 · 문서번호</th><th>발행일 · 담당</th><th>매출처 · 장비</th>
+                <th class="num">공급가액</th><th class="num">부가세</th><th class="num">합계</th>
+                <th>보관본</th><th>상태 · 정정</th></tr></thead>
+            <tbody>
+            {% for doc in page %}
+                <tr>
+                    <td>{{ doc.get_kind_display }}<br><strong>{{ doc.number }}</strong></td>
+                    <td>{{ doc.created_at|date:'Y-m-d H:i' }}<br>{{ doc.created_by }}</td>
+                    <td class="wrap"><strong>{{ doc.company_name }}</strong>
+                        {% for row in doc.snapshot %}<br><a href="{% url 'admin:as_app_ashistory_change' row.ticket_id %}">{{ row.model_name }} · {{ row.serial_number }}</a>{% endfor %}
+                    </td>
+                    <td class="num">{{ doc.supply|intcomma }}원</td><td class="num">{{ doc.vat|intcomma }}원</td>
+                    <td class="num"><strong>{{ doc.total|intcomma }}원</strong></td>
+                    <td><a class="d-btn" href="{% url 'admin:as_app_as_pdf' doc.pk %}">PDF 재출력</a></td>
+                    <td class="wrap">
+                    {% if doc.voided_at %}
+                        <span class="d-badge orange">취소</span> {{ doc.voided_at|date:'Y-m-d H:i' }} · {{ doc.voided_by }}<br>{{ doc.reason }}
+                    {% else %}
+                        <span class="d-badge green">발행</span>
+                        <details><summary>발행 취소</summary>
+                            <form method="post" action="{% url 'admin:as_app_as_void' doc.pk %}">
+                                {% csrf_token %}
+                                <label>문서 전체 취소 사유<input name="reason" required maxlength="200"></label>
+                                <button class="d-btn">취소 확정</button>
+                            </form>
+                        </details>
+                    {% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="8" class="d-empty">보관된 문서가 없습니다. 이전 AS 추출 체크는 통합 이력에서 확인하세요.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="d-between">
+        <small>PDF 재출력은 새 문서를 발행하지 않습니다. 내용을 바꾸려면 발행을 취소하고 다시 작성하세요.</small>
+        <div class="d-row">
+            {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">이전</a>{% endif %}
+            {{ page.number }} / {{ page.paginator.num_pages }}
+            {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">다음</a>{% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

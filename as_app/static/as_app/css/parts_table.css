@@ -140,3 +140,26 @@
 .dark .col-code {
     color: #64748b !important;
 }
+
+/* 사용 수량과 장비별 청구 금액 */
+.parts-select-table .col-name, .parts-select-table .col-code, .parts-select-table .col-price {
+    width: 26%;
+}
+.parts-select-table input[type=number] {
+    min-width: 5.4rem;
+    width: 100%;
+    color: inherit;
+    background: transparent;
+    border: 1px solid #aaa9bd;
+    border-radius: 6px;
+    padding: .3rem;
+    text-align: right;
+}
+.parts-select-table input[type=number]:disabled { opacity: .35; }
+.parts-totals {
+    padding: 1rem;
+    font-weight: 600;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: pre-wrap;
+}

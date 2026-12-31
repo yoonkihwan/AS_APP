@@ -13,7 +13,9 @@
 | ERP 자료 준비·엑셀 검토 | [자료 전달과 검토](docs/operations/intake.md) | [폴더 집계](scripts/intake/folder_summary.html), [양식 구조 검사](scripts/intake/workbook_profile.py), [재고 대조](tool_inventory/management/commands/inventory_checkup.py) |
 | 매출 견적·거래명세·매입 발주 분석 | [업무자료 분석과 확인 과제](docs/business/README.md) | 자료 검토 단계다. 담당자 설명, 문서에서 확인한 사실, 미확정 규칙을 구분한다. |
 | 납품 관리 검토본 | [검토본 실행과 시나리오](docs/operations/delivery_review.md) | [전용 실행기](run_delivery_demo.py) · [메뉴와 권한](delivery/common.py) · [경로](delivery/urls.py) · [견적](delivery/quotes.py) · [매입](delivery/purchasing_service.py) · [납품](delivery/fulfillment.py) · [출력](delivery/downloads.py) |
-| 납품관리 기획·향후 AS 개선 | [논의 범위와 미확정 사항](docs/business/planning/README.md) | [업체·품목·단가](docs/business/planning/pricing.md) · [견적부터 납품까지](docs/business/planning/workflow.md) · [발주·입고·분할 납품 예시](docs/business/planning/examples.md). 검토본의 선택과 운영 정책을 구분한다. |
+| 납품·AS 검토 진행과 문서 정정 | [진행 기록](docs/development/erp_progress.md) · [납품 정정](docs/operations/delivery_revisions.md) · [AS 검토](docs/operations/as_review.md) | [납품 문서 보관](delivery/revision_archive.py) · [납품 정정](delivery/revision_service.py) · [AS 문서](as_app/issuing.py) · [AS 변경 보호](as_app/admin_views/protection.py) |
+| 완료 대장·세금계산서 확인·월마감 | [마감 사용 안내](docs/operations/closing.md) | [조회와 파일](delivery/closing.py) · [완료 기준](delivery/completed.py) · [확인과 해제](delivery/billing.py) · [월마감 양식](delivery/closing_documents_common.py) · [브라우저 검사](scripts/tests/closing_live.py) |
+| 납품관리와 AS 기획 | [논의 범위와 미확정 사항](docs/business/planning/README.md) | [업체·품목·단가](docs/business/planning/pricing.md) · [견적부터 납품까지](docs/business/planning/workflow.md) · [발주·입고·분할 납품 예시](docs/business/planning/examples.md). 검토본의 선택과 운영 정책을 구분한다. |
 | 서버 운영·임시 접속 | [배포 안내](SERVER_DEPLOY_GUIDE.md), [터널 안내](CLOUDFLARE_TUNNEL_GUIDE.md) | 실제 운영 환경과 대상 DB를 먼저 구분한다. |
 
 ## 자료를 읽을 때

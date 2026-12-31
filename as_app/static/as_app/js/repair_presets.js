@@ -57,9 +57,11 @@ document.addEventListener('DOMContentLoaded', function() {
         widget.querySelectorAll('.parts-row').forEach(function(row) {
             const cb = row.querySelector('input[type="checkbox"]');
             if (cb) {
+                if (cb.disabled) cb.checked = false;
                 row.classList.toggle('selected-row', cb.checked);
             }
         });
+        widget.dispatchEvent(new Event('change'));
     }
 
     // ── 세트 적용 로직 ──
@@ -87,7 +89,7 @@ document.addEventListener('DOMContentLoaded', function() {
             // 공임 후보 수집
             preset.labor_ids.forEach(function(id) {
                 const meta = metaMap[id];
-                if (meta) {
+                if (meta && meta.price !== null) {
                     laborCandidates.push({ id: id, price: meta.price });
                 }
             });
@@ -95,7 +97,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // 부품 체크
         allPartIds.forEach(function(id) {
-            const cb = widget.querySelector('input[value="' + id + '"]');
+            const cb = widget.querySelector('input[type=checkbox][value="' + id + '"]');
             if (cb) cb.checked = true;
         });
 
@@ -103,7 +105,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (laborCandidates.length > 0) {
             laborCandidates.sort(function(a, b) { return b.price - a.price; });
             const highestLabor = laborCandidates[0];
-            const cb = widget.querySelector('input[value="' + highestLabor.id + '"]');
+            const cb = widget.querySelector('input[type=checkbox][value="' + highestLabor.id + '"]');
             if (cb) cb.checked = true;
         }
 

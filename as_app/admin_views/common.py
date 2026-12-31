@@ -65,13 +65,15 @@ def repair_summary(ticket: ASTicket, *, compact=False, remarks="") -> str:
         return remarks or "-"
     first = rows[0]
     label = _part_label(first.part)
+    if first.quantity > 1:
+        label += f" × {first.quantity}"
     if compact:
         if len(rows) == 1:
             return format_html("<span>{}</span>", label)
         return format_html("<span><strong>{}</strong> 외 {}건</span>", label, len(rows) - 1)
     if len(rows) == 1:
         summary = format_html(
-            '<span title="{}">{}</span>', f"{label} ({first.applied_price:,}원)", label
+            '<span title="{}">{}</span>', f"{label} ({first.applied_price * first.quantity:,}원)", label
         )
         return format_html("<div>{}{}</div>", summary, remarks) if remarks else summary
 
@@ -79,7 +81,7 @@ def repair_summary(ticket: ASTicket, *, compact=False, remarks="") -> str:
     details = format_html_join(
         "",
         '<div style="padding:2px 0;">{} <span style="opacity:0.7;">({}원)</span></div>',
-        ((_part_label(row.part), f"{row.applied_price:,}") for row in rows),
+        ((f"{_part_label(row.part)} × {row.quantity}", f"{row.applied_price * row.quantity:,}") for row in rows),
     )
     return format_html(
         '<details style="cursor:pointer;">'
@@ -108,9 +110,12 @@ def cost_documents(ticket: ASTicket, *, include_tax: bool) -> str:
             for name, issued in documents
         ),
     )
+    amount = "무상" if ticket.is_free else f"{ticket.repair_cost or 0:,}원"
+    if ticket.status == ASTicket.Status.SHIPPED_UNREPAIRED:
+        amount = "미수리 · 청구 0원"
     return format_html(
         '<div class="cell-wrap"><span class="cell-main">{}</span><span class="cell-sub">{}</span></div>',
-        f"{ticket.repair_cost or 0:,}원",
+        amount,
         labels,
     )
 

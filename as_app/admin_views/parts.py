@@ -2,6 +2,7 @@
 
 from django import forms
 from django.contrib import admin
+from django.db.models import Prefetch
 from django.http import JsonResponse
 from django.urls import path
 from django.utils.html import format_html, format_html_join
@@ -64,7 +65,7 @@ class PartAdmin(ApplicableToolsMixin, CustomTitleMixin, NoRelatedButtonsMixin, T
         for cat in categories:
             field_name = f"price_group_{cat.id}"
             form_attrs[field_name] = forms.IntegerField(
-                label=f"{cat.name} 단가",
+                label=f"{cat.name} 단가", min_value=0, max_value=2_147_483_647,
                 required=False,
                 widget=forms.NumberInput(attrs={"placeholder": f"{cat.name} 단가 입력"}),
             )
@@ -119,24 +120,25 @@ class PartAdmin(ApplicableToolsMixin, CustomTitleMixin, NoRelatedButtonsMixin, T
                 else:
                     PartPrice.objects.filter(part=form.instance, category=cat).delete()
 
-    @admin.display(description="단가")
-    def formatted_price(self, obj):
-        """기본 단가를 먼저 표시하고 복수 단가는 별도로 펼쳐 본다."""
-        group_prices = list(obj.group_prices.select_related("category").all().order_by("category__name"))
-
-        # 1. 단가가 한 개도 없을 경우 (기본값)
-        if not group_prices:
-            return f"{obj.default_price:,}"
-
-        # 2. 다스(기본단가) 찾기
-        default_price_obj = next((gp for gp in group_prices if gp.category.name == "다스"), None)
-        default_price_str = (
-            f"{default_price_obj.price:,}" if default_price_obj else f"{obj.default_price:,}"
+    def get_queryset(self, request):
+        """부품 관리 목록에서 등록 단가와 그 단가를 사용하는 그룹을 한 번에 조회한다."""
+        prices = PartPrice.objects.select_related("category").order_by("category__name")
+        return super().get_queryset(request).select_related("brand").prefetch_related(
+            "tools__brand", Prefetch("group_prices", queryset=prices)
         )
 
-        # 3. 단가 그룹이 1개 이하라면 기존처럼 텍스트만 리턴
-        if len(group_prices) <= 1:
-            return default_price_str
+    @admin.display(description="단가")
+    def formatted_price(self, obj):
+        """그룹이 한 곳뿐이어도 실제 등록 단가를 표시하고 미등록 상태를 0원과 구별한다."""
+        group_prices = list(obj.group_prices.all())
+        if not group_prices:
+            return "단가 미설정"
+        if len(group_prices) == 1:
+            row = group_prices[0]
+            return f"{row.category.name} · {row.price:,}원"
+        low = min(row.price for row in group_prices)
+        high = max(row.price for row in group_prices)
+        default_price_str = f"{low:,}원" if low == high else f"{low:,}~{high:,}원"
 
         prices = format_html_join(
             mark_safe("<br>"),
