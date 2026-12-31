@@ -1,0 +1,10 @@
+{% extends "delivery/catalog_base.html" %}
+{% block catalog_content %}
+<!-- 거래 방향과 업체별 모든 이력을 표시한다. -->
+<div class="d-block">
+  {{ owner }} · {% if item %}{{ item }}{% else %}전체 품목{% endif %} 변경 이력
+  <a href="{% url 'delivery:prices' %}?{{ party_query }}">단가표로 돌아가기</a>
+</div>
+{% include "delivery/catalog_records.html" with history=page %}
+{% include "delivery/catalog_pager.html" %}
+{% endblock %}

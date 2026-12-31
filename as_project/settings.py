@@ -42,11 +42,13 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.humanize",
     "import_export",
     "simple_history",
     "master_data",
     "as_app",
     "tool_inventory",
+    "delivery",
     "hr_app",  # 기존 근태 기록과 마이그레이션을 보존한다.
 ]
 

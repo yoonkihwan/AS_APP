@@ -1,0 +1,15 @@
+/* 공통 테이블 안에서 수량과 날짜를 짧게 유지하고, 발주서별 조건을 구별한다. */
+.delivery .purchases small { display:block; line-height:1.6; margin-top:2px }
+.delivery .purchases input[type=date].p-day { width:158px }
+.delivery .purchases .d-table input[type=number].p-qty { width:96px }
+.delivery .purchases .p-date { padding:0 2px; margin-bottom:14px }
+.delivery .purchases .d-table select { width:clamp(175px,17vw,270px); text-overflow:ellipsis }
+.delivery .purchases .p-check { display:flex; align-items:center; gap:8px; font-weight:500; cursor:pointer }
+.delivery .purchases .p-supplier { min-width:0; align-items:center; gap:16px }
+.delivery .purchases [data-sum] { color:var(--link); margin-left:8px }
+.delivery .purchases [data-stock-row] .p-qty:invalid { border-color:var(--error) }
+.delivery .purchases .p-memo { display:grid; grid-template-columns:minmax(190px,1fr) 3fr; gap:15px }
+.delivery .purchases :is(#receiving,#history) { scroll-margin-top:90px; margin-top:24px }
+@media (max-width:760px) {
+    .delivery .purchases .p-memo { grid-template-columns:1fr }
+}

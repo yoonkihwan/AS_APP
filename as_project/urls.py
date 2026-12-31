@@ -2,7 +2,7 @@
 
 from django.contrib import admin
 from django.contrib.auth.models import Group, User
-from django.urls import path
+from django.urls import include, path
 from django.views.generic.base import RedirectView
 from as_app import views as as_views
 from as_project import views as as_project_views
@@ -23,6 +23,7 @@ urlpatterns = [
     path("admin/as_app/", RedirectView.as_view(url="/admin/", permanent=False)),
     path("admin/", admin.site.urls),
     path("inventory/", tool_admin_site.urls),
+    path("delivery/", include("delivery.urls")),
     path("master/", master_data_site.urls),
     path("sysadmin/", sysadmin_site.urls),
     path("signup/", as_project_views.signup_view, name="signup_view"),

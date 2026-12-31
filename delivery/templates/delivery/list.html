@@ -1,0 +1,63 @@
+{% extends 'delivery/base.html' %}
+{% load humanize %}
+{% block delivery_content %}
+{# 기존 AS의 목록 위에서 조회 기간과 후속 확인 상태를 함께 찾는다. #}
+<div class="d-between" style="margin:0 0 16px">
+  <div class="d-row"><strong>{{ title }}</strong><span class="d-badge">{{ page.paginator.count }}건</span></div>
+  <div class="d-row">
+    {% if drafts %}<a class="d-btn" href="{% url 'delivery:status' %}">상태 등록</a>{% endif %}
+    <a class="d-btn primary" href="{% url 'delivery:new' %}"><span class="material-symbols-outlined">add</span>새 견적 등록</a>
+  </div>
+</div>
+<form class="d-panel d-pad d-filters" method="get">
+  <label class="search">검색<input type="search" name="q" value="{{ filters.q }}" placeholder="매출처, 품목, 견적번호"></label>
+  <label>진행 상태<select name="state"><option value="">전체</option>
+    {% for code,label in states.items %}{% if drafts or code != 'draft' %}<option value="{{ code }}" {% if code == filters.state %}selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}</select></label>
+  {% if not drafts %}<label>세금계산서<select name="tax"><option value="">전체</option>
+    <option value="no" {% if filters.tax == 'no' %}selected{% endif %}>미확인</option>
+    <option value="yes" {% if filters.tax == 'yes' %}selected{% endif %}>발행 확인</option></select></label>{% endif %}
+  <label>견적일 시작<input name="start" type="date" value="{{ filters.start }}"></label>
+  <label>견적일 종료<input name="end" type="date" value="{{ filters.end }}"></label>
+  <button class="d-btn soft">조회</button><a class="d-btn" href="{{ request.path }}">초기화</a>
+</form>
+<div class="d-panel d-scroll">
+  <table class="d-table">
+    <thead><tr><th>상태</th><th>견적일 · 번호</th><th>매출처 · 담당자</th><th>품목 · 수량</th><th class="num">합계 (VAT 포함)</th>
+      {% if drafts %}<th>납품 예정일</th><th>견적등록</th>
+      {% else %}<th>견적서</th><th>발주 · 입고</th><th>거래명세서</th><th>세금계산서</th>{% endif %}
+    </tr></thead>
+    <tbody>{% for q in page %}
+      <tr>
+        <td><a href="{% url 'delivery:detail' q.pk %}"><span class="d-badge {{ q.tone }}">{{ q.state }}</span></a></td>
+        <td>{{ q.quoted_on|date:"Y-m-d" }}<br><a href="{% url 'delivery:detail' q.pk %}">{{ q.number }}</a></td>
+        <td class="wrap"><a href="{% url 'delivery:detail' q.pk %}">{{ q.customer_name }}</a><br><small>{{ q.department }}</small></td>
+        <td class="wrap">{% for r in q.lines.all|slice:":2" %}{{ r.name }} {{ r.quantity|intcomma }} {{ r.unit }}<br>{% endfor %}
+          {% if q.lines.count > 2 %}<small>외 {{ q.lines.count|add:"-2" }}개 품목</small>{% endif %}</td>
+        <td class="num"><strong>{{ q.total|intcomma }}원</strong></td>
+        {% if drafts %}<td>{{ q.due_on|date:"Y-m-d"|default:"—" }}</td>
+        <td><a class="d-btn soft" href="{% url 'delivery:detail' q.pk %}">{% if q.is_draft %}이어 쓰기{% else %}견적 열기{% endif %}</a></td>
+        {% else %}
+        <td>{% if q.issued_on %}<a target="_blank" rel="noopener" href="{% url 'delivery:quote_pdf' q.pk %}">PDF</a><br>
+          {% if q.sent_on %}<small>발송 완료</small>{% else %}<a href="{% url 'delivery:detail' q.pk %}">발송 확인</a>{% endif %}
+          {% else %}<a class="d-btn soft" href="{% url 'delivery:detail' q.pk %}">발행하기</a>{% endif %}</td>
+        <td>{% if q.orders.count %}<a href="{% url 'delivery:receipts' q.pk %}">발주 {{ q.orders.count }}건</a>
+          <br><small>입고 {{ q.incoming }}/{{ q.orders.count }} 완료</small>
+          {% elif not q.confirmed_on %}<a href="{% url 'delivery:detail' q.pk %}">주문 확인</a>
+          {% elif q.need_order %}<a href="{% url 'delivery:purchase' q.pk %}">발주서 작성</a>
+          {% else %}<small>보유분 충당</small>{% endif %}</td>
+        <td>{% if q.statements.count %}<a href="{% url 'delivery:detail' q.pk %}#papers">발행 {{ q.statements.count }}건</a><br>{% endif %}
+          {% if q.can_issue %}<a href="{% url 'delivery:statement' q.pk %}">명세서 작성</a>
+          {% elif not q.statements.count %}<small>미작성</small>{% endif %}</td>
+        <td><a href="{% url 'delivery:detail' q.pk %}#tax">{% if q.tax_on %}<span class="d-badge green">발행 {{ q.tax_on|date:"m.d" }}</span>
+          {% else %}<span class="d-badge orange">미확인</span>{% endif %}</a></td>
+        {% endif %}
+      </tr>
+    {% empty %}<tr><td colspan="9"><div class="d-empty">조건에 맞는 견적이 없습니다. <a href="{% url 'delivery:new' %}">새 견적 등록</a></div></td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+<div class="d-between"><span class="muted">견적번호를 누르면 해당 건의 품목과 진행 내역을 확인할 수 있습니다.</span>
+  <div class="d-row">{% if page.has_previous %}<a class="d-btn" href="{% querystring page=page.previous_page_number %}">이전</a>{% endif %}
+  {{ page.number }} / {{ page.paginator.num_pages }}
+  {% if page.has_next %}<a class="d-btn" href="{% querystring page=page.next_page_number %}">다음</a>{% endif %}</div>
+</div>
+{% endblock %}

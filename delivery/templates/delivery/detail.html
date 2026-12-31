@@ -1,0 +1,85 @@
+{% extends 'delivery/base.html' %}
+{% load humanize %}
+{% block delivery_content %}
+{# 견적 한 건에서 공급사별 발주와 각 회차의 명세서로 이어진다. #}
+<div class="d-between" style="margin-bottom:16px">
+    <span class="d-row"><a href="{% url 'delivery:status' %}">← 상태 등록</a> / <strong>{{ quote.customer_name }}</strong>
+        <span>{{ quote.number }}</span><span class="d-badge {{ quote.tone }}">{{ quote.state }}</span></span>
+    <div class="d-row">
+      {% if not quote.issued_on %}<a class="d-btn" href="{% url 'delivery:edit' quote.pk %}">견적 수정</a>
+      {% else %}<a class="d-btn soft" href="{% url 'delivery:quote_pdf' quote.pk %}" target="_blank" rel="noopener">견적서 PDF</a>{% endif %}
+      {% if quote.orders.count %}<a class="d-btn" href="{% url 'delivery:receipts' quote.pk %}">발주 · 입고 {{ quote.incoming }}/{{ quote.orders.count }}건</a>{% endif %}
+    </div>
+</div>
+<div class="d-block">견적 내역<span class="muted">{{ quote.department }}　·　견적일 {{ quote.quoted_on|date:"Y-m-d" }}　·　납품 예정 {{ quote.due_on|date:"Y-m-d"|default:"미정" }}</span></div>
+<div class="d-panel">
+  <div class="d-scroll"><table class="d-table">
+    <thead><tr><th>품목 · 코드</th><th>모델 · 규격</th><th class="num">수량</th><th class="num">판매단가</th><th class="num">공급가액</th>
+    {% if quote.confirmed_on %}<th class="num">보유분</th><th class="num">발주</th><th class="num">입고</th><th class="num">기납품</th><th class="num">명세 발행 가능</th>{% endif %}</tr></thead>
+    <tbody>{% for r in quote.lines.all %}<tr>
+      <td class="wrap"><strong>{{ r.name }}</strong> <small>{{ r.code }}</small></td><td class="wrap">{{ r.spec|default:"—" }}</td>
+      <td class="num">{{ r.quantity|intcomma }} {{ r.unit }}</td><td class="num">{{ r.price|intcomma }}원</td><td class="num"><strong>{{ r.amount|intcomma }}원</strong></td>
+      {% if quote.confirmed_on %}<td class="num">{{ r.on_hand }}</td><td class="num">{{ r.ordered }}</td><td class="num">{{ r.received }}</td><td class="num">{{ r.delivered }}</td><td class="num"><span class="d-badge {% if r.issuable %}green{% else %}gray{% endif %}">{{ r.issuable }} {{ r.unit }}</span></td>{% endif %}
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <div class="d-summary"><span>공급가액　{{ quote.subtotal|intcomma }}원</span><span>부가세　{{ quote.tax|intcomma }}원</span><strong>합계　{{ quote.total|intcomma }}원</strong></div>
+</div>
+<div class="d-block">견적서 발행과 주문 확인</div>
+<div class="d-panel d-pad d-between">
+    <div class="d-row">
+      {% if quote.issued_on %}<span class="d-badge green">발행 {{ quote.issued_on|date:"Y.m.d" }}</span>
+      {% else %}<span>견적 내용을 확인하세요. 발행하면 품목과 단가가 고정됩니다.</span>{% endif %}
+      {% if quote.sent_on %}<span class="d-badge green">발송 {{ quote.sent_on|date:"Y.m.d" }}</span>{% elif quote.issued_on %}고객에게 견적서를 보낸 뒤 발송일을 기록하세요.{% endif %}
+      {% if quote.confirmed_on %}<span class="d-badge green">주문 확정 {{ quote.confirmed_on|date:"Y.m.d" }}</span>{% elif quote.sent_on %}고객이 주문을 확정하면 발주와 납품을 진행할 수 있습니다.{% endif %}
+    </div>
+    {% if not quote.issued_on %}{% include 'delivery/action.html' with action='issue' label='견적서 발행' primary=True %}
+    {% elif not quote.sent_on %}{% include 'delivery/action.html' with action='send' label='견적서 발송 확인' primary=True %}
+    {% elif not quote.confirmed_on %}{% include 'delivery/action.html' with action='confirm' label='고객 주문 확정' primary=True %}{% endif %}
+</div>
+{% if quote.confirmed_on %}
+<div class="d-block">매입 발주 · 입고<span class="muted">보유분과 입고 수량은 이 견적에서만 관리합니다.</span></div>
+<div class="d-panel">
+  {% if quote.orders.count %}<div class="d-scroll"><table class="d-table">
+    <thead><tr><th>매입처</th><th>발주서</th><th>발주 수량</th><th>매입금액 (VAT 별도)</th><th>발송일</th><th>누적 입고</th></tr></thead>
+    <tbody>{% for order in quote.orders.all %}<tr>
+      <td>{{ order.supplier_name }}</td><td><a href="{% url 'delivery:order_excel' order.pk %}">{{ order.number }} · 엑셀</a></td>
+      <td>{% for r in order.lines.all %}{{ r.quote_line.name }} {{ r.quantity }} {{ r.quote_line.unit }}<br>{% endfor %}</td>
+      <td>{{ order.total|intcomma }}원</td><td>{{ order.sent_on|date:"Y-m-d"|default:"발송 대기" }}</td>
+      <td>{% for r in order.lines.all %}{{ r.quote_line.name }} {{ r.received }} / {{ r.quantity }}<br>{% endfor %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>{% endif %}
+  <div class="d-between d-pad">
+    <span>{% if quote.need_order %}보유 수량과 추가로 구매할 물량을 확인하세요.{% elif quote.waiting %}주문한 물량이 모두 도착하지 않았습니다.{% elif quote.orders.count %}모든 발주 품목이 입고됐습니다.{% else %}보유분으로 충당합니다.{% endif %}</span>
+    <div class="d-row">
+      {% if quote.need_order or not quote.orders.count and not quote.statements.count %}<a class="d-btn primary" href="{% url 'delivery:purchase' quote.pk %}">보유분 입력 · 발주서 작성</a>{% endif %}
+      {% if quote.orders.count %}<a class="d-btn soft" href="{% url 'delivery:receipts' quote.pk %}">발송 확인 · 입고 등록</a>{% endif %}
+    </div>
+  </div>
+</div>
+<div class="d-block" id="papers">거래명세서 · 납품<span class="muted">발행 {{ quote.statements.count }}건</span></div>
+{% for stmt in quote.statements.all %}
+<div class="d-panel d-pad">
+  <div class="d-between">
+    <div><strong>{{ stmt.number }}</strong>　{{ stmt.issued_on|date:"Y.m.d" }} 발행　·　{{ stmt.total|intcomma }}원
+    <br><small>{% for line in stmt.lines.all %}{{ line.quote_line.name }} {{ line.quantity }} {{ line.quote_line.unit }}　{% endfor %}</small></div>
+    <a class="d-btn soft" target="_blank" rel="noopener" href="{% url 'delivery:statement_pdf' stmt.pk %}">거래명세서 PDF</a>
+  </div>
+  <div class="d-row" style="margin-top:14px">
+    {% if stmt.sent_on %}<span class="d-badge green">명세서 발송 {{ stmt.sent_on|date:"Y.m.d" }}</span>
+    {% else %}{% include 'delivery/action.html' with action='send_statement' label='명세서 발송 확인' %}{% endif %}
+    {% if stmt.delivered_on %}<span class="d-badge green">납품 완료 {{ stmt.delivered_on|date:"Y.m.d" }}</span>
+    {% else %}{% include 'delivery/action.html' with action='deliver' label='물품 납품 완료' %}{% endif %}
+  </div>
+</div>
+{% empty %}{% if not quote.can_issue %}<div class="d-empty">보유분 또는 실제 입고 수량을 입력하면 거래명세서를 작성할 수 있습니다.</div>{% endif %}{% endfor %}
+{% if quote.can_issue %}<div class="d-panel d-pad d-between">준비된 물량 중 이번에 납품할 수량을 선택하세요.
+<a class="d-btn primary" href="{% url 'delivery:statement' quote.pk %}">거래명세서 작성</a></div>{% endif %}
+<div class="d-block" id="tax">세금계산서</div>
+<div class="d-panel d-pad d-between">
+  {% if quote.tax_on %}<span class="d-badge green">외부 발행 확인　{{ quote.tax_on|date:"Y.m.d" }}</span>
+  {% else %}<span><span class="d-badge orange">미확인</span>　외부에서 발급한 세금계산서의 발행일만 기록합니다.</span>
+    {% include 'delivery/action.html' with action='tax' label='세금계산서 발행 확인' %}
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

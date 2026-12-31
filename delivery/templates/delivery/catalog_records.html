@@ -1,0 +1,22 @@
+{% load humanize %}
+<!-- 같은 적용일에 여러 번 수정한 경우에도 등록자와 시각을 각각 보존한다. -->
+<div class="d-panel d-scroll">
+  <table class="d-table">
+    <thead><tr>
+      <th>적용 시작일</th><th>품목</th>{% if not sales %}<th>공급사 품번</th>{% endif %}
+      <th class="num">단가</th><th>작업</th><th>변경 사유</th><th>등록자</th><th>등록 시각</th>
+    </tr></thead>
+    <tbody>
+      {% for record in history %}
+        <tr>
+          <td>{{ record.effective_on|date:"Y-m-d" }}</td><td>{{ record.item }}</td>
+          {% if not sales %}<td>{{ record.supplier_code|default:"—" }}</td>{% endif %}
+          <td class="num">{{ record.amount|intcomma }}원</td>
+          <td><span class="d-badge {% if not record.is_active %}gray{% endif %}">{{ record.is_active|yesno:"단가 등록,사용 중지" }}</span></td>
+          <td class="wrap">{{ record.reason|default:"—" }}</td>
+          <td>{{ record.created_by|default:"—" }}</td><td>{{ record.created_at|date:"Y-m-d H:i:s" }}</td>
+        </tr>
+      {% empty %}<tr><td colspan="8" class="d-empty">등록된 단가 이력이 없습니다.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>

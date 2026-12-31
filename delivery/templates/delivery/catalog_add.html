@@ -1,0 +1,73 @@
+{% extends "delivery/catalog_base.html" %}
+{% load humanize %}
+{% block catalog_content %}
+<!-- 공용 품목 전체에서 현재 업체에 신규 등록할 수 있는 품목만 선택한다. -->
+<div class="d-block">{{ owner }} · {% if sales %}판매{% else %}매입{% endif %}단가 등록 <small>원 · 부가세 별도</small></div>
+<div class="d-between">
+  <form method="get" class="d-row">
+    <input type="hidden" name="{{ owner_key }}" value="{{ owner.pk }}">
+    <label class="catalog-search"><input type="search" aria-label="공용 품목 검색" name="q" value="{{ q }}" placeholder="품목명, 코드, 모델·규격, 단위"></label>
+    <button class="d-btn">검색</button>
+  </form>
+  <div class="d-row">
+    {% if sales %}<a class="d-btn" href="{% url 'delivery:price_paste' %}?{{ party_query }}">엑셀 붙여넣기</a>{% endif %}
+    <a class="d-btn" href="{% url 'delivery:item_new' %}?{{ party_query }}">＋ 새 품목 등록</a>
+  </div>
+</div>
+<form method="post" class="catalog-register">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="d-grid d-panel d-pad">
+    {% for field in form %}<label>{{ field.label }} {{ field }} {{ field.errors }}</label>{% endfor %}
+  </div>
+  <div class="d-panel">
+    <div class="d-scroll">
+      <table class="d-table">
+        <thead><tr>
+          <th>선택</th><th>품목명</th><th>품목코드</th><th>모델 · 규격</th>
+          {% if not sales %}<th>공급사 품번</th>{% endif %}
+          <th>단위</th><th class="num">{% if sales %}판매{% else %}매입{% endif %}단가 (원)</th><th>등록 상태</th>
+        </tr></thead>
+        <tbody>
+        {% for item in rows %}
+          <tr>
+            <td>
+              <input type="checkbox" name="selected" value="{{ item.pk }}" aria-label="{{ item.code }} 선택"
+                {% if item.registered %}disabled{% elif item.checked %}checked{% endif %}>
+            </td>
+            <td><strong>{{ item.name }}</strong></td><td>{{ item.code }}</td><td class="wrap">{{ item.spec|default:"—" }}</td>
+            {% if not sales %}
+              <td>
+                {% if item.registered %}{{ item.registered.supplier_code|default:"—" }}
+                {% else %}<input class="catalog-amount" name="code_{{ item.pk }}" maxlength="100" value="{{ item.raw_code }}" placeholder="품번 입력" aria-label="{{ item.code }} 공급사 품번">{% endif %}
+              </td>
+            {% endif %}
+            <td>{{ item.unit }}</td>
+            <td class="num">
+              {% if item.registered %}{{ item.registered.amount|intcomma }}원
+              {% else %}
+                <input name="amount_{{ item.pk }}" inputmode="numeric" class="catalog-amount num" value="{{ item.raw_price }}" placeholder="단가 입력" aria-label="{{ item.code }} 단가">
+                {% if item.error %}<div class="error">{{ item.error }}</div>{% endif %}
+              {% endif %}
+            </td>
+            <td>
+              {% if item.registered %}<a href="{% url 'delivery:price_edit' item.registered.pk %}">{{ item.registered.is_active|yesno:"등록됨 · 변경,중지 · 다시 사용" }}</a>
+              {% else %}<span class="d-badge gray" data-state>미등록</span>{% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="d-empty">일치하는 공용 품목이 없습니다. 새 품목을 먼저 등록하세요.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "delivery/catalog_pager.html" %}
+    <div class="d-note">현재 페이지에서 선택한 품목을 저장합니다. 품목을 검색하거나 페이지를 이동하기 전에 저장하세요.</div>
+  </div>
+  <div class="d-actions">
+    <strong class="push" data-count>{{ owner }}</strong>
+    <a class="d-btn" href="{% url 'delivery:prices' %}?{{ party_query }}">취소</a>
+    <button class="d-btn primary">선택 품목 저장</button>
+  </div>
+</form>
+{% endblock %}

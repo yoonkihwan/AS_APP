@@ -1,0 +1,9 @@
+/* 긴 사업장 주소와 수백 개의 선택 품목도 작은 창에서 입력할 수 있게 한다. */
+.delivery .catalog-search { width:min(330px,100%) }
+.delivery .catalog-fields { grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr)) }
+.delivery .catalog-fields label:has(input[type="checkbox"]) { padding-top:8px }
+.delivery .catalog-register { margin-top:16px }
+.delivery .catalog-actions a + a { margin-left:10px }
+.delivery input.catalog-amount { width:140px; max-width:100% }
+.delivery .catalog-register textarea { white-space:pre; tab-size:16; overflow:auto }
+.delivery .catalog-register .d-table td:has(.catalog-amount) { min-width:150px }

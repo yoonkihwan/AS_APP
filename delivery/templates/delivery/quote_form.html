@@ -1,0 +1,33 @@
+{% extends 'delivery/base.html' %}
+{% load static %}
+{% block delivery_content %}
+<form method="post" data-quote="{% url 'delivery:quote_items' %}" id="sales-form">
+  {% csrf_token %}{{ form.submission }}<input type="hidden" name="revision" value="{{ revision }}">
+  {{ form.non_field_errors }}{{ form.submission.errors }}
+  <div class="d-block">납품 정보<a href="{% url 'delivery:customer_new' %}">＋ 매출처 등록</a></div>
+  <div class="d-panel d-pad d-grid">
+    <label>매출처 *{{ form.customer }}{{ form.customer.errors }}</label>
+    <label>담당자 / 부서{{ form.department }}{{ form.department.errors }}</label>
+    <label>견적일 *{{ form.quoted_on }}{{ form.quoted_on.errors }}</label>
+    <label>납품 예정일{{ form.due_on }}{{ form.due_on.errors }}</label>
+  </div>
+  <div class="d-block">납품 품목 선택<span class="muted">업체별 등록단가 · 부가세 별도</span></div>
+  <div id="sales-items" aria-live="polite">{% include 'delivery/quote_items.html' %}</div>
+  <div class="d-block">견적서에 표시할 내용</div>
+  <div class="d-panel d-pad">
+    <div class="d-grid">
+      <label>제목{{ form.title }}{{ form.title.errors }}</label>
+      <label>지불조건{{ form.terms }}{{ form.terms.errors }}</label>
+      <label>유효기간{{ form.validity }}{{ form.validity.errors }}</label>
+    </div>
+    <label style="margin-top:15px">견적서 비고{{ form.memo }}{{ form.memo.errors }}</label>
+  </div>
+  <div class="d-actions">
+    <span class="muted push">저장 후 상태 등록에서 발행할 수 있습니다.</span>
+    <a href="{% url 'delivery:quotes' %}" class="d-btn">돌아가기</a>
+    <button class="d-btn" name="action" value="draft">임시 저장</button>
+    <button class="d-btn primary" name="action" value="save">견적 저장</button>
+  </div>
+</form>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'delivery/sales.js' %}"></script>{% endblock %}

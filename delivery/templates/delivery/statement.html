@@ -1,0 +1,33 @@
+{% extends 'delivery/base.html' %}
+{% load static humanize %}
+{% block delivery_content %}
+<form id="sales-form" method="post">
+  {% csrf_token %}<input type="hidden" name="revision" value="{{ revision }}">
+  <div class="d-block">거래명세서 작성<a href="{% url 'delivery:detail' quote.pk %}">{{ quote.number }}</a></div>
+  <div class="d-panel d-pad d-grid">
+    <label>매출처<input readonly value="{{ quote.customer_name }}"></label>
+    <label>수령 부서<input name="department" maxlength="100" value="{{ quote.department }}"></label>
+    <label>작성일<input name="issued_on" type="date" required min="{{ quote.confirmed_on|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" value="{{ today|date:'Y-m-d' }}"></label>
+  </div>
+  <div class="d-block">이번에 납품할 수량<span class="muted">이미 발행한 물량은 제외합니다.</span></div>
+  <div class="d-panel">
+    <div class="d-scroll"><table class="d-table">
+      <thead><tr><th>품목</th><th>단위</th><th class="num">견적 수량</th><th class="num">기납품</th><th class="num">발행 가능</th><th class="num">이번 수량</th><th class="num">판매단가</th><th class="num">공급가액</th></tr></thead>
+      <tbody>{% for line in quote.lines.all %}
+        <tr data-sale="{{ line.price }}">
+          <td><strong>{{ line.name }}</strong><br><small>{{ line.code }}</small></td>
+          <td>{{ line.unit }}</td><td class="num">{{ line.quantity }}</td><td class="num">{{ line.delivered }}</td><td class="num">{{ line.issuable }}</td>
+          <td class="num"><input name="qty_{{ line.pk }}" aria-label="{{ line.name }} 이번 납품 수량" type="number" min="0" max="{{ line.issuable }}" value="{{ line.issuable }}" {% if not line.issuable %}disabled{% endif %}></td>
+          <td class="num">{{ line.price|intcomma }}원</td><td class="num" data-amount>—</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% include "delivery/totals.html" %}
+  </div>
+  <div class="d-panel d-pad"><label>거래명세서 비고<input name="memo" maxlength="500" placeholder="고객사에 전달할 내용만 입력하세요"></label></div>
+  <div class="d-note">이번에 보내지 않는 품목은 0으로 바꾸세요. 발행 후에는 해당 수량을 다시 발행할 수 없습니다.
+    <br>부가세는 각 명세서에서 원 미만을 버립니다. 나눠 발행하면 부가세 합계가 견적서와 다를 수 있습니다.</div>
+  <div class="d-actions"><a class="d-btn" href="{% url 'delivery:detail' quote.pk %}">돌아가기</a><button class="d-btn primary">거래명세서 발행</button></div>
+</form>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'delivery/sales.js' %}"></script>{% endblock %}

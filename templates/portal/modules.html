@@ -1,5 +1,17 @@
 <!-- 포탈 카드 -->
 <div class="cards">
+    {# 납품 단가와 문서는 별도 권한을 부여한 직원에게만 안내한다. #}
+    {% if user.is_staff and perms.delivery.use_delivery %}
+    <a href="{% url 'delivery:status' %}" class="card master-data">
+        <div class="icon" style="color:#a78bfa">
+            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 17H2V4h13v13H9m6-9h4l3 5v4h-2m-5 0h1"/>
+                <circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/>
+            </svg>
+        </div>
+        <div class="title">납품 관리</div>
+    </a>
+    {% endif %}
     <a href="/admin/" class="card as-app {% if not user.is_authenticated %}disabled-card{% endif %}">
         <div class="icon" style="color: #3b82f6;">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"

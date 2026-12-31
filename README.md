@@ -7,6 +7,7 @@
 | 로그인·가입·개선사항 | `/`, `/signup/` |
 | 툴 입출고·바코드·구 이력 | `/inventory/` · [작업 방법과 현장 점검](tool_inventory/TOOL_INVENTORY.MD) |
 | 공용 기준정보·AS | `/master/`, `/admin/` · [업무 명세](GEMINI_SPEC.MD) |
+| 납품 관리 검토 | `/delivery/` · [Windows 실행 및 예시 거래](docs/operations/delivery_review.md) · 별도 로컬 DB |
 | 계정 승인·직접 생성·활동 기록 | `/sysadmin/` · 최고관리자 전용 |
 | ERP 자료 분류·양식 확인 | [자료 전달과 검토](docs/operations/intake.md) · PC에서 로컬로 실행 |
 | 라즈베리파이 운영 | [배포 전 설정과 복구](SERVER_DEPLOY_GUIDE.md) |

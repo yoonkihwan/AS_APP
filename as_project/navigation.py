@@ -5,6 +5,7 @@ from django.urls import reverse_lazy
 
 # 같은 경로 판정을 제목·헤더·아이콘·메뉴에서 공유한다.
 SITE_LABELS = {
+    "delivery": ("납품 관리", "납품 관리", "local_shipping"),
     "inventory": ("장비/툴 관리", "툴 입출고 관리", "inventory_2"),
     "sysadmin": ("시스템 관리", "시스템 권한 승인 센터", "admin_panel_settings"),
     "master": ("기준정보 관리", "기준정보 관리 포털", "database"),
@@ -47,6 +48,16 @@ def dashboard_callback(request, context):
 
 # 각 항목은 메뉴명, 아이콘, Django URL 이름 순이다. 사용자별 메뉴 객체는 아래에서 새로 만든다.
 MENUS = {
+    "delivery": (
+        ("납품 등록", (
+            ("견적등록", "request_quote", "delivery:quotes"),
+            ("상태 등록", "swap_horiz", "delivery:status"),
+        )),
+        ("기준 정보", (
+            ("업체관리", "business", "delivery:companies"),
+            ("품목 · 단가 관리", "sell", "delivery:prices"),
+        )),
+    ),
     "inventory": (
         ("대시보드", (
             ("대시보드", "dashboard", "tool_admin:index"),

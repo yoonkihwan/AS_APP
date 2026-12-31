@@ -1,0 +1,8 @@
+<!-- 페이지 이동 중에도 선택한 업체, 적용일과 검색 조건을 유지한다. -->
+{% if page.has_other_pages %}
+<nav class="d-row d-pad" aria-label="목록 이동">
+  {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">이전</a>{% endif %}
+  <span>{{ page.number }} / {{ page.paginator.num_pages }} 쪽</span>
+  {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">다음</a>{% endif %}
+</nav>
+{% endif %}

@@ -1,0 +1,89 @@
+{% extends "delivery/catalog_base.html" %}
+{% load humanize %}
+{% block catalog_content %}
+<!-- 업체와 적용 날짜를 먼저 정하고 해당 업체의 단가표만 노출한다. -->
+<form class="d-panel d-pad d-filters" method="get">
+  {% if not sales %}<input type="hidden" name="tab" value="supplier">{% endif %}
+  <label class="search">{% if sales %}매출처{% else %}매입처{% endif %}
+    <select name="{{ owner_key }}" required data-owner>
+      <option value="">업체 선택</option>
+      {% for firm in owners %}
+        <option value="{{ firm.pk }}" {% if owner == firm %}selected{% endif %}>{{ firm }}{% if sales %} · {{ firm.business_number }}{% endif %}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>조회 기준일<input type="date" name="on" value="{{ on|date:'Y-m-d' }}" required></label>
+  <label>상태
+    <select name="state">
+      <option value="">전체</option>
+      <option value="active" {% if state == "active" %}selected{% endif %}>사용 중</option>
+      <option value="scheduled" {% if state == "scheduled" %}selected{% endif %}>적용 예정</option>
+      <option value="stopped" {% if state == "stopped" %}selected{% endif %}>사용 중지</option>
+    </select>
+  </label>
+  <label class="search">품목 검색<input name="q" value="{{ q }}" type="search" placeholder="품목명, 코드, 규격{% if not sales %}, 공급사 품번{% endif %}"></label>
+  <button class="d-btn">조회</button>
+</form>
+{% if owner %}
+  <div class="d-block">
+    <span>{{ owner }} · {% if sales %}판매단가{% else %}매입단가{% endif %}</span>
+    <small>원 · 부가세 별도</small>
+  </div>
+  <section class="d-panel">
+    <div class="d-between d-pad">
+      <div>
+        {% if sales %}
+          <small>견적서용 업체명</small> {{ owner.estimate_company_name|default:"미지정" }}
+          <a href="{% url 'admin:master_data_company_change' owner.pk %}" target="_blank" rel="noopener">공용 업체 정보 수정 ↗</a>
+        {% else %}
+          <small>발주서 금액</small> {{ owner.show_price|yesno:"표시,생략" }}
+          <a href="{% url 'delivery:supplier_edit' owner.pk %}">발주 정보 수정</a>
+        {% endif %}
+      </div>
+      <div class="d-row">
+        {% if sales %}<a class="d-btn" href="{% url 'delivery:price_paste' %}?{{ party_query }}">엑셀 붙여넣기</a>{% endif %}
+        <a class="d-btn primary" href="{% url 'delivery:price_add' %}?{{ party_query }}">＋ 품목 추가</a>
+      </div>
+    </div>
+    <div class="d-scroll">
+      <table class="d-table">
+        <thead><tr>
+          <th>품목명</th><th>품목코드</th><th>모델 · 규격</th>
+          {% if not sales %}<th>공급사 품번</th>{% endif %}
+          <th>단위</th><th class="num">{% if sales %}판매{% else %}매입{% endif %}단가</th><th>적용 시작일</th><th>상태</th><th>관리</th>
+        </tr></thead>
+        <tbody>
+          {% for row in page %}
+          <tr>
+            <td>{{ row.item.name }}</td><td>{{ row.item.code }}</td><td class="wrap">{{ row.item.spec|default:"—" }}</td>
+            {% if not sales %}<td>{{ row.supplier_code|default:"—" }}</td>{% endif %}
+            <td>{{ row.item.unit }}</td>
+            <td class="num"><strong>{% if row.is_active %}{{ row.amount|intcomma }}원{% else %}—{% endif %}</strong></td>
+            <td>{{ row.effective_on|date:"Y-m-d" }}</td>
+            <td>
+              {% if row.effective_on > on %}<span class="d-badge">{{ row.is_active|yesno:"적용 예정,중지 예정" }}</span>
+              {% elif row.is_active %}<span class="d-badge green">사용 중</span>
+              {% else %}<span class="d-badge gray">사용 중지</span>{% endif %}
+            </td>
+            <td class="catalog-actions">
+              <a class="d-btn soft" href="{% url 'delivery:price_edit' row.pk %}">{{ row.is_active|yesno:"단가 변경,다시 사용" }}</a>
+              <a href="{% url 'delivery:price_history' %}?{{ party_query }}&amp;item={{ row.item_id }}">이력</a>
+              {% if row.is_active %}<a href="{% url 'delivery:price_stop' row.pk %}">사용 중지</a>{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+            <tr><td class="d-empty" colspan="9">조건에 맞는 단가가 없습니다. 품목 추가에서 등록할 수 있습니다.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "delivery/catalog_pager.html" %}
+    <div class="d-note">기준일의 단가와 이후 변경 예약을 표시합니다. 단가를 바꿔도 기존 문서의 금액은 유지됩니다.</div>
+  </section>
+{% else %}
+  <div class="d-panel d-empty">
+    <p>위에서 {% if sales %}매출처{% else %}매입처{% endif %}를 선택해 업체별 단가를 조회하세요.</p>
+    <a href="{% url 'delivery:companies' %}?tab={{ owner_key }}">업체 검색 · 등록</a>
+  </div>
+{% endif %}
+{% endblock %}

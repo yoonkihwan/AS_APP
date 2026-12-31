@@ -1,0 +1,158 @@
+{% extends "delivery/base.html" %}
+{% load static humanize %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'delivery/purchasing.css' %}">{% endblock %}
+{% block extra_js %}{{ block.super }}<script defer src="{% static 'delivery/purchase_receipts.js' %}"></script>{% endblock %}
+{% block delivery_content %}
+<div class="purchases">
+  <div class="d-block">
+    <strong>매입처별 발주서</strong>
+    <span class="muted">{{ quote.customer_name }} · {{ quote.number }}{% if quote.due_on %} · 납품 예정 {{ quote.due_on|date:"n월 j일" }}{% endif %}</span>
+  </div>
+  {% if orders %}
+    {# 발주서 파일을 내려받는 동작과 실제 발송 기록은 독립적으로 처리한다. #}
+    <form class="d-panel" method="post" id="p-dispatch">
+      {% csrf_token %}
+      <input type="hidden" name="revision" value="{{ revision }}">
+      <input type="hidden" name="action" value="send">
+      <div class="d-between d-pad">
+        <strong>발주서 {{ orders|length }}건</strong>
+        <div class="d-row">
+          {% if pending %}<a href="#receiving" class="d-btn">입고 등록</a>{% endif %}
+          {% if history %}<a href="#history" class="d-btn">입고 이력</a>{% endif %}
+          <a class="d-btn" href="{% url 'delivery:orders_zip' quote.pk %}">엑셀 {{ orders|length }}건 일괄 저장</a>
+        </div>
+      </div>
+      <div class="d-scroll">
+        <table class="d-table">
+          <thead><tr>
+            <th>매입처 / 발주번호</th><th>주문 내역</th><th class="num">매입금액</th><th>금액 표기</th>
+            <th>엑셀 발주서</th><th>발송 확인</th><th>발송일</th>
+          </tr></thead>
+          <tbody>{% for order in orders %}
+            <tr>
+              <td><strong>{{ order.supplier_name }}</strong><small>{{ order.number }}</small></td>
+              <td class="wrap">
+                {% for row in order.lines.all %}{{ row.quote_line.name }} {{ row.quantity|intcomma }} {{ row.quote_line.unit }}{% if not forloop.last %} · {% endif %}{% endfor %}
+              </td>
+              <td class="num">{% if order.total is None %}미확정{% else %}{{ order.total|intcomma }}원{% endif %}</td>
+              <td>{% if order.show_price %}<span class="d-badge">표시</span>{% else %}<span class="d-badge gray">미표시</span>{% endif %}</td>
+              <td><a class="d-btn soft" href="{% url 'delivery:order_excel' order.pk %}">발주서 저장</a><small>발행 {{ order.ordered_on|date:"Y-m-d" }}</small></td>
+              {% if order.sent_on %}
+                <td><span class="d-badge green">발송 완료</span></td>
+                <td>{{ order.sent_on|date:"Y-m-d" }}</td>
+              {% else %}
+                <td><label class="p-check"><input type="checkbox" name="orders" value="{{ order.pk }}"> 발송 완료</label></td>
+                <td><input class="p-day" name="sent_{{ order.pk }}" type="date" min="{{ order.ordered_on|date:'Y-m-d' }}"
+                           value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" aria-label="{{ order.supplier_name }} 발송일"></td>
+              {% endif %}
+            </tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+      <div class="d-summary">
+        <span>각 매입처에 직접 전달한 뒤 발송일을 기록하세요.</span>
+        <strong>매입 합계　{% if total is None %}미확정{% else %}{{ total|intcomma }}원 (VAT 별도){% endif %}</strong>
+        {% if unsent %}<button type="submit" class="d-btn primary">발송 기록 저장</button>{% endif %}
+      </div>
+    </form>
+    <div class="d-block">
+      <strong>발주서별 수신처와 입고 현황</strong><span class="muted">발송을 기록한 발주서만 입고할 수 있습니다.</span>
+    </div>
+    <div class="d-panel d-scroll">
+      <table class="d-table">
+        <thead><tr>
+          <th>매입처 / 수신 주소</th><th>발주번호</th><th>입고 요청일</th><th>발주 품목</th><th class="num">누적 입고 / 발주</th><th>입고 현황</th>
+        </tr></thead>
+        <tbody>{% for order in orders %}
+          <tr>
+            <td>{{ order.supplier_name }}<small>{{ order.email|default:"수신 주소 미등록" }}</small></td>
+            <td>{{ order.number }}</td>
+            <td>{{ order.expected_on|date:"Y-m-d"|default:"—" }}</td>
+            <td>{% for row in order.lines.all %}<div>{{ row.quote_line.name }} · {{ row.quote_line.code }}</div>{% endfor %}</td>
+            <td class="num">{% for row in order.lines.all %}<div>{{ row.received|intcomma }} / {{ row.quantity|intcomma }} {{ row.quote_line.unit }}</div>{% endfor %}</td>
+            <td><span class="d-badge {% if not order.waiting %}green{% elif order.sent_on %}orange{% else %}gray{% endif %}">{{ order.progress }}</span></td>
+          </tr>
+        {% endfor %}</tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="d-panel d-empty">이 견적에 발행한 매입 발주서가 없습니다.</div>
+  {% endif %}
+
+  {% if pending %}
+  {# 실물을 확인한 행에만 실제 입고 수량을 추가한다. #}
+  <form method="post" id="receiving">
+    {% csrf_token %}
+    <input type="hidden" name="revision" value="{{ revision }}">
+    <input type="hidden" name="action" value="receive">
+    <div class="d-block"><strong>매입 입고 등록</strong><span class="muted">실물이 도착한 품목만 선택하세요. 툴 재고는 바뀌지 않습니다.</span></div>
+    <div class="d-panel d-pad d-grid">
+      <label>입고일<input type="date" name="received_on" required value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></label>
+      <label>입고 장소<input name="location" type="text" maxlength="200" placeholder="예) 본사 자재실"></label>
+      <label>확인자<input readonly value="{{ request.user.get_full_name|default:request.user.username }}"></label>
+    </div>
+    {% for order in pending %}
+      <div class="d-block">
+        <strong>{{ order.supplier_name }}　·　{{ order.number }}</strong>
+        <span class="muted">{{ order.sent_on|date:"Y-m-d" }} 발송{% if order.expected_on %} · 입고 요청 {{ order.expected_on|date:"Y-m-d" }}{% endif %}</span>
+      </div>
+      <div class="d-panel d-scroll">
+        <table class="d-table">
+          <thead><tr>
+            <th>확인</th><th>품목 / 공급사 품번</th><th class="num">발주 수량</th><th class="num">기입고</th>
+            <th>이번 입고</th><th class="num">남은 수량</th><th>저장 후 상태</th>
+          </tr></thead>
+          <tbody>{% for row in order.waiting %}
+            <tr data-receive data-remaining="{{ row.remaining }}" data-received="{{ row.received }}">
+              <td><input type="checkbox" name="lines" value="{{ row.pk }}" aria-label="{{ order.supplier_name }} {{ row.quote_line.name }} 입고 확인"></td>
+              <td>
+                <strong>{{ row.quote_line.name }} {{ row.quote_line.code }}</strong><small>{{ row.supplier_code|default:"—" }}</small>
+                {% if row.next_date %}<small>입고 예정 {{ row.next_date|date:"Y-m-d" }}</small>{% endif %}
+              </td>
+              <td class="num">{{ row.quantity|intcomma }} {{ row.quote_line.unit }}</td>
+              <td class="num">{{ row.received|intcomma }}</td>
+              <td><input class="p-qty" type="number" min="1" max="{{ row.remaining }}" name="qty_{{ row.pk }}"
+                         aria-label="{{ order.supplier_name }} {{ row.quote_line.name }} 이번 입고"></td>
+              <td class="num"><strong data-balance>{{ row.remaining|intcomma }}</strong></td>
+              <td><span data-progress class="d-badge orange">{% if row.received %}부분 입고{% else %}입고 대기{% endif %}</span></td>
+            </tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+    {% endfor %}
+    <div class="d-panel d-pad p-memo">
+      <label>남은 물량 입고 예정일<input type="date" name="next_on"></label>
+      <label>입고 메모 · 내부용<input type="text" name="memo" maxlength="500" placeholder="입고 확인 내용 또는 다음 도착 일정을 입력하세요."></label>
+    </div>
+    <div class="d-row d-between">
+      <span id="p-selection" aria-live="polite">실물이 도착한 품목을 확인하세요.</span>
+      <button class="d-btn primary" type="submit">입고 내역 저장</button>
+    </div>
+  </form>
+  {% endif %}
+
+  {% if history %}
+    <div class="d-block" id="history"><strong>입고 이력</strong><span class="muted">품목별 {{ history|length }}건</span></div>
+    <div class="d-panel d-scroll">
+      <table class="d-table">
+        <thead><tr><th>입고일</th><th>매입처 / 발주번호</th><th>품목</th><th class="num">입고 수량</th><th>장소 / 확인자</th><th>입고 당시 잔량 예정일</th><th>내부 메모</th></tr></thead>
+        <tbody>{% for entry in history %}
+          <tr>
+            <td>{{ entry.received_on|date:"Y-m-d" }}</td>
+            <td>{{ entry.line.order.supplier_name }}<small>{{ entry.line.order.number }}</small></td>
+            <td>{{ entry.line.quote_line.name }}<small>{{ entry.line.supplier_code|default:entry.line.quote_line.code }}</small></td>
+            <td class="num">{{ entry.quantity|intcomma }} {{ entry.line.quote_line.unit }}</td>
+            <td>{{ entry.location|default:"—" }}<small>{{ entry.created_by.get_full_name|default:entry.created_by.username }}</small></td>
+            <td>{{ entry.next_on|date:"Y-m-d"|default:"—" }}</td>
+            <td class="wrap">{{ entry.memo|default:"—" }}</td>
+          </tr>
+        {% endfor %}</tbody>
+      </table>
+    </div>
+  {% endif %}
+  <div class="d-actions">
+    {% if quote.confirmed_on %}<a class="d-btn" href="{% url 'delivery:purchase' quote.pk %}">발주 수량 확인</a>{% endif %}
+    <a class="d-btn primary" href="{% url 'delivery:detail' quote.pk %}">견적 상세 · 납품 준비</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "delivery/catalog_base.html" %}
+{% load humanize %}
+{% block catalog_content %}
+<!-- 원본 파일은 전송하지 않고 복사한 네 열만 검토한다. -->
+<div class="d-block">{{ owner }} · 판매단가 붙여넣기</div>
+<form method="post" class="catalog-register">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="d-panel">
+    <div class="d-grid d-pad">
+      <label>적용 시작일 {{ form.effective_on }} {{ form.effective_on.errors }}</label>
+      <label>단가 근거 {{ form.reason }} {{ form.reason.errors }}</label>
+    </div>
+    <div class="d-note">품목코드, 품목명, 단위, 판매단가 순으로 엑셀에서 네 열을 복사하세요. 한 번에 500행까지 가능합니다.</div>
+    <div class="d-pad">
+      <label>복사한 행 {{ form.sheet }}</label>{{ form.sheet.errors }}
+      <button class="d-btn" name="action" value="preview">입력 내용 검토</button>
+    </div>
+  </div>
+  {% if rows %}
+    <div class="d-panel d-scroll" data-preview>
+      <table class="d-table">
+        <thead><tr><th>선택</th><th>품목코드</th><th>품목명</th><th>단위</th><th class="num">판매단가(원)</th><th>검토 결과</th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <td><input type="checkbox" name="selected" value="{{ row.index }}" aria-label="{{ row.code }} 선택" {% if row.error %}disabled{% elif row.checked %}checked{% endif %}></td>
+            <td class="wrap">{{ row.code }}</td><td class="wrap">{{ row.name }}</td><td>{{ row.unit }}</td>
+            <td class="num">{% if row.error %}{{ row.raw|truncatechars:30 }}{% else %}{{ row.amount|intcomma }}{% endif %}</td>
+            <td>{% if row.error %}<span class="d-badge orange">{{ row.error }}</span>{% else %}<span class="d-badge green">등록 가능</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+  <div class="d-actions">
+    <strong class="push" data-count>{{ owner }}</strong>
+    <a class="d-btn" href="{% url 'delivery:prices' %}?{{ party_query }}">단가표로 돌아가기</a>
+    {% if rows %}<button class="d-btn primary" name="action" value="save">선택 품목 저장</button>{% endif %}
+  </div>
+</form>
+{% endblock %}

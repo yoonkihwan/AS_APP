@@ -1,0 +1,24 @@
+{% extends "delivery/base.html" %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'delivery/catalog.css' %}">{% endblock %}
+{% block extra_js %}<script src="{% static 'delivery/catalog.js' %}" defer></script>{% endblock %}
+{% block delivery_content %}
+<!-- 거래 방향에 따라 판매단가와 매입단가의 대상 업체를 구분한다. -->
+<nav class="d-tabs" aria-label="기준 정보">
+  {% if section == "companies" %}
+    <a href="{% url 'delivery:companies' %}" {% if tab == "customer" %}class="active"{% endif %}>매출처</a>
+    <a href="{% url 'delivery:companies' %}?tab=supplier" {% if tab == "supplier" %}class="active"{% endif %}>매입처</a>
+    <a href="{% url 'delivery:companies' %}?tab=outsource" {% if tab == "outsource" %}class="active"{% endif %}>의뢰업체 · 입고업체</a>
+  {% else %}
+    <a href="{% url 'delivery:prices' %}{% if sales and owner %}?{{ party_query }}{% endif %}"
+       {% if sales and not tab %}class="active"{% endif %}>판매단가</a>
+    <a href="{% url 'delivery:prices' %}?{% if not sales and owner %}{{ party_query }}{% else %}tab=supplier{% endif %}"
+       {% if not sales and not tab %}class="active"{% endif %}>매입단가</a>
+    <a href="{% url 'delivery:items' %}?{{ party_query }}" {% if tab == "items" %}class="active"{% endif %}>공용 품목</a>
+    {% if owner %}
+      <a href="{% url 'delivery:price_history' %}?{{ party_query }}" {% if tab == "history" %}class="active"{% endif %}>변경 이력</a>
+    {% endif %}
+  {% endif %}
+</nav>
+{% block catalog_content %}{% endblock %}
+{% endblock %}

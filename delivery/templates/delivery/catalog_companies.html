@@ -1,0 +1,73 @@
+{% extends "delivery/catalog_base.html" %}
+{% block catalog_content %}
+<!-- 기존 공용 업체에 납품용 단가표와 구매 정보를 연결한다. -->
+<section class="d-panel">
+  <div class="d-pad d-between">
+    <form class="d-row" method="get">
+      <input type="hidden" name="tab" value="{{ tab }}">
+      <label class="catalog-search">
+        <input name="q" value="{{ q }}" aria-label="업체 검색" type="search"
+          placeholder="{% if tab == 'supplier' %}업체명, 담당자, 품목, 공급사 품번{% elif tab == 'outsource' %}의뢰업체명, 연락처{% else %}업체명, 사업자등록번호, 대표자명{% endif %}">
+      </label>
+      <button class="d-btn">검색</button>
+    </form>
+    {% if tab == "customer" %}
+      <a class="d-btn primary" href="{% url 'delivery:customer_new' %}">＋ 매출처 등록</a>
+    {% else %}
+      <a class="d-btn primary" href="{% url 'delivery:supplier_new' %}">＋ 매입처 등록</a>
+    {% endif %}
+  </div>
+  <div class="d-scroll">
+    <table class="d-table">
+      <thead><tr>
+        <th>업체명</th>
+        {% if tab == "supplier" %}
+          <th>발주 담당자</th><th>연락처</th><th>수신 이메일</th><th>발주서 금액</th><th>등록 품목</th><th>매입단가</th>
+        {% elif tab == "outsource" %}
+          <th>연락처</th><th>메모</th><th>매입처</th>
+        {% else %}
+          <th>사업자등록번호</th><th>대표자명</th><th>주소</th><th>AS 단가 그룹</th><th>등록 품목</th><th>판매단가</th>
+        {% endif %}
+      </tr></thead>
+      <tbody>
+        {% for firm in page %}
+        <tr>
+          {% if tab == "supplier" %}
+            <td class="wrap"><a href="{% url 'delivery:supplier_edit' firm.pk %}">{{ firm.company.name }}</a></td>
+            <td>{{ firm.contact|default:"—" }}</td><td>{{ firm.phone|default:"—" }}</td>
+            <td>{{ firm.email|default:"—" }}</td><td>{{ firm.show_price|yesno:"표시,생략" }}</td>
+          {% elif tab == "outsource" %}
+            <td>{{ firm.name }}</td><td>{{ firm.contact|default:"—" }}</td><td class="wrap">{{ firm.memo|default:"—" }}</td>
+            <td>
+              {% if firm.delivery_supplier %}
+                <a class="d-btn soft" href="{% url 'delivery:prices' %}?supplier={{ firm.delivery_supplier.pk }}">단가 관리</a>
+              {% else %}
+                <a class="d-btn" href="{% url 'delivery:supplier_new' %}?company={{ firm.pk }}">매입처로 등록</a>
+              {% endif %}
+            </td>
+          {% else %}
+            <td class="wrap">
+              <a href="{% url 'admin:master_data_company_change' firm.pk %}" target="_blank" rel="noopener">{{ firm.name }} ↗</a>
+              <br><small>{{ firm.estimate_company_name|default:"견적서용 업체명 미지정" }}</small>
+            </td>
+            <td>{{ firm.business_number }}</td><td>{{ firm.representative }}</td>
+            <td class="wrap">{{ firm.address }}</td><td>{{ firm.price_group|default:"—" }}</td>
+          {% endif %}
+          {% if tab != "outsource" %}
+            <td>{% if firm.price_count %}{{ firm.price_count }}개{% else %}<span class="d-badge orange">미등록</span>{% endif %}</td>
+            <td><a class="d-btn soft" href="{% url 'delivery:prices' %}?{{ tab }}={{ firm.pk }}">단가 관리</a></td>
+          {% endif %}
+        </tr>
+        {% empty %}
+          <tr><td class="d-empty" colspan="7">해당하는 업체가 없습니다.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "delivery/catalog_pager.html" %}
+  {% if tab == "customer" %}
+    <div class="d-note">업체명을 누르면 기존 AS 업체관리 화면이 새 창에서 열립니다. 견적서용 업체명과 공용 업체 정보는 그곳에서 수정하세요.</div>
+  {% endif %}
+</section>
+{% if tab != "outsource" %}<p class="muted">등록 품목은 오늘 사용할 수 있는 {% if tab == "supplier" %}매입{% else %}판매{% endif %}단가 기준입니다.</p>{% endif %}
+{% endblock %}

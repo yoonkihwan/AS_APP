@@ -67,4 +67,5 @@ dist/
 /incoming/
 /exports/
 /backups/
+/review-data/
 ERP_summary*.txt

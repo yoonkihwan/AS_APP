@@ -1,0 +1,127 @@
+{% extends "delivery/base.html" %}
+{% load static humanize %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'delivery/purchasing.css' %}">{% endblock %}
+{% block extra_js %}{{ block.super }}<script defer src="{% static 'delivery/purchase.js' %}"></script>{% endblock %}
+{% block delivery_content %}
+<div class="purchases">
+  <div class="d-block">
+    <strong>견적 품목별 발주 수량</strong>
+    <span class="muted">{{ quote.customer_name }} · {{ quote.number }}{% if quote.due_on %} · 납품 예정 {{ quote.due_on|date:"n월 j일" }}{% endif %}</span>
+  </div>
+  <form method="get" class="d-row p-date">
+    <label for="price-day">발주일</label>
+    <input class="p-day" type="date" name="ordered_on" id="price-day" required
+           min="{{ quote.confirmed_on|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" value="{{ ordered_on|date:'Y-m-d' }}">
+    <button type="submit" class="d-btn">매입단가 조회</button>
+    <span class="muted">날짜를 바꾸면 매입단가를 다시 조회한 후 배정하세요.</span>
+  </form>
+  <form id="purchase-form" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="revision" value="{{ revision }}">
+    <input type="hidden" name="ordered_on" value="{{ ordered_on|date:'Y-m-d' }}">
+    <div class="d-panel">
+      <div class="d-scroll">
+        <table class="d-table">
+          <thead><tr>
+            <th>견적 품목</th><th>규격</th><th class="num">견적 수량</th><th>보유분 사용</th>
+            <th class="num">기발주</th><th class="num">발주 필요</th><th>매입처 배정</th><th>추가 배정</th>
+          </tr></thead>
+          <tbody>
+          {% for row in rows %}
+            <tr data-stock-row="{{ row.line.pk }}">
+              <td><strong>{{ row.line.name }}</strong><small>{{ row.line.code }}</small></td>
+              <td>{{ row.line.spec|default:"—" }}</td>
+              <td class="num">{{ row.line.quantity|intcomma }} {{ row.line.unit }}</td>
+              <td><input class="p-qty" type="number" required min="0" max="{{ row.limit }}" aria-label="{{ row.line.name }} 보유분 사용"
+                         name="stock_{{ row.line.pk }}" value="{{ row.line.on_hand }}" {% if stock_locked %}readonly{% else %}data-editable{% endif %}></td>
+              <td class="num">{{ row.ordered|intcomma }}</td>
+              <td class="num"><strong data-needed>{{ row.needed|intcomma }}</strong></td>
+              <td><span class="d-badge" data-count>미배정</span></td>
+              <td>
+                {% if row.prices|length > 1 %}
+                  <button type="button" class="d-btn" data-add>＋ 매입처 추가</button>
+                {% elif not row.prices and row.needed %}
+                  <a class="d-btn soft" href="{% url 'delivery:prices' %}?tab=supplier&amp;on={{ ordered_on|date:'Y-m-d' }}">매입단가 확인</a>
+                {% else %}—{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="d-note">
+        {% if stock_locked %}발주서나 거래명세서를 작성해 보유분이 고정됐습니다. 이미 주문한 미입고 수량도 기발주에 포함합니다.
+        {% else %}이 견적에 쓸 보유분만 입력하세요. 첫 발주서나 거래명세서를 작성하면 보유분이 고정됩니다. 툴 재고는 바뀌지 않습니다.{% endif %}
+      </div>
+    </div>
+
+    {% if suppliers %}
+    <div class="d-block">
+      <strong>매입처와 발주 수량 지정</strong>
+      <span class="muted">{{ ordered_on|date:"Y-m-d" }} 기준 · 매입금액은 부가세 별도</span>
+    </div>
+    <div class="d-panel">
+      <div class="d-scroll">
+        <table class="d-table">
+          <thead><tr>
+            <th>견적 품목</th><th>매입처</th><th>공급사 품번</th><th>발주 수량</th>
+            <th>단위</th><th class="num">매입단가</th><th class="num">매입금액</th><th>배정</th>
+          </tr></thead>
+          <tbody id="p-allocations">
+          {% for row in rows %}{% if row.prices %}
+            <tr data-allocation="{{ row.line.pk }}">
+              <td><strong>{{ row.line.name }}</strong> {{ row.line.code }}</td>
+              <td>
+                <select name="price_{{ row.line.pk }}" aria-label="{{ row.line.name }} 매입처">
+                  <option value="">매입처 선택</option>
+                  {% for price in row.prices %}
+                    <option value="{{ price.pk }}" data-supplier="{{ price.supplier_id }}" data-code="{{ price.supplier_code }}"
+                            data-amount="{{ price.amount }}">{{ price.supplier }} · {{ price.amount|intcomma }}원{% if price.supplier_code %} · {{ price.supplier_code }}{% endif %}</option>
+                  {% endfor %}
+                </select>
+              </td>
+              <td data-code>—</td>
+              <td><input class="p-qty" name="qty_{{ row.line.pk }}" type="number" min="1" max="{{ row.limit }}" aria-label="{{ row.line.name }} 발주 수량"></td>
+              <td>{{ row.line.unit }}</td>
+              <td class="num" data-price>—</td><td class="num"><strong data-subtotal>—</strong></td>
+              <td><button type="button" class="d-btn" data-clear>해제</button></td>
+            </tr>
+          {% endif %}{% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="d-summary">
+        <span>같은 매입처의 품목은 발주서 한 장에 모입니다.</span><strong id="p-total">이번 발주 합계 0원</strong>
+      </div>
+    </div>
+    <div id="p-conditions">
+      <div class="d-block"><strong>발주서 정보</strong><span class="muted">수신처별로 금액 표시와 비고를 확인하세요.</span></div>
+      <div class="d-panel d-pad d-grid">
+        <label>입고 요청일<input type="date" name="expected_on" min="{{ ordered_on|date:'Y-m-d' }}"></label>
+        <label>납품 장소<input type="text" name="place" maxlength="200" placeholder="예) 본사 자재실"></label>
+        <label>담당자<input readonly value="{{ request.user.get_full_name|default:request.user.username }}"></label>
+      </div>
+      {% for supplier in suppliers %}
+        <fieldset class="d-panel d-pad d-grid p-supplier" data-supplier-card="{{ supplier.pk }}">
+          <div>
+            <strong>{{ supplier.order_name|default:supplier.company.name }} <span data-sum></span></strong>
+            <small>{{ supplier.contact|default:"담당자 미등록" }} · {{ supplier.email|default:"수신 주소 미등록" }}</small>
+            <small>지불조건 · {{ supplier.terms|default:"미등록" }}</small>
+          </div>
+          <label class="p-check"><input type="checkbox" name="show_{{ supplier.pk }}" {% if supplier.show_price %}checked{% endif %}> 엑셀에 매입단가와 금액 표시</label>
+          <label>발주서 비고<input type="text" maxlength="500" name="memo_{{ supplier.pk }}" placeholder="해당 매입처에 전달할 내용"></label>
+        </fieldset>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="d-note">{% if stock_locked %}현재 추가 배정할 수 있는 매입 품목이 없습니다.{% else %}추가 매입이 필요하면 품목·단가 관리에서 매입처별 단가와 단위를 확인하세요.{% endif %}</div>
+    {% endif %}
+    <div class="d-actions">
+      <span class="push" id="p-status" aria-live="polite"></span>
+      {% if quote.orders.exists %}<a class="d-btn soft" href="{% url 'delivery:receipts' quote.pk %}">발주·입고 현황</a>{% endif %}
+      <a class="d-btn" href="{% url 'delivery:detail' quote.pk %}">견적 상세</a>
+      {% if suppliers or not stock_locked %}<button type="submit" class="d-btn primary" id="p-issue">보유분 저장 및 발주서 발행</button>{% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}
