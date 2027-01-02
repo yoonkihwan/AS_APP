@@ -1,6 +1,6 @@
 {# 업체별 단가를 산정할 수 없을 때는 선택표 대신 안내를 표시한다. #}
 {% if disabled_message %}
-<div class="parts-table-widget" style="padding:16px; background:#fef2f2; border:1px solid #fca5a5; border-radius:6px; color:#ef4444; font-weight:600;">{{ disabled_message }}</div>
+<div class="parts-table-widget parts-table-disabled">{{ disabled_message }}</div>
 {% else %}
 <div class="parts-table-widget">
     <table class="parts-select-table">
@@ -18,18 +18,18 @@
             <tr class="section-separator"><td colspan="5">{{ title }}</td></tr>
             {% for row in rows %}
             <tr class="parts-row{% if row.checked %} selected-row{% endif %}{% if row.missing %} zero-price-row{% endif %}"
-                data-part-id="{{ row.id }}" data-price="{{ row.amount }}"{% if row.missing %} style="background-color:rgba(239,68,68,0.08);"{% endif %}>
+                data-part-id="{{ row.id }}" data-price="{{ row.amount }}">
                 <td class="col-check">
                     <input type="checkbox" aria-label="{{ row.name }} 선택" name="{{ name }}" value="{{ row.id }}"{% if row.missing %} disabled{% endif %}{% if row.checked %} checked="checked"{% endif %}>
                 </td>
                 <td class="col-name">{{ row.name }}</td>
                 <td class="col-code">{{ row.code }}</td>
-                <td class="col-price"{% if row.missing %} style="color:#ef4444; font-weight:600;"{% endif %}>{{ row.price }}</td>
+                <td class="col-price">{{ row.price }}</td>
                 <td><input type="number" min="1" max="99999" step="1" name="part_qty_{{ row.id }}"
                     aria-label="{{ row.name }} 수량" value="{{ row.quantity }}"{% if not row.checked %} disabled{% endif %}></td>
             </tr>
             {% empty %}
-            <tr><td colspan="5" class="parts-table-empty"><span class="parts-table-empty-icon">📋</span>등록된 {{ title }}이 없습니다.</td></tr>
+            <tr><td colspan="5" class="parts-table-empty">등록된 {{ title }}이 없습니다.</td></tr>
             {% endfor %}
         {% endfor %}
         </tbody>

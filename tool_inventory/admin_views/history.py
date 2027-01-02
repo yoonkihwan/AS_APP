@@ -14,9 +14,6 @@ from tool_inventory.models import Inventory
 from tool_inventory.reports import excel, pdf
 from tool_inventory.reports.data import current_stock, serial_text
 
-PDF_BUTTON = {"style": "background-color: #9333ea; color: white; border: none;"}
-EXCEL_BUTTON = {"style": "background-color: #10b981; color: white; border: none;"}
-
 
 class ReadOnlyAdmin(ModelAdmin):
     """조회·출력 외에 직접 입력과 변경을 허용하지 않는 목록이다."""
@@ -98,12 +95,12 @@ class InventoryAdmin(HistoryFields, NoRelatedButtonsMixin, ModelAdmin):
         else:
             messages.warning(request, "선택한 항목 중 '출고' 상태인 장비가 없습니다.")
 
-    @action(description="📄 선택한 내역 PDF 다운로드", url_path="export-selected-pdf", attrs=PDF_BUTTON)
+    @action(description="선택한 내역 PDF 다운로드", url_path="export-selected-pdf")
     def export_selected_to_pdf(self, request, queryset: QuerySet) -> FileResponse:
         """표시한 이력에서 선택한 행만 품목별로 묶어 인쇄한다."""
         return pdf.history_pdf(queryset)
 
-    @action(description="📊 선택한 내역 엑셀 다운로드", url_path="export-selected-excel", attrs=EXCEL_BUTTON)
+    @action(description="선택한 내역 엑셀 다운로드", url_path="export-selected-excel")
     def export_selected_to_excel(self, request, queryset: QuerySet) -> HttpResponse:
         """선택 장비별 상태와 거래처를 엑셀 파일로 내려받는다."""
         return excel.history_excel(queryset)
@@ -136,18 +133,7 @@ class InventoryAdmin(HistoryFields, NoRelatedButtonsMixin, ModelAdmin):
     def display_edit_button(self, obj: Inventory) -> str:
         """선택한 개별 장비의 수정 화면으로 연결한다."""
         url = reverse("tool_admin:tool_inventory_inventory_change", args=[obj.pk])
-        return format_html(
-            '<a href="{}" style="'
-            'display:inline-flex; align-items:center; gap:4px; '
-            'padding:6px 12px; border-radius:6px; font-size:0.8rem; '
-            'font-weight:600; text-decoration:none; '
-            'background:#8b5cf6; color:#fff; '
-            'transition:all .15s ease;" '
-            'onmouseover="this.style.background=\'#7c3aed\'" '
-            'onmouseout="this.style.background=\'#8b5cf6\'">'
-            '📝 수정</a>',
-            url,
-        )
+        return format_html('<a href="{}" class="inventory-edit-link">수정</a>', url)
 
 
 class OutboundInventoryAdmin(HistoryFields, ModelAdmin):
@@ -210,7 +196,7 @@ class ToolStockSummaryAdmin(ReadOnlyAdmin):
         count = len(obj.stock_items)
         return format_html(
             '<span style="font-weight: bold; color: {};">{}개</span>',
-            "#10b981" if count > 0 else "#ef4444", count,
+            "#216445" if count > 0 else "#a43735", count,
         )
 
     @display(description="보유 시리얼 목록")
@@ -218,12 +204,12 @@ class ToolStockSummaryAdmin(ReadOnlyAdmin):
         """실물 시리얼과 번호 없는 장비 수를 같이 표시한다."""
         return serial_text(obj.stock_items, for_screen=True)
 
-    @action(description="재고 내역 출력 (PDF)", attrs=PDF_BUTTON)
+    @action(description="재고 내역 출력 (PDF)")
     def export_stock_pdf(self, request, queryset: QuerySet) -> FileResponse:
         """선택한 품목의 재고를 인쇄한다."""
         return pdf.stock_pdf(queryset)
 
-    @action(description="재고 내역 출력 (Excel)", attrs=EXCEL_BUTTON)
+    @action(description="재고 내역 출력 (Excel)")
     def export_stock_excel(self, request, queryset: QuerySet) -> HttpResponse:
         """선택한 품목의 재고를 엑셀로 내려받는다."""
         return excel.stock_excel(queryset)

@@ -32,18 +32,11 @@ def ticket_filters(*, outbound=True, invoice=False) -> list[dict]:
     return fields
 
 
-def ticket_button(ticket: ASTicket, route: str, label: str, *, color="#6366f1", hover="#4f46e5") -> str:
-    """각 관리자 화면에 등록된 개별 티켓 처리 주소로 이동하는 버튼을 만든다."""
+def ticket_button(ticket: ASTicket, route: str, label: str) -> str:
+    """목록에서 개별 티켓 처리 화면으로 이동한다."""
     return format_html(
-        '<a href="{}" style="display:inline-flex; align-items:center; gap:6px; '
-        "padding:6px 14px; border-radius:6px; font-size:0.8rem; "
-        "font-weight:600; text-decoration:none; background:{}; color:#fff; "
-        'transition:all .15s ease;" '
-        """onmouseover="this.style.background='{}'" onmouseout="this.style.background='{}'">{}</a>""",
+        '<a href="{}" class="ticket-action-link">{}</a>',
         reverse(route, args=[ticket.pk]),
-        color,
-        hover,
-        color,
         label,
     )
 
@@ -85,10 +78,10 @@ def repair_summary(ticket: ASTicket, *, compact=False, remarks="") -> str:
     )
     return format_html(
         '<details style="cursor:pointer;">'
-        '<summary style="color:#6366f1; outline:none;">'
-        '<strong>{}</strong> 외 {}건 <span style="font-size:0.75rem;">▼</span></summary>'
+        '<summary style="color:#0b538c;">'
+        '<strong>{}</strong> 외 {}건</summary>'
         '<div style="margin-top:4px; padding:6px 8px; '
-        "background-color:rgba(99,102,241,0.06); border-radius:6px; "
+        "background-color:#eff6fb; border-radius:6px; "
         'font-size:0.82rem; line-height:1.5;">{}</div></details>{}',
         label,
         len(rows) - 1,

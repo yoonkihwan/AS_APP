@@ -1,7 +1,7 @@
 // 출고 등록에서 시리얼을 스캔한 순서대로 품목 행과 수량을 반영한다.
 document.addEventListener("DOMContentLoaded", function () {
   const { convertHangulToEnglish } = InventoryScanner;
-  const { playBeep, showToast } = InventoryScanner.createFeedback("outbound-barcode-toast", "#4f46e5", 0.1);
+  const { playBeep, showToast } = InventoryScanner.createFeedback("outbound-barcode-toast", "#0b4679", 0.1);
   const { updateToolOptions, updateInventoryOptions, updateQuantityLogic, getActiveTicketRows }
     = InventoryScanner.outboundRows(playBeep);
 

@@ -1,271 +1,82 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
+/* 계정 화면과 업무 현황판은 사내 네트워크에서 제공하는 글꼴과 같은 밝은 팔레트를 쓴다. */
+:root {
+    color-scheme: light;
+    --portal-bg: #f4f7fa;
+    --portal-heading: #142f49;
+    --portal-text: #273f55;
+    --portal-muted: #61758a;
+    --portal-line: #dce5ed;
+    --portal-soft: #f1f6fa;
+    --portal-link: #0b528c;
+    --portal-main: #0b4679;
+    --portal-alert: #a42e2e;
+}
 body {
-    font-family: 'Inter', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    background-color: #0f172a;
     margin: 0;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 100vh;
-    color: #f1f5f9;
+    color: var(--portal-text);
+    background: var(--portal-bg);
+    font: 14px/1.55 "Inter", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 }
-
-.container {
-    text-align: center;
-    width: 100%;
-    max-width: 900px;
-    padding: 2rem;
+.account-page *, .portal-page * { box-sizing: border-box }
+.account-page, .portal-page { word-break: keep-all; overflow-wrap: anywhere }
+:is(.account-page,.portal-page) :is(button,input,textarea) { color: inherit; font: inherit }
+:is(.account-page,.portal-page) :is(a,button,summary) { cursor: pointer }
+:is(.account-page,.portal-page) :is(a,button,summary):focus-visible {
+    outline: 2px solid #1666a0;
+    outline-offset: -2px;
 }
-
-h1 {
-    color: #f8fafc;
-    font-size: 2.25rem;
-    margin-bottom: 2.5rem;
-    font-weight: 700;
-    letter-spacing: -0.025em;
+:is(.account-page,.portal-page) a { color: var(--portal-link); text-decoration: none }
+:is(.account-page,.portal-page) :is(input,textarea) {
+    background: #fff;
+    border: 1px solid #c6d3df;
+    border-radius: 5px;
+    min-width: 0;
+    padding: 9px 12px;
 }
-
-/* ── 로그인 폼 ── */
-.login-wrapper {
-    background: #1e293b;
-    border-radius: 12px;
-    padding: 2.5rem 2rem;
-    margin: 0 auto 3rem auto;
-    max-width: 400px;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
-    border: 1px solid #334155;
+:is(.account-page,.portal-page) :is(input,textarea):focus {
+    outline: 0;
+    box-shadow: 0 0 0 3px #1769a317;
+    border-color: #286b9f;
 }
+:is(.account-page,.portal-page) ::placeholder { color: #75869a; font-weight: 400 }
 
-.login-wrapper h2 {
-    margin-top: 0;
-    margin-bottom: 1.5rem;
-    font-size: 1.5rem;
-    color: #f8fafc;
-    font-weight: 600;
-}
-
-.input-group {
-    margin-bottom: 1.25rem;
-}
-
-.input-group input {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 0.75rem 1rem;
-    border: 1px solid #475569;
-    border-radius: 8px;
-    font-size: 0.95rem;
-    color: #f1f5f9;
-    transition: all 0.2s;
-    background-color: #0f172a;
-}
-
-.input-group input:focus {
-    outline: none;
-    border-color: #9333ea;
-    background-color: #1e293b;
-    box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.25);
-}
-
-.input-group input::placeholder {
-    color: #64748b;
-}
-
-.login-btn {
-    width: 100%;
-    background-color: #9333ea;
-    color: white;
-    border: none;
-    padding: 0.85rem;
-    font-size: 0.95rem;
-    font-weight: 600;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: background-color 0.2s, transform 0.1s;
-}
-
-.login-btn:hover {
-    background-color: #a855f7;
-}
-
-.login-btn:active {
-    transform: scale(0.98);
-}
-
-/* ── 유저 환영 ── */
-.user-wrapper {
-    background: #1e293b;
+/* 승인과 로그인 상태를 확인하기 전에는 계정 입력에 집중한다. */
+.account-page { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 28px 15px; box-sizing: border-box }
+.account-box {
+    width: min(100%, 418px);
+    padding: 36px clamp(22px, 5vw, 36px) 28px;
+    background: white;
     border-radius: 10px;
-    padding: 1rem 1.5rem;
-    margin: 0 auto 2.5rem auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 1.25rem;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-    border: 1px solid #334155;
+    border: 1px solid var(--portal-line);
+    box-shadow: 0 4px 22px #16334f0a;
+    min-width: 0;
 }
-
-.user-info {
-    font-size: 0.95rem;
-    font-weight: 500;
-    color: #cbd5e1;
-}
-
-.user-info b {
-    color: #f8fafc;
-    font-weight: 600;
-}
-
-.logout-btn {
-    background-color: #334155;
-    color: #cbd5e1;
-    border: 1px solid #475569;
-    padding: 0.4rem 0.8rem;
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: 500;
-    font-size: 0.85rem;
-    transition: all 0.2s;
-}
-
-.logout-btn:hover {
-    background-color: #475569;
-    color: #f8fafc;
-}
-
-.btn-group {
-    display: flex;
-    gap: 0.75rem;
-    margin-top: 1.25rem;
-}
-
-.signup-btn {
+.account-brand { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 700; color: var(--portal-main) }
+.account-box h1 { margin: 28px 0 0; font-size: 23px; color: var(--portal-heading); letter-spacing: -.03em }
+.account-help { margin: 7px 0 0; color: var(--portal-muted); font-size: 13px; line-height: 1.65 }
+.account-help b { color: var(--portal-main) }
+.account-notice { background: #edf7f6; color: #20645f; padding: 10px 12px; font-size: 13px; border-radius: 4px }
+.account-box form { margin-top: 23px }
+.account-field { margin-bottom: 17px }
+.account-field label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 13px }
+.account-field input { width: 100%; min-height: 43px; font-size: 15px }
+.account-box .account-submit {
     width: 100%;
-    background-color: #334155;
-    color: #cbd5e1;
-    border: 1px solid #475569;
-    padding: 0.85rem;
-    font-size: 0.95rem;
+    border: 0;
+    border-radius: 5px;
+    background: var(--portal-main);
+    color: #fff;
+    font-size: 15px;
     font-weight: 600;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: all 0.2s;
-    text-decoration: none;
-    display: inline-block;
-    box-sizing: border-box;
+    padding: 11px;
+    margin-top: 5px;
 }
-
-.signup-btn:hover {
-    background-color: #475569;
-    color: #f8fafc;
-    border-color: #64748b;
-}
-
-.disabled-card {
-    opacity: 0.6;
-    pointer-events: none;
-    filter: grayscale(80%);
-}
-
-/* ── 테마 전환 ── */
-.theme-toggle {
-    position: absolute;
-    top: 1.5rem;
-    right: 1.5rem;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: #f8fafc;
-    border-radius: 50%;
-    width: 48px;
-    height: 48px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: all 0.2s;
-    font-size: 1.5rem;
-    z-index: 100;
-}
-
-.theme-toggle:hover {
-    background: rgba(255, 255, 255, 0.2);
-    transform: scale(1.05);
-}
-
-/* ── 포탈 카드 ── */
-.cards {
-    display: flex;
-    gap: 1.5rem;
-    justify-content: center;
-    flex-wrap: wrap;
-}
-
-.card {
-    background: #1e293b;
-    border-radius: 12px;
-    padding: 2rem 1.5rem;
-    width: 260px;
-    text-decoration: none;
-    color: #f8fafc;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    border: 1px solid #334155;
-    position: relative;
-    overflow: hidden;
-}
-
-.card::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 4px;
-    background-color: transparent;
-    transition: background-color 0.25s ease;
-}
-
-.card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.4);
-    border-color: #64748b;
-}
-
-.card.as-app:hover::before {
-    background-color: #3b82f6;
-}
-
-.card.inventory:hover::before {
-    background-color: #10b981;
-}
-
-.card.sysadmin:hover::before {
-    background-color: #f59e0b;
-}
-
-.card.master-data:hover::before {
-    background-color: #8b5cf6;
-}
-
-.icon {
-    font-size: 3rem;
-    margin-bottom: 1.25rem;
-    opacity: 0.9;
-}
-
-.title {
-    font-size: 1.1rem;
-    font-weight: 600;
-    color: #f8fafc;
-}
-
-.desc {
-    font-size: 0.85rem;
-    color: #94a3b8;
-    line-height: 1.4;
-}
+.account-box .account-submit:hover { background: #073960 }
+.account-box .account-submit:focus-visible { outline-color: white; outline-offset: -4px }
+.account-link { margin: 18px auto 0; display: block; width: fit-content; font-size: 13px; font-weight: 600 }
+.account-link:hover { text-decoration: underline }
+.account-signup { width: min(100%, 472px) }
+.helptext, .errorlist { color: var(--portal-muted); font-size: 12px; margin: 6px 0 0; line-height: 1.7 }
+.helptext ul { padding-left: 16px; margin: 0 }
+.errorlist { color: var(--portal-alert); list-style: none; padding: 0; font-size: 13px }
+.account-box form > .errorlist { margin-bottom: 10px }

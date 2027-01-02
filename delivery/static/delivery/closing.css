@@ -1,19 +1,26 @@
 /* 집계 금액과 월마감 출력, 선택한 발행분을 분리해서 표시한다. */
-.delivery .c-heading { margin:0 0 16px }
-.delivery .c-period { display:flex; gap:4px; padding:3px; background:var(--header); border-radius:7px }
-.delivery .c-period a:not(.d-btn) { padding:5px 10px; font-size:13px; color:var(--muted); border-radius:5px }
-.delivery .c-period a[aria-current]:not(.d-btn) { color:var(--link); background:var(--surface); box-shadow:0 1px 3px #0001 }
-.delivery .c-filters label { flex:1; min-width:108px }
-.delivery .c-filters label:nth-child(2),.delivery .c-filters label:nth-child(3) { min-width:151px }
-.delivery .c-filters label.search { min-width:175px; flex:1.6 }
+.delivery .c-heading { margin:0 0 10px }
+.delivery .c-period { display:flex; border:1px solid var(--edge); border-radius:4px; overflow:hidden }
+.delivery .c-period a:not(.d-btn) { padding:6px 11px; font-size:13px; color:var(--muted); background:var(--surface) }
+.delivery .c-period a+a { border-left:1px solid var(--edge) }
+.delivery .c-period a[aria-current]:not(.d-btn) { color:var(--link); background:var(--tint); font-weight:600 }
+.delivery .c-period a:not(.d-btn):focus-visible { outline-offset:-2px }
+.delivery .c-filters label { flex:1; min-width:98px }
+.delivery .c-filters label:has(input[type=month]) { min-width:142px }
+.delivery .c-filters label.search { min-width:133px; flex:1.6 }
 /* 같은 이름의 매출처를 사업자번호 끝자리까지 보고 구분한다. */
-.delivery .c-filters label.search:first-child { min-width:min(100%, 240px); flex-grow:2.1 }
-.delivery .c-totals { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); overflow:hidden }
-.delivery .c-totals div { padding:15px 18px; color:var(--muted); font-size:13px }
-.delivery .c-totals strong { display:block; margin-top:5px; font-size:clamp(16px, 1.45vw, 22px); overflow-wrap:anywhere }
-.delivery .c-totals div:nth-child(3) { background:var(--tint) }
-.delivery .c-totals div:nth-child(3) strong { color:var(--link) }
+.delivery .c-filters label.search:first-child { min-width:min(100%,206px); flex-grow:2.1 }
+@container delivery (min-width:736px) and (max-width:999px) {
+  .delivery .c-filters { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)) }
+  .delivery .c-filters :is(label.search,label:has(input[type=month])) { grid-column:span 2 }
+}
+.delivery .c-totals { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); overflow:hidden }
+.delivery .c-totals div { padding:11px 16px; color:var(--muted); font-size:13px }
+.delivery .c-totals div+div { border-left:1px solid var(--line) }
+.delivery .c-totals strong { display:block; margin-top:3px; font-size:clamp(16px,1.3vw,20px); overflow-wrap:anywhere }
+.delivery .c-totals div:nth-child(3) strong { color:var(--accent) }
 .delivery .c-totals div:last-child strong { color:var(--warn) }
+.delivery .c-totals+.d-block>small { flex-basis:100% }
 .delivery .c-table td:nth-child(4) { width:23%; min-width:160px }
 .delivery .c-table :is(td,th) { padding-inline:10px }
 .delivery .c-table input { cursor:pointer }
@@ -32,18 +39,19 @@
 /* 1장 단위 확인 작업이 화면 밖으로 밀리지 않도록 작은 화면에서는 두 줄을 허용한다. */
 .delivery .c-actions { align-items:end; margin-top:0; font-size:13px }
 .delivery .c-actions label { font-size:13px; min-width:150px; max-width:190px }
-.delivery .c-actions .push { align-self:center }
+.delivery .c-actions .push { align-self:center; flex:1 1 340px }
 .delivery .c-actions strong { color:var(--link); font-size:15px }
 @media(max-width:900px){
   .delivery .c-totals { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  .delivery .c-totals div { padding:12px }
+  .delivery .c-totals div { padding:11px 12px }
+  .delivery .c-totals div:nth-child(odd) { border-left:0 }
+  .delivery .c-totals div:nth-child(n+3) { border-top:1px solid var(--line) }
   .delivery .c-actions .push { width:100% }
   .delivery .c-actions label { flex:1; min-width:134px; max-width:100% }
 }
 /* 태블릿과 휴대폰에서는 체크, 금액, 발행 상태가 좌우 스크롤 없이 보이게 한다. */
-@media(max-width:960px){
+@container delivery (max-width:960px){
   .delivery .c-actions { position:static }
-  .delivery .c-filters label:first-child { flex-basis:100% }
   .delivery .c-table :is(thead,tbody) { display:block }
   .delivery .c-table thead tr { display:block; padding:10px 12px; background:var(--header) }
   .delivery .c-table th:first-child { background:transparent; padding:0; border:0 }

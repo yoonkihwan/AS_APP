@@ -33,15 +33,15 @@ class QuoteWorkspaceLiveTests(StaticLiveServerTestCase):
         self.on = (timezone.localdate() - timedelta(days=2)).isoformat()
 
     def _switch(self, page: Page):
-        """작성 화면의 상단 메뉴에서 AS로 이동한다."""
+        """작성 화면의 왼쪽 메뉴에서 AS로 이동한다."""
         with page.expect_navigation(wait_until="domcontentloaded"):
-            page.locator('[data-workspace] a[href="/admin/"]').first.click()
+            page.locator('.work-landing[href="/admin/"]').click()
         expect(page).to_have_url(self.live_server_url + "/admin/")
         expect(page.locator("[data-work-tabs]")).to_have_count(0)
 
     def _back(self, page: Page, *, edit: bool = False):
         """납품 관리 메뉴에서 새 견적이나 같은 번호의 견적을 다시 연다."""
-        page.locator('.work-nav a[href="/delivery/"]').click()
+        page.locator('.work-landing[href="/delivery/"]').click()
         if edit:
             page.locator('#nav-sidebar a[href="/delivery/quotes/"]').first.click()
             path = reverse("delivery:detail", args=[self.saved.pk])

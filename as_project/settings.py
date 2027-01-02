@@ -9,7 +9,7 @@ from django.templatetags.static import static
 
 # 기존 Unfold 설정 문자열과 외부에서 가져오는 콜백 이름을 유지한다.
 from .navigation import (  # noqa: F401
-    dashboard_callback, sidebar_callback, site_header_callback, site_symbol_callback, site_title_callback,
+    dashboard_callback, site_header_callback, site_symbol_callback, site_title_callback,
 )
 from .runtime import enabled, external_access, web_settings
 
@@ -170,13 +170,29 @@ UNFOLD = {
     "SITE_HEADER": "as_project.settings.site_header_callback",
     "SITE_SYMBOL": "as_project.settings.site_symbol_callback",
     "DASHBOARD_CALLBACK": "as_project.settings.dashboard_callback",
+    # 운영체제의 야간 설정과 이전 브라우저 선택에 영향받지 않는 공통 색상이다.
+    "THEME": "light",
+    "BORDER_RADIUS": "6px",
+    "COLORS": {
+        "primary": {
+            "50": "#eff6fc", "100": "#dfedf8", "200": "#bdd8ef", "300": "#8abbe0",
+            "400": "#4797c9", "500": "#196da5", "600": "#0b538c", "700": "#0b4679",
+            "800": "#10395e", "900": "#122f4d", "950": "#0c2035",
+        },
+        "base": {
+            "50": "#f4f7fa", "100": "#eef3f7", "200": "#dfe6ee", "300": "#c8d3de",
+            "400": "#8495a7", "500": "#617387", "600": "#40536a", "700": "#31475f",
+            "800": "#243951", "900": "#182f46", "950": "#102439",
+        },
+    },
     "STYLES": [
         lambda request: static("as_app/css/mobile_fix.css"),
         lambda request: static("as_app/css/workspace.css"),
+        lambda request: static("as_app/css/admin_light.css"),
     ],
     "SIDEBAR": {
         "show_search": False,
         "show_all_applications": False,
-        "navigation": "as_project.settings.sidebar_callback",
+        "navigation": [],  # 공통 사이드바에서 권한과 활성 메뉴를 한 번만 계산한다.
     },
 }

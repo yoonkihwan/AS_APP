@@ -1,0 +1,32 @@
+/* Unfold 목록과 등록 양식이 업무 화면과 같은 여백과 글꼴을 사용한다. */
+html.light body { color-scheme: light; background: #f4f7fa; color: var(--work-text); font-family: var(--work-font) }
+#page:has(> .work-aside) #main { background: #f4f7fa }
+#main > .px-4 { padding-inline: var(--work-gap) }
+#main > div > .container { max-width: none; width: 100% }
+#main #changelist-actions-wrapper { margin-left: var(--work-indent) }
+.work-title .addlink { width: auto; height: 34px; border-radius: 5px; padding: 0 11px; gap: 4px }
+.work-title .addlink::after { content: "추가"; color: white; font-size: 13px; font-weight: 600 }
+.work-title .addlink span { font-size: 18px }
+#main #changelist .changelist-form-container > div > .flex.mb-4 { background: white }
+#main #changelist-form .results { background: #fff }
+#main #result_list { color: var(--work-text); font-size: 13px; line-height: 1.55 }
+#main #result_list thead th { background-color: #eef5fa; color: #25445f; font-size: 13px; font-weight: 600; vertical-align: middle }
+#main #result_list thead th a { color: inherit }
+#main #result_list tbody tr { background-color: #fff }
+#main #result_list tbody tr:hover { background-color: #f3f8fc }
+#main #result_list tbody tr:has(input.action-select:checked) { background: #e7f1fb }
+#main #result_list tbody tr > :is(td,th) { font-size: 13px; vertical-align: middle }
+#main #result_list tbody th > a { color: #0b538c; font-weight: 600 }
+#main :is(input,textarea,select) { box-shadow: none }
+#main :is(input,textarea,select):focus-visible { outline: 2px solid #377cb3; outline-offset: 1px }
+#main .submit-row { box-shadow: none }
+#main :is(fieldset.module .form-rows, .inline-group) { background: #fff }
+#main fieldset.module { min-width: 0 }
+#main fieldset.module > h2 { color: #173b5d; background-color: #eaf2f9 }
+#main .work-title>div { min-width: 0; flex-wrap: wrap; row-gap: 4px }
+#main .work-title>div:empty { display: none }
+@media (max-width:767px) {
+    #main #changelist { margin-inline: -8px }
+    #main #changelist .changelist-form-container { padding-inline: 8px }
+    #main .work-title > div { max-width: 100% }
+}

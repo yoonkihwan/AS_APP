@@ -1,5 +1,4 @@
 {% extends 'admin/base.html' %}
-
 {% load i18n static %}
 
 {% block title %}대시보드 | {{ site_title }}{% endblock %}
@@ -10,19 +9,18 @@
 
 {% block extrahead %}
 {{ block.super }}
-<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
 <link rel="stylesheet" href="{% static 'as_app/css/dashboard.css' %}">
 <link rel="stylesheet" href="{% static 'as_app/css/as_dashboard.css' %}">
 {% endblock %}
 
 {% block content %}
-
-{% include "admin/as_app/dashboard/summary.html" %}
-<!-- ── 하단 목록 패널 3개 (장기미처리, 수리대기, 최근출고) ── -->
-<div class="dash-grid dash-grid-3">
-
-    {% include "admin/as_app/dashboard/tickets.html" with tickets=long_pending_tickets_list title="장기 미처리 목록" color="#ef4444" icon="warning" list_url="admin:as_app_ashistory_changelist" empty_label="장기 미처리 건이 없습니다" empty_icon="sentiment_satisfied" only %}
-    {% include "admin/as_app/dashboard/tickets.html" with tickets=pending_tickets title="수리 대기 목록" color="#f59e0b" icon="pending_actions" list_url="admin:as_app_repairticket_changelist" empty_label="현재 수리 대기 중인 장비가 없습니다" empty_icon="check_circle" only %}
-    {% include "admin/as_app/dashboard/tickets.html" with tickets=recent_shipped outbound=True title="최근 출고 완료" color="#06b6d4" icon="local_shipping" list_url="admin:as_app_ashistory_changelist" empty_label="아직 출고 완료된 장비가 없습니다" empty_icon="inventory_2" only %}
+{# AS 집계와 목록은 같은 대시보드 안에서 화면 너비에 맞춰 정렬한다. #}
+<div class="dash-board">
+    {% include "admin/as_app/dashboard/summary.html" %}
+    <div class="dash-grid dash-grid-3">
+        {% include "admin/as_app/dashboard/tickets.html" with tickets=long_pending_tickets_list title="장기 미처리 목록" icon="schedule" list_url="admin:as_app_ashistory_changelist" empty_label="장기 미처리 건이 없습니다" empty_icon="done_all" only %}
+        {% include "admin/as_app/dashboard/tickets.html" with tickets=pending_tickets title="수리 대기 목록" icon="pending_actions" list_url="admin:as_app_repairticket_changelist" empty_label="현재 수리 대기 중인 장비가 없습니다" empty_icon="check_circle" only %}
+        {% include "admin/as_app/dashboard/tickets.html" with tickets=recent_shipped outbound=True title="최근 출고 완료" icon="local_shipping" list_url="admin:as_app_ashistory_changelist" empty_label="아직 출고 완료된 장비가 없습니다" empty_icon="inventory_2" only %}
+    </div>
 </div>
 {% endblock %}

@@ -1,9 +1,13 @@
 /* ── 부품/공임 테이블 위젯 스타일 ── */
 
+/* 좁은 화면에서 부품 표가 전체 등록 양식의 너비를 늘리지 않도록 한다. */
+fieldset:has(.parts-table-widget),
+.field-selected_parts > div { min-width: 0; }
+
 .parts-table-widget {
-    border: 1px solid var(--border-color, #e5e7eb);
-    border-radius: 0.75rem;
-    overflow: hidden;
+    border: 1px solid var(--border-color, #dce5ed);
+    border-radius: 6px;
+    overflow-x: auto;
     background: var(--color-bg, #fff);
 }
 
@@ -15,20 +19,20 @@
 
 .parts-select-table thead th {
     text-align: left;
-    padding: 0.625rem 1rem;
-    font-size: 0.7rem;
+    padding: 8px 12px;
+    font-size: 0.8125rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: var(--text-muted, #6b7280);
-    background: var(--color-bg-secondary, #f9fafb);
-    border-bottom: 1px solid var(--border-color, #e5e7eb);
+    color: var(--text-muted, #526a80);
+    background: var(--color-bg-secondary, #eff6fb);
+    border-bottom: 1px solid var(--border-color, #dce5ed);
 }
 
 .parts-select-table tbody td {
-    padding: 0.625rem 1rem;
+    padding: 8px 12px;
     font-size: 0.85rem;
-    color: var(--text-color, #374151);
+    color: var(--text-color, #243951);
     border-bottom: 1px solid var(--border-color, #f3f4f6);
     transition: background 0.15s ease;
 }
@@ -38,12 +42,12 @@
 }
 
 .parts-select-table tbody tr:hover td {
-    background: rgba(99, 102, 241, 0.04);
+    background: #f4f9fd;
 }
 
 /* 선택된 행 하이라이트 */
 .parts-row.selected-row td {
-    background: rgba(99, 102, 241, 0.08);
+    background: #e4f1fb;
 }
 
 /* 행 클릭으로 체크박스 토글 — 커서 포인터 */
@@ -54,6 +58,7 @@
 /* ── 컬럼 너비 ── */
 .col-check {
     width: 50px;
+    white-space: nowrap;
     text-align: center !important;
 }
 
@@ -63,7 +68,7 @@
 }
 
 .col-code {
-    color: var(--text-muted, #9ca3af) !important;
+    color: var(--text-muted, #587087) !important;
     font-size: 0.8rem !important;
 }
 
@@ -75,11 +80,11 @@
 
 /* ── 섹션 구분선 ── */
 .section-separator td {
-    background-color: var(--color-bg-secondary, #f9fafb) !important;
+    background-color: var(--color-bg-secondary, #eff6fb) !important;
     font-weight: 700;
-    color: #4338ca;
+    color: #0b538c;
     padding: 0.5rem 1rem !important;
-    border-bottom: 2px solid var(--border-color, #e5e7eb) !important;
+    border-bottom: 2px solid var(--border-color, #dce5ed) !important;
     font-size: 0.85rem;
 }
 
@@ -87,7 +92,7 @@
 .parts-select-table input[type="checkbox"] {
     width: 18px;
     height: 18px;
-    accent-color: #6366f1;
+    accent-color: #0b4679;
     cursor: pointer;
 }
 
@@ -95,51 +100,19 @@
 .parts-table-empty {
     text-align: center;
     padding: 2rem 1rem;
-    color: var(--text-muted, #9ca3af);
+    color: var(--text-muted, #587087);
     font-size: 0.85rem;
 }
 
-.parts-table-empty-icon {
-    font-size: 1.5rem;
-    display: block;
-    margin-bottom: 0.5rem;
-    opacity: 0.5;
+.parts-table-disabled, .parts-select-table .zero-price-row .col-price {
+    color: #973c35;
+    font-weight: 600;
 }
-
-/* ── 다크 모드 ── */
-.dark .parts-table-widget {
-    background: #1e293b;
-    border-color: #334155;
+.parts-table-disabled {
+    padding: 16px;
+    border-color: #eccecb;
 }
-
-.dark .section-separator td {
-    background-color: #1a2332 !important;
-    border-bottom: 2px solid #334155 !important;
-    color: #a5b4fc;
-}
-
-.dark .parts-select-table thead th {
-    background: #1a2332;
-    color: #94a3b8;
-    border-color: #334155;
-}
-
-.dark .parts-select-table tbody td {
-    color: #cbd5e1;
-    border-color: #334155;
-}
-
-.dark .parts-select-table tbody tr:hover td {
-    background: rgba(99, 102, 241, 0.08);
-}
-
-.dark .parts-row.selected-row td {
-    background: rgba(99, 102, 241, 0.12);
-}
-
-.dark .col-code {
-    color: #64748b !important;
-}
+.parts-table-disabled, .parts-select-table .zero-price-row { background-color: #fff4f3; }
 
 /* 사용 수량과 장비별 청구 금액 */
 .parts-select-table .col-name, .parts-select-table .col-code, .parts-select-table .col-price {
@@ -150,7 +123,7 @@
     width: 100%;
     color: inherit;
     background: transparent;
-    border: 1px solid #aaa9bd;
+    border: 1px solid #bdcddb;
     border-radius: 6px;
     padding: .3rem;
     text-align: right;
@@ -162,4 +135,60 @@
     text-align: right;
     font-variant-numeric: tabular-nums;
     white-space: pre-wrap;
+}
+
+/* 수리 세트 일괄 선택도 개별 부품 표와 같은 선택 표시를 사용한다. */
+#preset-container {
+    margin-bottom: 16px;
+    color: #243951;
+    font-size: 14px;
+}
+#preset-container > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    color: #10395e;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+#preset-container span { color: #526a80; font-size: 13px; font-weight: 400; }
+#preset-container button {
+    border: 1px solid #c9dbea;
+    border-radius: 4px;
+    padding: 5px 10px;
+    font-size: 13px;
+    color: #0b538c;
+    background: white;
+    cursor: pointer;
+}
+#preset-container table { width: 100%; border-collapse: collapse; }
+#preset-container :is(th, td) {
+    border: 1px solid #dce5ed;
+    padding: 8px 12px;
+    text-align: left;
+}
+#preset-container th { white-space: nowrap; background: #eff6fb; font-size: 13px; }
+#preset-container :is(th, td):first-child { text-align: center; width: 55px; }
+#preset-container :is(th, td):last-child { text-align: right; font-variant-numeric: tabular-nums; }
+#preset-container :is(tbody tr, input) { cursor: pointer; accent-color: #0b4679; }
+#preset-container button:hover,
+#preset-container tbody tr:hover { background: #f4f9fd; }
+#preset-container tr:has(input:checked) { background: #e4f1fb; }
+
+@media (max-width: 600px) {
+    .parts-select-table :is(thead th, tbody td) {
+        padding: 8px 5px;
+        font-size: 13px;
+        letter-spacing: normal;
+    }
+    .parts-select-table :is(.col-name, .col-code, .col-price) {
+        min-width: 0;
+        width: auto;
+        overflow-wrap: anywhere;
+    }
+    .parts-select-table .col-price { white-space: nowrap; }
+    .parts-select-table input[type=number] { min-width: 58px; padding-inline: 3px; }
+    .parts-totals { padding: 10px; line-height: 1.8; word-break: keep-all; }
 }

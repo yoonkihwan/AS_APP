@@ -8,12 +8,13 @@
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    padding: 7px 12px;
-    font-size: 0.82rem;
-    border: 1px solid #d1d5db;
-    border-radius: 6px;
+    height: 35px;
+    padding: 5px 9px;
+    font-size: 13px;
+    border: 1px solid #cad7e3;
+    border-radius: 4px;
     background: #fff;
-    color: #374151;
+    color: #243951;
     cursor: pointer;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
     white-space: nowrap;
@@ -23,31 +24,19 @@
 }
 
 .filter-dropdown__trigger:hover {
-    border-color: #a78bfa;
+    border-color: #79a4c6;
 }
 
 .filter-dropdown__trigger:focus {
     outline: none;
-    border-color: #7c3aed;
-    box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.15);
+    border-color: #0b538c;
+    box-shadow: 0 0 0 2px rgba(11, 83, 140, 0.15);
 }
 
 .filter-dropdown__trigger--active {
-    border-color: #7c3aed;
-    background: rgba(124, 58, 237, 0.06);
+    border-color: #0b538c;
+    background: rgba(11, 83, 140, 0.06);
     font-weight: 600;
-}
-
-[data-theme="dark"] .filter-dropdown__trigger,
-.dark .filter-dropdown__trigger {
-    background: rgba(30, 41, 59, 0.8);
-    border-color: #475569;
-    color: #e2e8f0;
-}
-
-[data-theme="dark"] .filter-dropdown__trigger:hover,
-.dark .filter-dropdown__trigger:hover {
-    border-color: #a78bfa;
 }
 
 .filter-dropdown__arrow {
@@ -69,12 +58,12 @@
     left: 0;
     z-index: 999;
     min-width: 100%;
-    max-width: 320px;
+    width: 100%;
     max-height: 280px;
     overflow-y: auto;
     background: #fff;
-    border: 1px solid #d1d5db;
-    border-radius: 8px;
+    border: 1px solid #cad7e3;
+    border-radius: 5px;
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 4px 10px -4px rgba(0, 0, 0, 0.06);
     display: none;
     animation: filterDropFadeIn 0.15s ease;
@@ -87,13 +76,6 @@
 
 .filter-dropdown--open .filter-dropdown__panel {
     display: block;
-}
-
-[data-theme="dark"] .filter-dropdown__panel,
-.dark .filter-dropdown__panel {
-    background: #1e293b;
-    border-color: #475569;
-    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
 }
 
 /* ── 검색 입력 (매출처 등 Searchable) ── */
@@ -110,28 +92,16 @@
     width: 100%;
     padding: 6px 10px;
     font-size: 0.8rem;
-    border: 1px solid #d1d5db;
+    border: 1px solid #cad7e3;
     border-radius: 5px;
     background: #f8fafc;
-    color: #374151;
+    color: #243951;
     outline: none;
     transition: border-color 0.15s ease;
 }
 
 .filter-dropdown__search input:focus {
-    border-color: #7c3aed;
-}
-
-[data-theme="dark"] .filter-dropdown__search,
-.dark .filter-dropdown__search {
-    border-bottom-color: #475569;
-}
-
-[data-theme="dark"] .filter-dropdown__search input,
-.dark .filter-dropdown__search input {
-    background: rgba(30, 41, 59, 0.7);
-    border-color: #475569;
-    color: #e2e8f0;
+    border-color: #0b538c;
 }
 
 /* ── 옵션 항목 ── */
@@ -140,29 +110,19 @@
     align-items: center;
     gap: 8px;
     padding: 7px 12px;
-    font-size: 0.82rem;
-    color: #374151;
+    font-size: 13px;
+    color: #243951;
     cursor: pointer;
     transition: background 0.1s ease;
 }
 
 .filter-dropdown__option:hover {
-    background: rgba(124, 58, 237, 0.06);
+    background: rgba(11, 83, 140, 0.06);
 }
 
 .filter-dropdown__option--selected {
-    background: rgba(124, 58, 237, 0.08);
+    background: rgba(11, 83, 140, 0.08);
     font-weight: 600;
-}
-
-[data-theme="dark"] .filter-dropdown__option,
-.dark .filter-dropdown__option {
-    color: #cbd5e1;
-}
-
-[data-theme="dark"] .filter-dropdown__option:hover,
-.dark .filter-dropdown__option:hover {
-    background: rgba(124, 58, 237, 0.15);
 }
 
 .filter-dropdown__checkbox {
@@ -174,12 +134,11 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    transition: all 0.15s ease;
 }
 
 .filter-dropdown__option--selected .filter-dropdown__checkbox {
-    background: #7c3aed;
-    border-color: #7c3aed;
+    background: #0b538c;
+    border-color: #0b538c;
 }
 
 .filter-dropdown__option--selected .filter-dropdown__checkbox::after {
@@ -190,12 +149,21 @@
 }
 
 .filter-dropdown__option-text {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    min-width: 0;
 }
 
 /* ── 옵션 숨김 (검색 필터) ── */
 .filter-dropdown__option--hidden {
     display: none !important;
 }
+
+/* 실제 체크박스는 키보드로 선택할 수 있게 두고, 긴 업체명은 필터 칸 안에 맞춘다. */
+.filter-dropdown__input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+.filter-dropdown__option:focus-within { outline: 2px solid #0b538c; outline-offset: -2px; }
+.filter-dropdown__trigger-text { overflow: hidden; text-overflow: ellipsis; }

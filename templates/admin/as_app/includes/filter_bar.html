@@ -12,7 +12,7 @@
 
 {% if multi_filters %}
 <div id="multi-filter-bar" class="filter-bar">
-    <form id="filter-bar-form" method="GET" action="" style="display:contents;">
+    <form id="filter-bar-form" method="GET" action="">
         {% comment %} 검색어 보존 {% endcomment %}
         {% if search_query_preserved %}
         <input type="hidden" name="q" value="{{ search_query_preserved }}">
@@ -22,10 +22,10 @@
             {% if filter.type == "choices" or filter.type == "fk" %}
             {# ── 다중 선택 드롭다운 ── #}
             <div class="filter-bar__item">
-                <span class="filter-bar__label">{{ filter.label }}</span>
+                <span class="filter-bar__label" id="filter-{{ filter.key }}">{{ filter.label }}</span>
                 <div class="filter-dropdown">
-                    <button type="button" class="filter-dropdown__trigger{% if filter.selected_values %} filter-dropdown__trigger--active{% endif %}" data-placeholder="전체">
-                        <span class="filter-dropdown__trigger-text">
+                    <button type="button" class="filter-dropdown__trigger{% if filter.selected_values %} filter-dropdown__trigger--active{% endif %}" data-placeholder="전체" aria-labelledby="filter-{{ filter.key }} selected-{{ filter.key }}">
+                        <span class="filter-dropdown__trigger-text" id="selected-{{ filter.key }}">
                             {% if filter.selected_values|length == 0 %}
                                 전체
                             {% elif filter.selected_values|length == 1 %}
@@ -44,7 +44,7 @@
                         {% endif %}
                         {% for option in filter.options %}
                         <label class="filter-dropdown__option{% if option.selected %} filter-dropdown__option--selected{% endif %}">
-                            <input type="checkbox" name="mf_{{ filter.key }}" value="{{ option.value }}" {% if option.selected %}checked{% endif %} style="display:none;">
+                            <input type="checkbox" name="mf_{{ filter.key }}" value="{{ option.value }}" {% if option.selected %}checked{% endif %} class="filter-dropdown__input">
                             <span class="filter-dropdown__checkbox"></span>
                             <span class="filter-dropdown__option-text">{{ option.label }}</span>
                         </label>
@@ -56,11 +56,11 @@
             {% elif filter.type == "date_range" %}
             {# ── 날짜 범위 선택기 ── #}
             <div class="filter-bar__item filter-bar__item--date">
-                <span class="filter-bar__label">{{ filter.label }}</span>
+                <span class="filter-bar__label" id="filter-{{ filter.key }}">{{ filter.label }}</span>
                 <div class="filter-date-range">
-                    <input type="date" name="mf_{{ filter.key }}_from" value="{{ filter.date_from }}" placeholder="시작일">
+                    <input type="date" name="mf_{{ filter.key }}_from" value="{{ filter.date_from }}" aria-label="{{ filter.label }} 시작일">
                     <span class="filter-date-range__separator">~</span>
-                    <input type="date" name="mf_{{ filter.key }}_to" value="{{ filter.date_to }}" placeholder="종료일">
+                    <input type="date" name="mf_{{ filter.key }}_to" value="{{ filter.date_to }}" aria-label="{{ filter.label }} 종료일">
                 </div>
                 <div class="filter-date-range__presets">
                     <button type="button" class="filter-date-range__preset-btn" data-range="1w">1주</button>
@@ -74,10 +74,10 @@
             {% elif filter.type == "boolean" %}
             {# ── 불린 선택 드롭다운 ── #}
             <div class="filter-bar__item">
-                <span class="filter-bar__label">{{ filter.label }}</span>
+                <span class="filter-bar__label" id="filter-{{ filter.key }}">{{ filter.label }}</span>
                 <div class="filter-dropdown">
-                    <button type="button" class="filter-dropdown__trigger{% if filter.selected_values %} filter-dropdown__trigger--active{% endif %}" data-placeholder="전체">
-                        <span class="filter-dropdown__trigger-text">
+                    <button type="button" class="filter-dropdown__trigger{% if filter.selected_values %} filter-dropdown__trigger--active{% endif %}" data-placeholder="전체" aria-labelledby="filter-{{ filter.key }} selected-{{ filter.key }}">
+                        <span class="filter-dropdown__trigger-text" id="selected-{{ filter.key }}">
                             {% if filter.selected_values|length == 0 %}
                                 전체
                             {% elif filter.selected_values|length == 1 %}
@@ -91,7 +91,7 @@
                     <div class="filter-dropdown__panel">
                         {% for option in filter.options %}
                         <label class="filter-dropdown__option{% if option.selected %} filter-dropdown__option--selected{% endif %}">
-                            <input type="checkbox" name="mf_{{ filter.key }}" value="{{ option.value }}" {% if option.selected %}checked{% endif %} style="display:none;">
+                            <input type="checkbox" name="mf_{{ filter.key }}" value="{{ option.value }}" {% if option.selected %}checked{% endif %} class="filter-dropdown__input">
                             <span class="filter-dropdown__checkbox"></span>
                             <span class="filter-dropdown__option-text">{{ option.label }}</span>
                         </label>
@@ -105,11 +105,11 @@
         {# ── 적용/초기화 버튼 ── #}
         <div class="filter-bar__actions">
             <button type="submit" class="filter-bar__btn filter-bar__btn--apply">
-                🔍 적용
+                적용
             </button>
             {% if has_active_filters %}
             <button type="button" class="filter-bar__btn filter-bar__btn--reset">
-                ↻ 초기화
+                초기화
             </button>
             {% endif %}
         </div>

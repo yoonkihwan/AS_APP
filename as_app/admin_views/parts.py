@@ -28,9 +28,8 @@ class ApplicableToolsMixin:
             return format_html('<span style="color:#4b5563;">{}</span>', str(tools[0]))
         return format_html(
             '<details style="cursor: pointer;">'
-            '<summary style="color: #6366f1; outline: none;"><strong>{}</strong> 외 {}건 '
-            '<span style="font-size: 0.75rem;">▼</span></summary>'
-            '<div style="margin-top: 6px; padding: 8px 10px; background-color: #f3f4f6; '
+            '<summary style="color: #0b538c;"><strong>{}</strong> 외 {}건</summary>'
+            '<div style="margin-top: 6px; padding: 8px 10px; background-color: #eff6fb; '
             'border-radius: 6px; font-size: 0.8rem; color: #4b5563; line-height: 1.4;">{}</div></details>',
             str(tools[0]),
             len(tools) - 1,
@@ -147,10 +146,10 @@ class PartAdmin(ApplicableToolsMixin, CustomTitleMixin, NoRelatedButtonsMixin, T
         )
         return format_html(
             '<details style="cursor: pointer;">'
-            '<summary style="color: #6366f1; outline: none; font-weight: bold;">'
+            '<summary style="color: #0b538c; font-weight: bold;">'
             '{} <span style="font-weight: normal; color: #6b7280; font-size: 0.8rem;">'
-            '(단가 {}개)</span> <span style="font-size: 0.75rem;">▼</span></summary>'
-            '<div style="margin-top: 6px; padding: 8px 10px; background-color: #f3f4f6; '
+            '(단가 {}개)</span></summary>'
+            '<div style="margin-top: 6px; padding: 8px 10px; background-color: #eff6fb; '
             'border-radius: 6px; font-size: 0.8rem; color: #4b5563; line-height: 1.5;">{}</div></details>',
             default_price_str,
             len(group_prices),

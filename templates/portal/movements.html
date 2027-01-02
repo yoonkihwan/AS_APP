@@ -1,0 +1,66 @@
+{% load humanize %}
+{# 한 주 동안의 장비 수와 그 기간에 처리한 최근 품목을 같은 기준으로 보여 준다. #}
+<section class="portal-panel" aria-labelledby="movement-title">
+    {% if movements.source == "as" %}{% url "admin:as_app_ashistory_changelist" as history %}{% else %}{% url "tool_admin:tool_inventory_inventory_changelist" as history %}{% endif %}
+    <header class="panel-header">
+        <h2 id="movement-title">{% if movements.source == "as" %}AS{% else %}툴{% endif %} 입출고</h2>
+        <span class="panel-caption">{{ movements.start|date:"m.d" }} – {{ today|date:"m.d" }}</span>
+        {% if movements.source == "as" %}
+            <a class="portal-action" href="?activity=tool">툴 입출고 보기</a>
+        {% else %}
+            <a class="portal-action" href="?activity=as">AS 입출고 보기</a>
+        {% endif %}
+    </header>
+    {% if not movements.recent %}
+        <p class="portal-empty movement-empty">최근 7일간 입출고가 없습니다. <a href="{{ history }}">전체 이력 보기</a></p>
+    {% else %}
+    <div class="movement-body">
+        <figure class="movement-graph">
+            <figcaption>
+                <span>최근 7일</span>
+                <span class="legend-in">입고 <b>{{ movements.received|intcomma }}</b>대</span>
+                <span class="legend-out">출고 <b>{{ movements.released|intcomma }}</b>대</span>
+            </figcaption>
+            {# 입고와 출고를 같은 장비 수 축에 표시한다. 0인 막대는 실제로 그리지 않는다. #}
+            <div class="movement-plot{% if movements.scale >= 100 %} high-volume{% endif %}">
+                <div class="plot-grid" aria-hidden="true">
+                    {% for tick in movements.ticks %}<span><i>{{ tick|intcomma }}</i></span>{% endfor %}
+                </div>
+                <div class="plot-days">
+                    {% for date, totals in movements.days %}
+                        <div class="plot-day" role="img" title="{{ date|date:'n월 j일' }} 입고 {{ totals.received }}대 출고 {{ totals.released }}대">
+                            <div class="plot-bar bar-in" style="height:{% widthratio totals.received movements.scale 100 %}%">
+                                {% if totals.received %}<span>{{ totals.received|intcomma }}</span>{% endif %}
+                            </div>
+                            <div class="plot-bar bar-out" style="height:{% widthratio totals.released movements.scale 100 %}%">
+                                {% if totals.released %}<span>{{ totals.released|intcomma }}</span>{% endif %}
+                            </div>
+                            <time datetime="{{ date|date:'Y-m-d' }}">{{ date|date:"m.d" }}</time>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </figure>
+        <div class="movement-history">
+            <div class="history-title">
+                <h3>최근 입출고 내역</h3>
+                <a href="{{ history }}">전체 이력 <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></a>
+            </div>
+            <table>
+                <thead><tr><th>일자</th><th>구분</th><th>품목명</th><th>거래처</th><th>수량</th></tr></thead>
+                <tbody>
+                    {% for row in movements.recent %}
+                        <tr>
+                            <td>{{ row.day|date:"m.d" }}</td>
+                            <td><span class="flow-{{ row.flow }}">{% if row.flow == "in" %}입고{% else %}출고{% endif %}</span></td>
+                            <td><a href="{{ history }}?q={{ row.model|urlencode }}" title="{{ row.model }}">{{ row.model }}</a></td>
+                            <td title="{{ row.partner|default:'—' }}">{{ row.partner|default:'—' }}</td>
+                            <td>{{ row.amount|intcomma }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</section>

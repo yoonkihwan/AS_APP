@@ -4,7 +4,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import AnonymousUser, Permission
 from django.test import TestCase
 from django.utils import timezone
 
@@ -14,9 +14,10 @@ from delivery.completed import completed_rows
 from delivery.demo_closing import seed_closing_examples
 from delivery.demo_data import seed_examples
 from delivery.models import PurchaseOrder, Receipt, Statement
-from tool_inventory.models import TodoItem
+from master_data.models import Brand, Company, OutsourceCompany, Tool
+from tool_inventory.models import Inventory, TodoItem
 
-from .portal_status import portal_status
+from .portal_status import portal_movements, portal_status
 
 
 class PortalStatusTests(TestCase):
@@ -117,3 +118,64 @@ class PortalStatusTests(TestCase):
         # 할 일·수리·발주·명세 각 1회와 완료 대장의 양쪽 원장 및 관련 내역 각 3회다.
         with self.assertNumQueries(10):
             portal_status(self.manager, self.today)
+
+
+class PortalMovementTests(TestCase):
+    """현황판의 주간 입출고 수량과 최근 이력이 원장의 입출고일을 기준으로 맞는지 확인한다."""
+
+    @classmethod
+    def setUpTestData(cls):
+        """입고와 출고의 거래처가 다른 장비로 조회 범위를 구분한다."""
+        cls.worker = get_user_model().objects.create_user("warehouse", is_staff=True)
+        cls.today = timezone.localdate()
+        cls.supplier = OutsourceCompany.objects.create(name="입고처")
+        cls.company = Company.objects.create(name="매출처")
+        cls.tool = Tool.objects.create(brand=Brand.objects.create(name="조립"), model_name="TW & 1")
+
+    def test_inbound_and_outbound_days(self):
+        """출고해도 실제 입고일에 집계하고 조회 기간 전의 입고와 구버전 이력은 제외한다."""
+        first = self.today - timedelta(days=6)
+        values = dict(supplier=self.supplier, tool=self.tool, status="출고",
+                      release_date=self.today, release_company=self.company)
+        Inventory.objects.create(date=first, **values)
+        Inventory.objects.create(date=first - timedelta(days=1), **values)
+        Inventory.all_objects.create(date=first, is_legacy=True, **values)
+        Inventory.objects.create(date=self.today + timedelta(days=1), supplier=self.supplier, tool=self.tool)
+        with self.assertNumQueries(2):
+            result = portal_movements(self.worker, self.today)
+        self.assertEqual((result["source"], result["received"], result["released"]), ("tool", 1, 2))
+        days = dict(result["days"])
+        self.assertEqual(len(days), 7)
+        self.assertEqual(days[first], {"received": 1, "released": 0})
+        self.assertEqual(days[self.today], {"received": 0, "released": 2})
+        self.assertEqual([(r["partner"], r["amount"]) for r in result["recent"]], [("매출처", 2), ("입고처", 1)])
+        Inventory.objects.update(status="재고", release_date=None, release_company=None)
+        self.assertEqual(portal_movements(self.worker, self.today)["released"], 0)
+
+    def test_activity_switch_and_as_fallback(self):
+        """툴 내역이 비면 AS를 표시하고 사용자가 직접 선택한 원장은 빈 상태도 유지한다."""
+        for index, status in enumerate((ASTicket.Status.SHIPPED, ASTicket.Status.SHIPPED_UNREPAIRED,
+                                        ASTicket.Status.INBOUND)):
+            ASTicket.objects.create(
+                tool=self.tool, company=self.company, serial_number=f"SERIAL-{index}", status=status,
+                inbound_date=self.today, outbound_date=self.today if index < 2 else None,
+            )
+        self.client.force_login(self.worker)
+        response = self.client.get("/")
+        data = response.context["movements"]
+        self.assertEqual((data["source"], data["received"], data["released"]), ("as", 3, 2))
+        self.assertContains(response, "TW &amp; 1")
+        self.assertNotContains(response, "SERIAL-")
+        empty = self.client.get("/?activity=tool")
+        self.assertContains(empty, "최근 7일간 입출고가 없습니다.")
+        self.assertEqual(empty.context["movements"]["recent"], [])
+        for n in range(7):
+            Inventory.objects.create(date=self.today - timedelta(days=n), tool=self.tool, supplier=self.supplier)
+        self.assertEqual(len(portal_movements(self.worker, self.today)["recent"]), 5)
+        self.assertEqual(self.client.get("/?activity=as").context["movements"]["received"], 3)
+
+    def test_approval_required(self):
+        """비직원·비활성 계정·비로그인 요청은 거래처와 품목명을 조회하지 않는다."""
+        for user in (AnonymousUser(), get_user_model()(), get_user_model()(is_active=False, is_staff=True)):
+            with self.assertNumQueries(0):
+                self.assertEqual(portal_movements(user, self.today), {})

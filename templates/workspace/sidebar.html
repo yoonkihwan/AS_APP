@@ -1,0 +1,67 @@
+{% load static %}
+{# 포털과 모든 관리 사이트의 메뉴를 공유한다. 업무 이름은 첫 화면, 화살표는 세부 목록을 연다. #}
+<button class="work-open" type="button" aria-controls="nav-sidebar" aria-label="업무 메뉴 열기" aria-expanded="false">
+  <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+</button>
+<div class="work-shade" hidden></div>
+<aside id="nav-sidebar" class="work-aside" aria-label="업무 메뉴" data-workspace="{{ work.scope }}"
+       data-page="{{ work.route }}" data-results="{% for message in messages %}{{ message.extra_tags }} {% endfor %}">
+  <div class="work-brand">
+    <a href="{% url 'portal_view' %}">{% include "workspace/mark.html" %}사내 업무</a>
+    <button type="button" class="work-fold" aria-label="업무 메뉴 접기" title="업무 메뉴 접기">
+      <span class="material-symbols-outlined" aria-hidden="true">left_panel_close</span>
+    </button>
+  </div>
+  <nav class="work-scroll" aria-label="업무 전환">
+    <a class="work-home" href="{% url 'portal_view' %}"{% if work.current == "portal" %} aria-current="page"{% endif %}>
+      <span class="material-symbols-outlined" aria-hidden="true">space_dashboard</span>업무 현황판
+    </a>
+    <details class="work-stars"{% if work.favorites %} open{% endif %}>
+      <summary><span class="material-symbols-outlined" aria-hidden="true">star</span>즐겨찾기
+        <span class="material-symbols-outlined work-arrow" aria-hidden="true">expand_more</span>
+      </summary>
+      <div class="work-shortcuts" data-pins>{% for item in work.favorites %}
+        <a href="{{ item.url }}">{% if item.area != item.label %}<small>{{ item.area }}</small>{% endif %}{{ item.label }}</a>
+      {% endfor %}</div>
+      <p data-no-pins {% if work.favorites %}hidden{% endif %}>화면 제목 옆 별표를 눌러 추가하세요.</p>
+    </details>
+    <div class="work-nav">
+      {% for key, area in work.areas.items %}
+        <div class="work-group{% if key == work.current %} is-current{% endif %}" data-area-key="{{ key }}">
+          <div class="work-group-line">
+            <a class="work-landing" href="{{ area.url }}" title="{{ area.label }} 열기">
+              <span class="material-symbols-outlined" aria-hidden="true">{{ area.icon }}</span>{{ area.label }}
+            </a>
+            <button type="button" aria-label="{{ area.label }} 하위 메뉴" aria-expanded="{{ area.expanded|yesno:'true,false' }}"
+                    aria-controls="sub-{{ key }}">
+              <span class="material-symbols-outlined work-arrow" aria-hidden="true">expand_more</span>
+            </button>
+          </div>
+          <div class="work-tree" id="sub-{{ key }}">
+            {% for item in area.items_list %}
+              <a href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}</a>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </nav>
+  {# 계정과 세션 조작은 메뉴를 스크롤해도 고정한다. #}
+  <div class="work-account">
+    <span class="material-symbols-outlined work-avatar" aria-hidden="true">person</span>
+    <div class="work-person">
+      <strong>{{ request.user.get_full_name|default:request.user.get_username }}</strong>
+      {% if request.user.has_usable_password %}<a href="{% url 'admin:password_change' %}">비밀번호 변경</a>{% endif %}
+    </div>
+    <form id="logout-form" method="post" action="{% url 'portal_view' %}">
+      {% csrf_token %}
+      <input type="hidden" name="logout" value="1">
+      <button type="submit" class="logout-btn" title="로그아웃" aria-label="로그아웃">
+        <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+      </button>
+    </form>
+  </div>
+</aside>
+<script src="{% static 'as_app/js/sidebar.js' %}"></script>
+<script src="{% static 'as_app/js/workspace.js' %}" defer></script>
+<script src="{% static 'as_app/js/work_favorites.js' %}" defer></script>

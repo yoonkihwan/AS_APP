@@ -1,86 +1,149 @@
-/* 업무 전환 메뉴는 왼쪽 Unfold 메뉴의 열림 상태에 따라 본문 폭을 사용한다. */
-.work-head, .work-title, .work-portal {
-    --wk-bg:#fff; --wk-soft:#f7f8fb; --wk-line:#e3e6ec; --wk-text:#344159;
-    --wk-muted:#66748a; --wk-active:#7421cb; --wk-accent:#9031e4; --wk-tint:#f5efff;
-    --wk-star:#c27606; --wk-shadow:0 8px 24px #15203618; --wk-alert:#b74315;
-    font-size:14px; color:var(--wk-text); min-width:0;
+/* 포털과 관리 화면에서 같은 크기의 흰색 메뉴와 본문 여백을 쓴다. */
+:root {
+    color-scheme: light;
+    --work-width: 228px;
+    --work-indent: var(--work-width);
+    --work-navy: #0b4679;
+    --work-blue: #0b538c;
+    --work-text: #243951;
+    --work-muted: #5f7185;
+    --work-line: #dfe6ee;
+    --work-soft: #eef5fb;
+    --work-gap: 22px;
+    --work-font: "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", Arial, sans-serif;
 }
-.dark :is(.work-head,.work-title,.work-portal) {
-    --wk-bg:#101828; --wk-soft:#141e30; --wk-line:#303d50; --wk-text:#e3e8f2;
-    --wk-muted:#a6b3c7; --wk-active:#d6b4ff; --wk-accent:#b47afc; --wk-tint:#30244c;
-    --wk-star:#ffca64; --wk-shadow:0 8px 24px #0004; --wk-alert:#ffc080;
+#page:has(> .work-aside) > #main, .work-aside ~ .work-body {
+    margin-left: var(--work-indent);
+    min-width: 0;
+    width: calc(100% - var(--work-indent));
 }
-.work-head { border-bottom:1px solid var(--wk-line); background:var(--wk-bg); position:sticky; top:0; z-index:42 }
-html:has(.work-head) { scroll-padding-top:64px }
-.work-main,.work-title,.work-nav,.work-nav a,.work-home,.work-stars summary,.work-pin {
-    display:flex; align-items:center; flex-shrink:0;
+.work-aside, .work-aside *, .work-title, .work-open { box-sizing: border-box }
+.work-aside, .work-title, .work-open {
+    color: var(--work-text); font: 14px/1.5 var(--work-font); letter-spacing: -.02em;
+    text-align: left; -webkit-font-smoothing: antialiased;
 }
-.work-main { padding:0 16px; gap:12px }
-.work-head .material-symbols-outlined,.work-title .work-pin span { font-size:19px; line-height:1 }
-.work-head a,.work-portal a { text-decoration:none; color:inherit }
-.work-home,.work-pin { border-radius:6px; justify-content:center; width:32px; height:32px }
-.work-home { color:var(--wk-muted) }
-.work-nav { flex:1; min-width:0; overflow-x:auto; gap:6px; scrollbar-width:thin; padding:0 }
-.work-nav a { height:54px; padding:0 11px; font-weight:600; gap:7px; white-space:nowrap; position:relative }
-.work-nav a[aria-current],.work-nav a:hover { color:var(--wk-active) }
-.work-nav a[aria-current]::after {
-    content:""; border-radius:4px 4px 0 0; height:3px; background:var(--wk-accent);
-    position:absolute; left:5px; right:5px; bottom:0;
+.work-aside {
+    position: fixed; z-index: 55; inset: 0 auto 0 0; width: var(--work-width);
+    background: #fff; display: flex; flex-direction: column; border-right: 1px solid var(--work-line);
 }
-.work-title { padding-block:12px; min-height:56px; margin-bottom:6px }
-.work-title #header-inner>div:first-child { flex-grow:0; margin-right:6px }
-.work-title .work-pin { cursor:pointer; color:var(--wk-muted) }
-.work-title .work-pin[aria-pressed=true] { background:color-mix(in srgb, var(--wk-star) 11%, transparent) }
-.work-stars summary { cursor:pointer }
-.work-head [hidden],.work-title [hidden] { display:none!important }
-:is(.work-head,.work-portal,.work-title) :is(a,button,summary):focus-visible {
-    outline:2px solid var(--wk-accent); outline-offset:-2px; border-radius:6px;
+.work-aside [hidden], .work-title [hidden], .work-shade[hidden] { display: none !important }
+.work-aside a, .work-aside summary { text-decoration: none; color: inherit }
+.work-aside button, .work-open, .work-title .work-pin {
+    display: inline-flex; cursor: pointer; align-items: center; justify-content: center; flex: none;
+    border: 0; border-radius: 5px; color: var(--work-muted); background: transparent; padding: 0; width: 32px; height: 32px;
 }
-/* 현재 메뉴의 별은 저장 여부를 표시하고, 오른쪽 목록은 다른 업무에서도 열 수 있다. */
-.work-stars { position:relative; flex:none }
-.work-stars summary { list-style:none; font-weight:600; gap:6px; height:34px; padding:0 8px; border-radius:6px }
-.work-stars summary::-webkit-details-marker { display:none }
-.work-stars summary span:first-child,.work-title button.work-pin[aria-pressed=true] span {
-    color:var(--wk-star); font-variation-settings:'FILL' 1;
+:is(.work-aside, .work-title) :is(a,button,summary):focus-visible, .work-open:focus-visible {
+    outline: 2px solid #357bb7; outline-offset: -2px;
 }
-.work-stars[open] summary,.work-stars summary:hover,.work-title .work-pin:hover,.work-home:hover {
-    background:var(--wk-soft); color:var(--wk-active);
+:where(.work-aside, .work-title, .work-open) .material-symbols-outlined {
+    font-size: 19px; line-height: 1; font-weight: 400; user-select: none; flex: none;
 }
-.work-picker {
-    position:absolute; z-index:2; top:calc(100% + 7px); right:0; background:var(--wk-bg); padding:9px;
-    border:1px solid var(--wk-line); border-radius:10px; box-shadow:var(--wk-shadow); width:min(294px,90vw);
-    max-height:min(450px,65vh); overflow-y:auto;
+.work-aside button:hover, .work-open:hover, .work-title .work-pin:hover { background: var(--work-soft); color: var(--work-navy) }
+.work-brand {
+    display: flex; align-items: center; justify-content: space-between; flex: none;
+    height: 67px; padding: 0 13px 0 21px; border-bottom: 1px solid #e9eef4;
 }
-.work-picker strong { display:block; padding:7px 10px }
-.work-picker a,.work-shortcuts a { display:flex; align-items:center; gap:12px; padding:9px 10px; font-weight:600; border-radius:6px }
-.work-picker small,.work-shortcuts small { color:var(--wk-muted); font-weight:500; font-size:12px }
-.work-picker small { min-width:74px }
-.work-picker a:hover,.work-shortcuts a:hover { background:var(--wk-tint); color:var(--wk-active) }
-.work-picker p { padding:6px 10px 10px; line-height:1.6; font-size:13px; color:var(--wk-muted) }
-.work-title .work-message { font-size:13px; color:var(--wk-muted); margin-inline:6px }
-.work-title .work-message.error { color:var(--wk-alert) }
-/* 포털의 즐겨찾기는 등록된 메뉴가 있을 때만 한 줄씩 배치한다. */
-.work-portal { width:100%; text-align:left }
-.work-shortcuts {
-    display:flex; flex-wrap:wrap; gap:5px; align-items:center; background:var(--wk-bg);
-    margin-bottom:20px; border:1px solid var(--wk-line); border-radius:10px; padding:9px;
+.work-brand a { display: flex; align-items: center; gap: 10px; color: #10395e; font-size: 19px; font-weight: 750; letter-spacing: -.045em }
+.work-brand svg { flex: none }
+.work-brand .work-fold span { font-size: 20px }
+.work-scroll {
+    flex: 1; min-height: 0; padding: 15px 12px; overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: #b5c7d8 transparent;
 }
-.work-shortcuts strong { padding:0 10px }
-.work-shortcuts a { background:var(--wk-soft); font-size:13px; gap:7px }
-/* 노트북에서 보조 메뉴를 접지 않고, 작은 화면에서는 활성 업무까지 가로로 이동한다. */
-@media(max-width:1420px) {
-    .work-main { gap:7px }
-    .work-nav { gap:3px }
-    .work-nav a { padding:0 8px; gap:5px }
+.work-home, .work-stars summary, .work-group-line, .work-landing {
+    display: flex; align-items: center; min-height: 40px; border-radius: 6px;
 }
-@media(max-width:880px) {
-    .work-nav a .material-symbols-outlined,.work-stars summary span:not(:first-child) { display:none!important }
-    .work-main { padding:0 8px; gap:3px }
-    .work-nav a { padding:0 7px; height:46px; font-size:13px }
-    .work-title { padding-block:8px; margin-bottom:2px; min-height:48px }
-    .work-title .work-message { position:absolute; top:100%; z-index:10; background:var(--wk-bg); padding:5px }
-    .work-picker { max-width:calc(100vw - 16px) }
+.work-aside :is(.work-home,.work-stars summary,.work-landing) {
+    padding: 0 11px; gap: 11px; cursor: pointer; font-weight: 600; font-size: 14px;
+}
+.work-aside :is(.work-home,.work-stars summary,.work-group-line):hover { background: #f2f6fa }
+.work-stars { margin: 3px 0 11px; padding: 0 0 10px; border-bottom: 1px solid #e5ebf1 }
+.work-stars summary { list-style: none }
+.work-stars summary::-webkit-details-marker { display: none }
+.work-stars summary .work-arrow { margin-left: auto }
+.work-aside :is(.work-home,.work-stars summary,.work-landing) > span:first-child { color: #56738d; font-size: 19px }
+.work-aside .work-arrow { font-size: 18px; color: #728599 }
+.work-stars[open] .work-arrow, .work-group-line button[aria-expanded=true] .work-arrow { transform: rotate(180deg) }
+.work-stars [data-no-pins] { color: var(--work-muted); padding: 4px 10px 6px 41px; font-size: 12px; margin: 0; word-break: keep-all }
+.work-shortcuts a { display: block; font-size: 13px; color: #364e64; padding: 6px 8px 6px 18px; line-height: 1.5; border-radius: 4px; word-break: keep-all }
+.work-shortcuts small { display: inline-block; color: #5c7087; font-size: 11px; margin-right: 7px }
+.work-shortcuts a:hover { color: var(--work-navy); background: #f4f7fa }
+/* 업무명으로 기본 화면에 이동한다. 화살표만 누르면 작성 중인 화면을 그대로 두고 메뉴를 펼친다. */
+.work-group { margin-bottom: 4px }
+.work-aside .work-group .work-landing { flex: 1; padding-right: 0; white-space: nowrap }
+.work-group-line button { height: 38px; width: 40px }
+.work-group-line button:hover { background: #e3ecf4 }
+.work-aside :is(.work-home[aria-current], .is-current .work-group-line) {
+    background: var(--work-navy); color: white;
+}
+.work-aside .work-home[aria-current] > span:first-child,
+.work-aside .is-current .work-group-line .material-symbols-outlined { color: white }
+.work-aside .is-current .work-group-line button:hover { background: #ffffff20 }
+.work-tree { padding: 5px 0 6px 26px; position: relative }
+.work-tree::before {
+    content: ""; position: absolute; left: 20px; top: 9px; bottom: 13px; width: 1px; background: #dbe4ec;
+}
+.work-tree a {
+    display: flex; align-items: center; min-height: 33px; padding: 5px 6px 5px 16px;
+    position: relative; color: #475d72; font-size: 13px; border-radius: 4px;
+}
+.work-tree a::before {
+    content: ""; position: absolute; left: -6px; height: 1px; width: 11px; background: #dbe4ec;
+}
+.work-tree a:hover { color: var(--work-navy); background: #f4f7fa }
+.work-tree a[aria-current] { color: var(--work-blue); background: #eaf3fb; font-weight: 700 }
+.work-tree a[aria-current]::before { background: #3777a8 }
+.work-group:has([aria-expanded=false]) .work-tree { display: none }
+/* 계정과 로그아웃은 메뉴 하단에서 항상 쓸 수 있다. */
+.work-account { display: flex; gap: 10px; padding: 15px 14px 15px 18px; align-items: center; border-top: 1px solid var(--work-line) }
+.work-account .work-avatar {
+    background: var(--work-soft); color: var(--work-blue); display: grid; place-items: center;
+    border-radius: 50%; height: 34px; width: 34px; font-size: 20px;
+}
+.work-account form { margin: 0; padding: 0 }
+.work-person { flex: 1; min-width: 0 }
+.work-person strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px }
+.work-person a { color: var(--work-muted); font-size: 12px }
+.work-person a:hover { color: var(--work-blue); text-decoration: underline }
+/* 각 화면의 제목은 본문과 함께 스크롤한다. */
+.work-title {
+    display: flex; align-items: center; min-height: 67px; padding: 14px var(--work-gap);
+    gap: 6px; flex-wrap: wrap; min-width: 0;
+}
+.work-title h1 { color: #183854; font-size: 21px; line-height: 1.4; font-weight: 700; letter-spacing: -.04em; margin: 0; overflow-wrap: anywhere }
+.work-title .work-pin { width: 29px; height: 29px }
+.work-title .work-pin span { font-size: 20px }
+.work-title .work-pin[aria-pressed=true] span { font-variation-settings: 'FILL' 1; color: #b77a17 }
+.work-message,.work-title small { color: var(--work-muted); font-size: 12px }
+.work-message.error { color: #a5302c }
+/* 작은 화면에서는 메뉴를 서랍으로 열고 필요한 경우 노트북에서도 접을 수 있다. */
+.work-open { display: none; position: absolute; z-index: 43; left: 10px; top: 10px; width: 36px; height: 36px; color: var(--work-navy) }
+.work-open span { font-size: 23px }
+.work-shade { position: fixed; z-index: 54; inset: 0; background: rgba(11,33,53,.36) }
+@media(min-width:961px) {
+    html[data-menu-folded] { --work-indent: 0px }
+    html[data-menu-folded] .work-aside { display: none }
+    html[data-menu-folded] .work-open { display: inline-flex; top: 15px }
+    html[data-menu-folded] .work-title { padding-left: 54px }
+}
+@media(max-width:1200px) {
+    :root { --work-width: 216px; --work-gap: 16px }
+    .work-aside .work-group .work-landing { gap: 8px }
+    .work-group-line button { width: 34px }
+}
+@media(max-width:960px) {
+    :root { --work-width: min(274px,88vw); --work-indent: 0px; --work-gap: 13px }
+    .work-open { display: inline-flex }
+    .work-aside { display: none; z-index: 91 }
+    .work-shade { z-index: 90 }
+    html[data-menu-open] { overflow: hidden }
+    html[data-menu-open] .work-aside { display: flex; box-shadow: 10px 0 30px #0d263726 }
+    .work-title { padding: 10px var(--work-gap) 10px 53px; min-height: 56px }
+    .work-title h1 { font-size: 18px }
+    .work-tree a { min-height: 38px; font-size: 14px }
+    .work-message { position: absolute; top: 48px; z-index: 42; background: #fff; padding: 7px 10px }
 }
 @media print {
-    .work-head,.work-title .work-pin,.work-portal { display:none!important }
+    :root { --work-indent: 0px }
+    .work-aside,.work-open,.work-shade,.work-title .work-pin,.work-title .work-message { display: none !important }
 }

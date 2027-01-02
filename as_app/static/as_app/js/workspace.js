@@ -50,13 +50,6 @@
         return false;
     }
 
-    /** 휴대폰에서는 가로 메뉴 안에서만 활성 항목을 보이게 한다. */
-    function reveal(container, item) {
-        if (!item) return;
-        const diff = item.getBoundingClientRect().right - container.getBoundingClientRect().right;
-        if (diff > 0) container.scrollLeft += diff + 10;
-    }
-
     /** 전표·등록 양식의 수정만 보호한다. 목록 검색, 인쇄 선택과 자동 스캔 분기는 방해하지 않는다. */
     function markEdited(field) {
         const form = field.form;
@@ -104,7 +97,6 @@
         // 현재 GET 경로로 돌아가 저장한 견적이나 새 양식의 초기값을 다시 조회한다.
         location.replace(location.pathname + location.search);
     });
-    reveal(root.querySelector('.work-nav'), root.querySelector('.work-nav [aria-current]'));
     document.addEventListener('input', track);
     document.addEventListener('change', track);
     // Django 자동완성은 원래 선택 항목을 스크립트로 바꾸므로 전용 사용자 이벤트도 확인한다.

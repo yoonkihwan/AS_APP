@@ -1,39 +1,35 @@
 {% load static %}<!DOCTYPE html>
-<html lang="ko" class="dark">
-
+<html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>관리자 계정 등록</title>
-    <script src="{% static 'as_app/js/theme.js' %}"></script>
-    <link rel="stylesheet" href="{% static 'as_app/css/signup.css' %}">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>회원가입 · 사내 업무</title>
+    <link rel="stylesheet" href="{% static 'unfold/fonts/inter/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'as_app/css/portal.css' %}">
 </head>
-
-<body>
-    <div class="container">
-        <div class="signup-wrapper">
-            <h2>회원가입</h2>
-            <p class="subtitle">계정 생성 후 관리자 승인이 필요합니다.</p>
-            {# 가입 신청 결과는 입력 항목별로 표시한다. #}
-            <form method="post">
-                {% csrf_token %}
-                {% for field in form %}
-                <div class="input-group">
+<body class="account-page">
+    <main class="account-box account-signup">
+        <div class="account-brand">{% include "workspace/mark.html" %}사내 업무</div>
+        <h1>회원가입</h1>
+        <p class="account-help">계정을 신청한 뒤 관리자 승인을 받으면 로그인할 수 있습니다.</p>
+        {# 승인 전 신청·오류 안내는 기본 가입 폼의 검증 결과와 연결한다. #}
+        <form method="post">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            {% for field in form %}
+                <div class="account-field">
                     <label for="{{ field.id_for_label }}">{{ field.label }}</label>
                     {{ field }}
                     {% if field.help_text %}
-                    <div class="helptext">{{ field.help_text|safe }}</div>
+                        <div id="{{ field.id_for_label }}_helptext" class="helptext">{{ field.help_text|safe }}</div>
                     {% endif %}
-                    {% if field.errors %}
                     {{ field.errors }}
-                    {% endif %}
                 </div>
-                {% endfor %}
-                <button type="submit" class="signup-btn">계정 생성 신청</button>
-            </form>
-            <a href="/" class="back-link">포탈 돌아가기</a>
-        </div>
-    </div>
+            {% endfor %}
+            <button type="submit" class="account-submit signup-btn">계정 생성 신청</button>
+        </form>
+        <a class="account-link" href="{% url 'portal_view' %}">로그인으로 돌아가기</a>
+    </main>
 </body>
-
 </html>

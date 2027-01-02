@@ -2,22 +2,9 @@
 .preview-container {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 1rem;
 }
-
 .header-section {
-    margin-bottom: 2rem;
-}
-
-.page-title {
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: var(--text-color, #111827);
-    margin-bottom: 0.5rem;
-}
-
-.dark .page-title {
-    color: #f8fafc;
+    margin-bottom: 1rem;
 }
 
 .page-desc {
@@ -26,33 +13,19 @@
     line-height: 1.5;
 }
 
-.dark .page-desc {
-    color: #94a3b8;
-}
-
 .ticket-card {
     background: var(--color-bg, #ffffff);
-    border: 1px solid var(--border-color, #e2e8f0);
-    border-radius: 0.75rem;
+    border: 1px solid var(--border-color, #dce5ed);
+    border-radius: 6px;
     margin-bottom: 2rem;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 1px 2px rgba(16, 57, 94, .04);
     overflow: hidden;
-}
-
-.dark .ticket-card {
-    background: #1e293b;
-    border-color: #334155;
 }
 
 .ticket-header {
     padding: 1.25rem;
-    border-bottom: 1px solid var(--border-color, #e2e8f0);
+    border-bottom: 1px solid var(--border-color, #dce5ed);
     background: #f8fafc;
-}
-
-.dark .ticket-header {
-    background: #0f172a;
-    border-color: #334155;
 }
 
 .grid-3 {
@@ -72,15 +45,9 @@
     transition: border-color 0.15s;
 }
 
-.dark .form-input {
-    background: #0f172a;
-    border-color: #475569;
-    color: #e2e8f0;
-}
-
 .form-input:focus {
     outline: none;
-    border-color: #6366f1;
+    border-color: #0b4679;
 }
 
 .parts-table {
@@ -89,29 +56,19 @@
 }
 
 .parts-table th {
-    background: #f1f5f9;
+    background: #eff6fb;
     padding: 0.75rem 1rem;
     text-align: left;
     font-size: 0.75rem;
     font-weight: 600;
     color: #475569;
-    border-bottom: 1px solid #e2e8f0;
-}
-
-.dark .parts-table th {
-    background: #1e293b;
-    color: #94a3b8;
-    border-color: #334155;
+    border-bottom: 1px solid #dce5ed;
 }
 
 .parts-table td {
     padding: 0.75rem 1rem;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid #dce5ed;
     vertical-align: middle;
-}
-
-.dark .parts-table td {
-    border-color: #334155;
 }
 
 .w-20 {
@@ -149,10 +106,6 @@
     background: #fee2e2;
 }
 
-.dark .btn-icon:hover {
-    background: #7f1d1d;
-}
-
 .btn-add {
     background: none;
     border: 1px dashed #cbd5e1;
@@ -165,19 +118,10 @@
     transition: all 0.2s;
 }
 
-.dark .btn-add {
-    border-color: #475569;
-    color: #94a3b8;
-}
-
 .btn-add:hover {
-    border-color: #6366f1;
-    color: #6366f1;
-    background: #eef2ff;
-}
-
-.dark .btn-add:hover {
-    background: rgba(99, 102, 241, 0.1);
+    border-color: #0b4679;
+    color: #0b4679;
+    background: #eff6fb;
 }
 
 .action-bar {
@@ -186,16 +130,12 @@
     gap: 1rem;
     margin-top: 2rem;
     padding-top: 1rem;
-    border-top: 1px solid #e2e8f0;
-}
-
-.dark .action-bar {
-    border-color: #334155;
+    border-top: 1px solid #dce5ed;
 }
 
 .btn {
     padding: 0.625rem 1.5rem;
-    border-radius: 0.5rem;
+    border-radius: 4px;
     font-size: 0.875rem;
     font-weight: 600;
     cursor: pointer;
@@ -210,28 +150,27 @@
 .btn-cancel {
     background: #fff;
     border-color: #d1d5db;
-    color: #374151;
-}
-
-.dark .btn-cancel {
-    background: #1e293b;
-    border-color: #475569;
-    color: #cbd5e1;
+    color: #243951;
 }
 
 .btn-cancel:hover {
     background: #f3f4f6;
 }
 
-.dark .btn-cancel:hover {
-    background: #334155;
-}
-
 .btn-submit {
-    background: #6366f1;
+    background: #0b4679;
     color: #fff;
 }
 
 .btn-submit:hover {
-    background: #4f46e5;
+    background: #10395e;
+}
+
+/* 좁은 기기에서는 품목 표 내부만 좌우로 이동한다. */
+.preview-table-wrap { overflow-x: auto; }
+.preview-table-wrap table { min-width: 840px; }
+.ticket-card .form-input[readonly] { background: #f4f7fa; color: #526a80; }
+@media (max-width: 767px) {
+    .ticket-header .grid-3 { grid-template-columns: 1fr; }
+    .ticket-card > div:last-child { flex-wrap: wrap; gap: 1rem; }
 }

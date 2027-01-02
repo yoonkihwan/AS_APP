@@ -10,7 +10,7 @@
 .delivery .purchases [data-sum] { color:var(--link); margin-left:8px }
 .delivery .purchases [data-stock-row] .p-qty:invalid { border-color:var(--error) }
 .delivery .purchases .p-memo { display:grid; grid-template-columns:minmax(190px,1fr) 3fr; gap:15px }
-.delivery .purchases :is(#receiving,#history) { scroll-margin-top:90px; margin-top:24px }
+.delivery .purchases :is(#receiving,#history) { scroll-margin-top:16px; margin-top:20px }
 @media (max-width:760px) {
     .delivery .purchases .p-memo { grid-template-columns:1fr }
 }

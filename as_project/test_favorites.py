@@ -59,7 +59,7 @@ class WorkspaceFavoriteTests(TestCase):
         self.assertEqual(favorite_routes(request), [self.orders])
         self.assertEqual(favorite_routes(self.client.get("/inventory/").wsgi_request), [self.inbound])
 
-    def test_header_follows_permissions(self):
+    def test_sidebar_follows_permissions(self):
         """현재 계정에 허용된 업무만 표시하고 상세 거래의 경로 목록은 보내지 않는다."""
         self.client.force_login(self.worker)
         basic = self.client.get("/inventory/")

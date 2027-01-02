@@ -7,7 +7,7 @@ from django.contrib.auth import login as auth_login, logout as auth_logout
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 
-from .portal_status import portal_status
+from .portal_status import portal_movements, portal_status
 
 
 def signup_view(request):
@@ -92,6 +92,7 @@ def portal_view(request):
         'form': form,
         'recent_requests': recent_requests,
         'work_items': portal_status(request.user, today),
+        'movements': portal_movements(request.user, today, request.GET.get('activity')),
         'today': today,
         'delivery_review': getattr(settings, "DELIVERY_REVIEW", False),
         'private_catalog': getattr(settings, "PRIVATE_CATALOG_REVIEW", False),

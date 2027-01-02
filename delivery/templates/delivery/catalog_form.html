@@ -1,7 +1,6 @@
 {% extends "delivery/catalog_base.html" %}
 {% block catalog_content %}
 <!-- 매출처 추가, 매입처 연결·수정과 공용 품목 등록의 공통 입력 양식이다. -->
-<div class="d-block">{{ title }}</div>
 <form method="post">
   {% csrf_token %}
   {{ form.non_field_errors }}

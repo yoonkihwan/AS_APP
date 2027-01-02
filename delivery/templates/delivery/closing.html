@@ -28,7 +28,7 @@
     <option value="yes" {% if params.tax == 'yes' %}selected{% endif %}>발행 확인</option>
     <option value="free" {% if params.tax == 'free' %}selected{% endif %}>금액 없음</option>
   </select></label>
-  <label class="search">검색<input name="q" type="search" placeholder="품목, 시리얼, 문서번호" value="{{ params.q }}"></label>
+  <label class="search">검색<input name="q" type="search" placeholder="품목·S/N·문서번호" value="{{ params.q }}"></label>
   <button class="d-btn soft">조회</button><a href="{% url 'delivery:closing' %}" class="d-btn">초기화</a>
 </form>
 <section class="d-panel c-totals" aria-label="조회 결과 요약">

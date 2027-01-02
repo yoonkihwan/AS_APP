@@ -1,17 +1,17 @@
 {# 출고 목록은 출고일, 나머지는 입고일 기준으로 표시한다. #}
 <div class="dash-panel">
     <div class="dash-panel-header">
-        <span class="dash-panel-title">
-            <span class="material-icons-outlined" style="color: {{ color }};">{{ icon }}</span>
+        <h2 class="dash-panel-title">
+            <span class="material-symbols-outlined" aria-hidden="true">{{ icon }}</span>
             {{ title }}
             {% if tickets %}
-            <span class="dash-panel-badge" style="background: {{ color }};">{{ tickets|length }}</span>
+            <span class="dash-panel-badge">{{ tickets|length }}</span>
             {% endif %}
-        </span>
-        <a href="{% url list_url %}" class="dash-panel-link">전체 보기 →</a>
+        </h2>
+        <a href="{% url list_url %}" class="dash-panel-link">전체 보기</a>
     </div>
     {% if tickets %}
-    <table class="dash-table">
+    <div class="dash-table-wrap"><table class="dash-table">
         <thead>
             <tr>
                 <th>{% if outbound %}출고일{% else %}입고일{% endif %}</th>
@@ -33,10 +33,10 @@
             </tr>
             {% endfor %}
         </tbody>
-    </table>
+    </table></div>
     {% else %}
     <div class="dash-empty">
-        <span class="material-icons-outlined">{{ empty_icon }}</span>
+        <span class="material-symbols-outlined" aria-hidden="true">{{ empty_icon }}</span>
         {{ empty_label }}
     </div>
     {% endif %}

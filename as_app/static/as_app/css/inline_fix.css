@@ -54,19 +54,3 @@
 .field-tool .related-widget-wrapper {
     width: 100% !important;
 }
-
-/* ── 메인 레이아웃 여백 축소 (50px) ── */
-/* Unfold wrapper: div.px-4 > #content.container */
-#main>.px-4 {
-    padding-left: 50px !important;
-    padding-right: 50px !important;
-}
-
-@media (max-width: 767px) {
-
-    /* 모바일에서는 패딩을 줄여 공간 확보 */
-    #main>.px-4 {
-        padding-left: 1rem !important;
-        padding-right: 1rem !important;
-    }
-}

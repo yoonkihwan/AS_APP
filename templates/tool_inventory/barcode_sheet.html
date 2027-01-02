@@ -9,7 +9,6 @@
 
 {% block extrahead %}
 {{ block.super }}
-<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
 <link rel="stylesheet" href="{% static 'tool_inventory/css/barcode_sheet.css' %}">
 {% endblock %}
@@ -26,11 +25,12 @@
             <input type="text"
                    id="tool-search-input"
                    class="search-input"
+                   aria-label="품목명 검색"
                    placeholder="품목명 검색..."
                    autocomplete="off"
                    oninput="filterBySearch(this.value)">
             <button type="button" class="btn-primary" onclick="window.print()">
-                <span class="material-icons-outlined" style="font-size:1rem;">print</span> 인쇄
+                <span class="material-symbols-outlined" aria-hidden="true" style="font-size:1rem;">print</span> 인쇄
             </button>
         </div>
     </div>

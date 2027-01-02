@@ -1,141 +1,213 @@
-/* 직원용 첫 화면은 업무 바로가기, 즐겨찾기, 미처리 목록을 한 화면에 배치한다. */
-.staff-portal {
-    --portal-bg: #1e293b;
-    --portal-line: #334155;
-    --portal-muted: #a9b9d1;
-    --portal-link: #c4b5fd;
-    --portal-hover: #2e3151;
-    --portal-amount: #fdb76f;
-    align-items: flex-start;
-    word-break: keep-all;
+/* 업무 현황판의 콘텐츠 폭을 기준으로 메뉴를 접었을 때와 휴대폰에서 배치를 조정한다. */
+.staff-portal { min-width: 0 }
+.portal-content { container-type: inline-size }
+.portal-page {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 17px clamp(18px, 2.4vw, 40px) 36px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    --panel-pad: 22px;
+    --portal-in: #2e6da3;
+    --portal-out: #49a9ac;
 }
-html:not(.dark) .staff-portal {
-    --portal-bg: #fff;
-    --portal-line: #dfe5ed;
-    --portal-muted: #64748b;
-    --portal-link: #6d28d9;
-    --portal-hover: #f6f3ff;
-    --portal-amount: #ab480b;
-}
-.staff-portal .container { max-width: 1100px; min-width: 0; padding: clamp(24px, 6vh, 72px) 24px }
-.staff-portal .portal-heading, .status-heading {
+.portal-title, .panel-header, .history-title, .movement-graph figcaption {
     display: flex;
     align-items: center;
-    gap: 14px;
-    text-align: left;
-}
-.staff-portal .portal-heading { margin-bottom: 28px }
-.staff-portal .portal-heading > div:first-child { flex: 1 }
-.staff-portal h1 { margin: 0; font-size: 26px; line-height: 1.25 }
-.staff-portal .portal-heading p { margin: 6px 0 0; font-size: 14px; color: var(--portal-muted) }
-.staff-portal .portal-heading .user-wrapper {
-    margin: 0;
-    padding: 0;
-    border: 0;
-    box-shadow: none;
-    background: transparent;
-    gap: 14px;
-}
-.staff-portal .user-info { overflow-wrap: anywhere; font-size: 14px }
-.staff-portal .logout-btn { min-height: 36px; white-space: nowrap }
-.staff-portal .theme-toggle { position: static; width: 36px; height: 36px; border-radius: 8px }
-.staff-portal :focus-visible { outline: 2px solid var(--portal-link); outline-offset: 3px }
-
-/* 권한에 맞춘 세 개부터 여섯 개까지의 업무를 같은 폭으로 나열한다. */
-.staff-portal .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(144px, 1fr)); gap: 12px }
-.staff-portal .cards .card {
-    width: auto;
-    border-radius: 10px;
-    padding: 21px 6px;
     gap: 12px;
-    box-shadow: 0 1px 2px #00000008;
 }
-.staff-portal .card .title { font-size: 15px }
-.staff-portal .card .icon { margin: 0; display: flex; opacity: 1 }
-.staff-portal .card .icon svg { width: 32px; height: 32px }
-.staff-portal .card:hover { transform: translateY(-2px); border-color: var(--portal-link) }
-.staff-portal .work-shortcuts { margin-top: 14px }
-
-/* 상태와 집계 단위를 함께 표시하고, 링크를 누르면 해당 필터를 적용한 목록이 열린다. */
-.portal-status { margin-top: 30px }
-.status-heading { justify-content: space-between; margin: 0 0 12px }
-.status-heading h2 { margin: 0; font-size: 18px }
-.status-heading time { font-size: 13px; color: var(--portal-muted) }
-.work-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1px;
-    background: var(--portal-line);
-    padding: 1px;
-    border-radius: 10px;
+.portal-title h1, .portal-page h2, .portal-page h3 {
+    letter-spacing: -.025em;
+    font-weight: 700;
+    margin: 0;
+    color: var(--portal-heading);
+}
+.portal-title h1 { font-size: 23px }
+.portal-title form, .portal-title time, .panel-header .portal-action { margin-left: auto }
+.portal-title time {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    color: var(--portal-muted);
+}
+.staff-portal .material-symbols-outlined {
+    font-family: 'Material Symbols Outlined';
+    font-style: normal;
+    white-space: nowrap;
+    letter-spacing: normal;
+}
+.portal-page .material-symbols-outlined {
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1;
+}
+.portal-review {
+    color: #3b617f;
+    background: #e5eef6;
+    padding: 2px 8px;
+    font-size: 12px;
+    border-radius: 4px;
+}
+.portal-note { margin: 4px 0 0; color: var(--portal-muted); font-size: 13px }
+.portal-panel {
+    margin-top: 19px;
+    background: #fff;
+    border: 1px solid var(--portal-line);
+    box-shadow: 0 2px 3px #16334f05;
+    border-radius: 8px;
     overflow: hidden;
 }
-.work-grid-compact { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-.work-item {
-    display: flex;
+.panel-header { min-height: 56px; padding: 11px var(--panel-pad); border-bottom: 1px solid var(--portal-line) }
+.panel-header h2 { font-size: 17px }
+.panel-caption { color: var(--portal-muted); font-size: 13px }
+.portal-page .portal-action {
+    display: inline-flex;
     align-items: center;
-    gap: 10px;
-    background: var(--portal-bg);
-    padding: 22px;
+    justify-content: center;
+    gap: 4px;
+    padding: 5px 10px;
+    border: 1px solid #bfd1e0;
+    border-radius: 5px;
+    background: white;
+    font-weight: 500;
+    font-size: 13px;
+    color: var(--portal-main);
+}
+.portal-page .portal-action:hover { background: var(--portal-soft); border-color: #8eabc2 }
+.portal-page .portal-empty { text-align: center; color: var(--portal-muted); font-size: 13px; margin: 0 }
+
+/* 같은 미처리 업무라도 건수의 집계 대상과 기간은 함께 표시한다. */
+.work-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1px; background: var(--portal-line) }
+.work-grid-compact { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.portal-page .work-item { padding: 17px 18px; color: var(--portal-text); background: white }
+.portal-page .work-item:hover { color: var(--portal-main); background: #f8fbfe }
+.work-label { display: flex; align-items: center; justify-content: space-between; font-weight: 600; letter-spacing: -.025em }
+.work-label span { color: #7d95aa }
+.work-item:hover .work-label span { color: var(--portal-main) }
+.work-count { display: block; margin: 6px 0 3px; font-size: 13px; color: var(--portal-muted) }
+.work-count strong { margin-right: 5px; font-size: 27px; color: #73879a; line-height: 1.25; font-weight: 600 }
+.has-work .work-count strong { color: var(--portal-main) }
+.work-item small { display: block; color: var(--portal-muted); font-size: 12px }
+
+/* 장비별 입출고 비교. 숫자와 날짜는 막대 위아래에 따로 둔다. */
+.movement-body { display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 11fr) }
+.movement-body > * { min-width: 0; margin: 0; padding: 20px var(--panel-pad) 23px }
+.movement-graph { display: flex; flex-direction: column; border-right: 1px solid var(--portal-line); min-height: 275px }
+.movement-graph figcaption, .history-title { font-size: 13px; color: var(--portal-muted); min-height: 24px }
+.movement-graph figcaption > :first-child, .history-title h3 { font-size: 14px; font-weight: 600; color: var(--portal-text); margin-right: auto }
+.movement-graph b { color: var(--portal-text) }
+.legend-in:before, .legend-out:before {
+    content: "";
+    display: inline-block;
+    height: 9px;
+    width: 9px;
+    margin: 0 6px 0 0;
+    border-radius: 2px;
+}
+.legend-in:before, .bar-in { background: var(--portal-in) }
+.legend-out:before, .bar-out { background: var(--portal-out) }
+.movement-plot { position: relative; flex: 1; margin: 32px 0 28px 35px; font-size: 12px; color: var(--portal-muted) }
+.movement-empty { padding: 32px var(--panel-pad) }
+.movement-empty a { margin-left: 8px; white-space: nowrap }
+.movement-empty a:hover { text-decoration: underline }
+.plot-grid, .plot-days { position: absolute; inset: 0; display: flex }
+.plot-grid { flex-direction: column; justify-content: space-between }
+.plot-grid span { position: relative; border-top: 1px solid #e6edf2 }
+.plot-grid span:last-child { border-color: #c4d1dd }
+.plot-grid i { position: absolute; top: 0; right: calc(100% + 9px); transform: translateY(-50%); font-style: normal }
+.plot-day { position: relative; flex: 1; display: flex; justify-content: center; align-items: end; gap: 3px }
+.plot-day time { white-space: nowrap; position: absolute; top: calc(100% + 9px); left: 50%; transform: translateX(-50%) }
+.plot-bar { position: relative; width: min(16px, 32%); border-radius: 3px 3px 0 0 }
+/* 규모가 큰 날에도 다른 날짜의 소량 입출고를 구분하고 막대 숫자가 겹치지 않게 한다. */
+.movement-plot.high-volume { margin-left: 46px }
+.high-volume .plot-bar:has(span) { min-height: 1px }
+.high-volume .plot-bar span { display: none }
+.plot-bar span {
+    position: absolute;
+    bottom: calc(100% + 2px);
+    white-space: nowrap;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--portal-text);
+}
+
+/* 최근 입출고 표는 같은 품목과 업체끼리 합한 수량을 보여 준다. */
+.history-title a { display: flex; align-items: center; gap: 1px; font-size: 13px }
+.movement-history a:hover { text-decoration: underline }
+.movement-history table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 12px; font-size: 13px }
+.movement-history :is(th,td) {
+    padding: 9px 7px;
     text-align: left;
-    text-decoration: none;
-    color: inherit;
-    transition: background-color .15s;
+    border-bottom: 1px solid #e5edf4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
-.work-item:hover, .work-item:focus-visible { background: var(--portal-hover); color: var(--portal-link) }
-.staff-portal .work-item:focus-visible { outline-offset: -3px }
-.work-label { flex: 1; font-weight: 600; font-size: 15px }
-.work-label small { display: block; margin-top: 6px; color: var(--portal-muted); font-size: 13px; font-weight: 400 }
-.work-count { color: var(--portal-muted); font-size: 14px }
-.work-count strong {
-    color: var(--portal-muted);
-    font-size: 24px;
-    font-variant-numeric: tabular-nums;
-    margin-right: 4px;
-    overflow-wrap: anywhere;
-}
-.has-work .work-count strong { color: var(--portal-link) }
-.has-work[data-work=tax] strong, .has-work[data-work=partial] strong { color: var(--portal-amount) }
-.work-item svg { color: var(--portal-muted); flex-shrink: 0 }
+.movement-history th { background: var(--portal-soft); color: #50687f; font-weight: 600 }
+.movement-history tr:last-child td { border-bottom: none }
+.movement-history :is(th,td):is(:first-child,:nth-child(2)) { width: 62px; text-align: center }
+.movement-history :is(th,td):last-child { width: 62px; text-align: right; padding-right: 13px }
+.movement-history td a { font-weight: 500; color: var(--portal-text) }
+.movement-history td a:hover { color: var(--portal-main) }
+.flow-in, .flow-out { border-radius: 4px; padding: 2px 7px; font-size: 12px; font-weight: 500 }
+.flow-in { background: #eaf2fb; color: #225f91 }
+.flow-out { background: #e2f4f2; color: #166764 }
 
-/* 게시판은 기존 작성·답변 동작을 유지하고 키보드로도 펼칠 수 있게 한다. */
-.staff-portal .board-toggle-card, .staff-portal .board-panel { max-width: none; font: inherit }
-.staff-portal .board-toggle-card { padding: 18px 20px; border-radius: 10px; box-shadow: 0 1px 2px #00000008 }
-.staff-portal .board-toggle-card.open { border-radius: 10px 10px 0 0 }
-.staff-portal .board-toggle-header { justify-content: flex-start }
-.staff-portal .board-chevron { margin-left: auto }
-.staff-portal .board-panel:not(.open) { visibility: hidden }
-.staff-portal .board-panel.open { max-height: none; overflow-wrap: anywhere }
-
-/* 좁은 화면에서는 상태와 숫자를 위아래로 놓고 버튼 크기를 유지한다. */
-@media (max-width: 976px) {
-    .staff-portal .cards { grid-template-columns: repeat(3, minmax(0, 1fr)) }
-    .work-item { padding: 16px; gap: 6px }
-    .work-count strong { font-size: 21px }
+@container (max-width: 1120px) {
+    .portal-page { --panel-pad: 16px; padding-inline: 20px }
+    .portal-page .work-item { padding: 15px 12px }
+    .work-label { font-size: 13px }
+    .movement-body { grid-template-columns: minmax(0, 43fr) minmax(0, 57fr) }
+    .plot-bar { width: min(13px, 32%) }
 }
-@media (max-width: 760px) {
-    .staff-portal .container { padding: 22px 14px }
-    .staff-portal .portal-heading { flex-wrap: wrap; margin-bottom: 20px }
-    .staff-portal .user-wrapper { order: 1; width: 100%; justify-content: space-between }
-    .staff-portal h1 { font-size: 21px }
-    .staff-portal .cards { gap: 8px }
-    .staff-portal .cards .card { padding: 15px 6px; gap: 8px }
-    .staff-portal .card .title { font-size: 14px }
-    .staff-portal .card .icon svg { width: 24px; height: 24px }
-    .work-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-    .work-item { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 15px }
-    .work-label { grid-column: 1/-1; font-size: 14px }
-    .work-label small { margin-top: 4px; font-size: 12px }
-    .work-count { font-size: 13px }
-    .portal-status { margin-top: 22px }
-    .staff-portal .board-toggle-card { margin-top: 18px; padding: 14px }
-    body:not(.staff-portal) .container { padding: 50px 16px 20px; min-width: 0 }
-    body:not(.staff-portal) .theme-toggle { width: 38px; height: 38px; top: 12px; right: 14px }
-    body:not(.staff-portal) h1 { font-size: 24px; margin-bottom: 18px }
-    body:not(.staff-portal) .portal-heading { word-break: keep-all }
+@container (max-width: 944px) {
+    .work-grid:not(.work-grid-compact) { grid-template-columns: repeat(3, minmax(0,1fr)) }
+    .portal-page .work-item { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 13px 15px }
+    .work-label .material-symbols-outlined { display: none }
+    .work-count { grid-area: 1 / 2 / 3; margin: 0 }
+    .work-count strong { font-size: 23px }
+    .movement-body { grid-template-columns: 1fr }
+    .movement-graph { border-right: none; border-bottom: 1px solid var(--portal-line); min-height: 235px }
+    .movement-body > * { padding-block: 16px }
+    .movement-history :is(th,td) { padding-block: 8px }
 }
-@media (max-width: 430px) {
-    .staff-portal .cards.with-delivery { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-    .staff-portal .cards.with-delivery .card { flex-direction: row; justify-content: center }
-    .staff-portal .cards.with-delivery .card:last-child:nth-child(odd) { grid-column: 1/-1 }
+@media (min-width: 961px) {
+    html[data-menu-folded] .work-body :is(.portal-title,.portal-note) { padding-left: 36px }
+}
+@media (max-width: 960px) {
+    .portal-page { padding-top: 4px }
+    .portal-title { min-height: 51px; gap: 9px }
+    .work-body .portal-title { padding-left: 43px }
+    .portal-title h1 { font-size: 20px }
+}
+@container (max-width: 645px) {
+    .portal-page { --panel-pad: 13px; padding-inline: 12px; padding-bottom: 16px }
+    .portal-panel { margin-top: 13px }
+    .panel-header { min-height: 50px; padding-block: 9px; gap: 8px }
+    .panel-header h2 { font-size: 15px }
+    .work-grid:not(.work-grid-compact) { grid-template-columns: repeat(2, minmax(0,1fr)) }
+    .portal-page .work-item { padding: 12px }
+    .work-count strong { font-size: 20px }
+    .portal-note, .panel-caption, .portal-title time, .movement-graph figcaption { font-size: 12px }
+    .portal-title h1 { font-size: 18px }
+    .portal-title time .material-symbols-outlined { display: none }
+    .movement-plot { margin-left: 24px; font-size: 11px }
+    .movement-history :is(th,td):is(:first-child,:nth-child(2)) { width: 50px; padding: 6px 2px }
+    .movement-history :is(th,td):last-child { width: 42px; padding-inline: 3px 7px }
+    .movement-history table { font-size: 12px }
+    .movement-history :is(th,td) { padding-inline: 3px }
+    .movement-history th:nth-child(3) { width: 32% }
+    .flow-in, .flow-out { padding-inline: 5px }
+    .plot-bar span { font-size: 10px }
+}
+@container (max-width: 419px) {
+    .portal-page .work-item { display: block; padding: 10px 12px }
+    .work-count { margin-block: 3px }
+    .portal-title time { display: none }
+    .panel-header { gap: 6px }
+    .portal-page .portal-action { padding-inline: 7px; font-size: 12px }
+    .plot-day time { font-size: 10px }
 }

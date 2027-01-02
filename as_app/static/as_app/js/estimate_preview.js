@@ -18,14 +18,14 @@ function renderTickets() {
                 <td><input type="text" class="form-input" value="${inputValue(part.code)}" onchange="updatePart(${t_idx}, ${p_idx}, 'code', this.value)"></td>
                 <td><input type="number" class="form-input text-center w-20" value="${inputValue(part.quantity)}" min="1" onchange="updatePart(${t_idx}, ${p_idx}, 'quantity', this.value)"></td>
                 <td><input type="number" class="form-input text-right w-32" value="${inputValue(part.unit_price)}" min="0" onchange="updatePart(${t_idx}, ${p_idx}, 'unit_price', this.value)"></td>
-                <td class="text-right font-medium part-amount dark:text-gray-300" style="color: #334155;">${parseInt(part.amount).toLocaleString()}</td>
+                <td class="text-right font-medium part-amount" style="color: #334155;">${parseInt(part.amount).toLocaleString()}</td>
                 <td><input type="text" class="form-input" value="${inputValue(part.remark)}" onchange="updatePart(${t_idx}, ${p_idx}, 'remark', this.value)"></td>
                 <td class="text-center"><button type="button" class="btn-icon btn-danger" onclick="removePart(${t_idx}, ${p_idx})" title="삭제">❌</button></td>
             </tr>
         `).join('');
 
         if (ticket.parts.length === 0) {
-            partsHtml = `<tr><td colspan="7" class="text-center text-gray-400 py-4 dark:text-slate-500">부품 내역이 없습니다. 하단에서 항목을 추가하세요.</td></tr>`;
+            partsHtml = `<tr><td colspan="7" class="text-center text-gray-400 py-4">부품 내역이 없습니다. 하단에서 항목을 추가하세요.</td></tr>`;
         }
 
         let ticketHtml = `
@@ -46,7 +46,7 @@ function renderTickets() {
                         </div>
                     </div>
                 </div>
-                <div>
+                <div class="preview-table-wrap">
                     <table class="parts-table">
                         <thead>
                             <tr>
@@ -71,18 +71,18 @@ function renderTickets() {
                         </tfoot>
                     </table>
                 </div>
-                <div style="background: #f8fafc; padding: 1rem 1.25rem; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;" class="dark:bg-slate-900 dark:border-slate-700">
-                    <div style="font-size: 0.8rem; color: #64748b;" class="dark:text-slate-400">
+                <div style="background: #f8fafc; padding: 1rem 1.25rem; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+                    <div style="font-size: 0.8rem; color: #64748b;">
                         ※ ${ticket.is_free ? '무상 수리로 고객 청구액은 0원입니다.' : '최종네고가는 부가세 별도 공급가액입니다.'}
                     </div>
                     <div class="text-right">
-                        <div style="font-size: 0.875rem; color: #475569; margin-bottom: 0.5rem;" class="dark:text-slate-400">
+                        <div style="font-size: 0.875rem; color: #475569; margin-bottom: 0.5rem;">
                             <span>TOTAL: </span>
-                            <span style="display:inline-block; width:100px; font-weight: 700; color: #1e293b;" class="dark:text-slate-200">
+                            <span style="display:inline-block; width:100px; font-weight: 700; color: #1e293b;">
                                 ${parseInt(ticket.total_price).toLocaleString()}
                             </span>
                         </div>
-                        <div style="font-size: 1rem; font-weight: 700; color: #4f46e5;" class="dark:text-indigo-400">
+                        <div style="font-size: 1rem; font-weight: 700; color: #0b4679;">
                             최종네고가:
                             <input type="number" class="form-input" style="display:inline-block; width: 8rem; margin-left: 0.5rem; text-align: right; font-weight: 700;" min="0" step="1" ${ticket.is_free ? 'readonly' : ''} value="${inputValue(ticket.nego_price)}" onchange="updateTicket(${t_idx}, 'nego_price', this.value)">
                         </div>

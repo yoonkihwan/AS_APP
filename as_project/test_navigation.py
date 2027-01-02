@@ -3,10 +3,11 @@
 from django.contrib.auth import get_user_model
 from django.test import RequestFactory, TestCase
 from django.urls import resolve, reverse
+from django.utils.html import escape
 
 from master_data.models import Company
 
-from .navigation import sidebar_callback, site_header_callback, site_symbol_callback, site_title_callback
+from .navigation import MENUS, site_header_callback, site_symbol_callback, site_title_callback
 
 
 class NavigationTests(TestCase):
@@ -28,16 +29,23 @@ class NavigationTests(TestCase):
             self.assertEqual(site_title_callback(request), title)
             self.assertEqual(site_header_callback(request), header)
             self.assertEqual(site_symbol_callback(request), symbol)
-            groups = sidebar_callback(request)
-            self.assertEqual(groups[0]["items"][0]["link"], "/")
-            for group in groups:
-                for item in group["items"]:
-                    path = str(item["link"])
-                    with self.subTest(site=root, path=path):
-                        self.assertTrue(resolve(path).url_name)
-                        page = self.client.get(path, follow=True)
-                        self.assertEqual(page.status_code, 200)
-                        self.assertNotIn("/login/", page.request["PATH_INFO"])
+            key = root.strip("/")
+            screen = self.client.get(root, follow=True)
+            self.assertContains(screen, 'id="nav-sidebar"', count=1)
+            self.assertContains(screen, f'id="sub-{key}"', count=1)
+            self.assertContains(screen, 'class="work-home" href="/"')
+            self.assertNotContains(screen, 'id="theme-toggle"')
+            self.assertNotContains(screen, 'class="work-head"')
+            for route, label in MENUS[key].items():
+                path = reverse(route)
+                with self.subTest(site=root, path=path):
+                    self.assertEqual(resolve(path).view_name, route)
+                    self.assertContains(screen, f'href="{path}"')
+                    self.assertContains(screen, escape(label))
+                    page = self.client.get(path, follow=True)
+                    self.assertEqual(page.status_code, 200)
+                    self.assertNotIn("/login/", page.request["PATH_INFO"])
+                    self.assertContains(page, f'href="{path}" aria-current="page"')
 
     def test_shared_company_has_distinct_forms_and_tabs(self):
         """기준정보와 AS의 업체 메뉴에서 제목과 견적용 이름 노출 차이를 보존한다."""

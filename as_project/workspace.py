@@ -5,17 +5,7 @@ from django.urls import reverse
 from django.utils.crypto import salted_hmac
 
 from .favorites import favorite_routes
-from .navigation import MENUS, _site
-
-# 상단의 업무와 왼쪽 메뉴는 기존 사이트와 접근 권한을 그대로 사용한다.
-AREAS = {
-    "inventory": ("툴 입출고", "inventory_2", "tool_admin:index"),
-    "admin": ("AS 관리", "build", "admin:index"),
-    "delivery": ("납품 관리", "local_shipping", "delivery:status"),
-    "closing": ("완료 대장 · 월마감", "fact_check", "delivery:closing"),
-    "master": ("기준정보", "database", "master_data_admin:master_data_company_changelist"),
-    "sysadmin": ("시스템 관리", "admin_panel_settings", "sysadmin:auth_user_changelist"),
-}
+from .navigation import AREAS, MENUS, _site
 
 
 def _areas(request: HttpRequest) -> dict:
@@ -36,24 +26,14 @@ def _areas(request: HttpRequest) -> dict:
 def _menus(areas: dict) -> dict[str, dict]:
     """메뉴 이름은 서버에서 해석한다. 검색어나 문서 주소는 즐겨찾기에 넣지 않는다."""
     routes = {}
-    for key in areas:
-        for _, entries in MENUS[key]:
-            for label, icon, route in entries:
-                # 입출고의 기준정보 바로가기도 원래 사이트의 이름으로 구분한다.
-                owner = "master" if route.startswith("master_data_admin:") else key
-                if key == "closing" and route in routes:
-                    continue
-                routes[route] = dict(label=label, icon=icon, area=areas[owner]["label"], url=reverse(route))
-    if "delivery" in areas:
-        for name, label, icon in [
-            ("new", "새 견적 등록", "post_add"), ("customer_new", "매출처 등록", "domain_add"),
-            ("supplier_new", "매입처 등록", "add_business"), ("items", "공용 품목", "category"),
-        ]:
-            route = f"delivery:{name}"
-            routes[route] = dict(label=label, area=areas["delivery"]["label"], icon=icon, url=reverse(route))
-    if "admin" in areas:
-        history = "admin:as_app_as_documents"
-        routes[history] = dict(label="AS 문서 발행 이력", area="AS 관리", icon="history", url=reverse(history))
+    for key, area in areas.items():
+        labels = MENUS[key]
+        if key == "delivery":
+            # 업무 흐름 안에서 여는 등록 화면은 개인 바로가기에만 추가할 수 있다.
+            labels = {**labels, "delivery:new": "새 견적 등록", "delivery:customer_new": "매출처 등록",
+                      "delivery:supplier_new": "매입처 등록", "delivery:items": "공용 품목"}
+        for route, label in labels.items():
+            routes[route] = {"label": label, "area": area["label"], "url": reverse(route)}
     return routes
 
 
@@ -62,14 +42,41 @@ def allowed_routes(request: HttpRequest) -> dict[str, dict]:
     return _menus(_areas(request))
 
 
-def work_context(request: HttpRequest) -> dict:
+def _active_menu(route: str, section: str, current: str) -> str:
+    """상세·편집 화면에서는 돌아갈 업무 목록의 위치를 표시한다."""
+    if current in ("delivery", "closing") and section:
+        return f"delivery:{section}"
+    if route.endswith(("_change", "_history", "_delete", "_add")):
+        route = route.rsplit("_", 1)[0] + "_changelist"
+    # AS의 세부 분류를 편집하는 동안에도 해당 업무가 선택된 상태를 유지한다.
+    return {
+        "admin:as_app_estimateticket_estimate_preview": "admin:as_app_estimateticket_changelist",
+        "admin:master_data_brand_changelist": "admin:master_data_tool_changelist",
+        "admin:master_data_outsourcecompany_changelist": "admin:master_data_company_changelist",
+        "admin:master_data_companycategory_changelist": "admin:master_data_company_changelist",
+        "admin:as_app_repairpreset_changelist": "admin:as_app_part_changelist",
+    }.get(route, route)
+
+
+def _tree(areas: dict, routes: dict, current: str, route: str, section: str) -> None:
+    """각 업무의 세부 목록을 한 번만 표시하고 바로가기는 원래 업무 아래에 둔다."""
+    parent = _active_menu(route, section, current)
+    for key, area in areas.items():
+        area["expanded"] = key == current or (current == "portal" and key == "inventory")
+        area["items_list"] = [
+            {**routes[target], "active": target in (route, parent)} for target in MENUS[key]
+        ]
+
+
+def work_context(request: HttpRequest, section: str = "") -> dict:
     """허용된 업무와 즐겨찾기, 로그인별로 분리한 견적 보관 영역만 전달한다."""
     areas = _areas(request)
     if not areas:
         return {}
     route = request.resolver_match.view_name
-    current = _site(request)
+    current = "portal" if route == "portal_view" else _site(request)
     routes = _menus(areas)
+    _tree(areas, routes, current, route, section)
     favorites = [key for key in favorite_routes(request) if key in routes]
     scope = ""
     if "delivery" in areas:
@@ -78,6 +85,7 @@ def work_context(request: HttpRequest) -> dict:
         scope = f"as-work:{identity}"
     return {
         "scope": scope, "areas": areas, "current": current,
+        "dashboard_title": {"tool_admin:index": "툴 입출고 현황", "admin:index": "AS 현황"}.get(route),
         "route": route, "favorites": [routes[name] for name in favorites],
         "pin": routes.get(route), "pinned": route in favorites,
     }

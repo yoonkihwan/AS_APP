@@ -21,7 +21,7 @@ from delivery.models import PurchaseOrder, Quote, Receipt, Supplier
 def _menu(page: Page) -> None:
     """사이드바의 발주서 발행 메뉴에서 조회 조건을 초기화한다."""
     path = reverse("delivery:order_issues")
-    link = page.locator(f'#nav-sidebar a[href="{path}"]')
+    link = page.locator(f'#sub-delivery a[href="{path}"]')
     expect(link).to_contain_text("발주서 발행")
     link.click()
     expect(page).to_have_url(urljoin(page.url, path))

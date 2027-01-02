@@ -1,38 +1,30 @@
-<!-- ── ① KPI 카드 ── -->
+{# 수리 상태별 링크는 해당 조건으로 필터링한 통합 이력으로 연결한다. #}
 {% if kpi %}
-<div class="dash-grid dash-grid-5" style="margin-bottom: 1.5rem;">
+<section class="dash-counts dash-panel" aria-label="수리 진행 현황">
     {% for item in kpi %}
-    <a href="{{ item.link }}" style="text-decoration: none; color: inherit;">
-    <div class="kpi-card" style="cursor: pointer;">
-        <div class="kpi-icon" style="background: {{ item.color }};">
-            <span class="material-icons-outlined">{{ item.icon }}</span>
-        </div>
-        <div class="kpi-info">
-            <span class="kpi-label">{{ item.title }}</span>
-            <span class="kpi-metric">{{ item.metric }}<span style="font-size: 0.9rem; font-weight: 500;">건</span></span>
-            <span class="kpi-footer">{{ item.footer }}</span>
-        </div>
-    </div>
+    <a href="{{ item.link }}" class="kpi-card{% if forloop.first and item.metric %} overdue{% endif %}"
+       title="{{ item.footer }}">
+        <span class="kpi-label">
+            {{ item.title }}
+            <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+        </span>
+        <span class="kpi-metric">{{ item.metric }}<small>건</small></span>
     </a>
     {% endfor %}
-</div>
+</section>
 {% endif %}
 
-
-<!-- ── ② 수리 매출 요약 ── -->
+{# 수리 완료 후 실제로 출고한 건의 기간별 매출이다. #}
 {% if revenue_data %}
-<div class="dash-grid dash-grid-4" style="margin-bottom: 1.5rem;">
+<section class="dash-grid dash-revenue" aria-label="수리 매출">
     {% for item in revenue_data %}
-    <div class="kpi-card" style="padding: 1rem 1.25rem;">
-        <div class="kpi-icon" style="background: {{ item.color }}; width: 44px; height: 44px;">
-            <span class="material-icons-outlined" style="font-size: 24px;">{{ item.icon }}</span>
-        </div>
-        <div class="kpi-info" style="justify-content: center;">
-            <span class="kpi-label" style="font-size: 0.70rem;">{{ item.title }}</span>
-            <span class="kpi-metric" style="font-size: 1.35rem;">{{ item.amount }}<span
-                    style="font-size: 0.85rem; font-weight: 500; margin-left: 2px;">원</span></span>
-        </div>
+    <div class="dash-panel">
+        <span class="kpi-label">
+            <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
+            {{ item.title }}
+        </span>
+        <span class="kpi-metric">{{ item.amount }}<small>원</small></span>
     </div>
     {% endfor %}
-</div>
+</section>
 {% endif %}

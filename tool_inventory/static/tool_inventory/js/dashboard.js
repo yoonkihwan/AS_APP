@@ -35,6 +35,7 @@
         cb.type = 'checkbox';
         cb.className = 'todo-checkbox';
         cb.checked = isDone;
+        cb.setAttribute('aria-label', title + ' 완료');
 
         const span = document.createElement('span');
         span.className = 'todo-text' + (isDone ? ' done' : '');
@@ -44,7 +45,8 @@
         delBtn.type = 'button';
         delBtn.className = 'todo-delete';
         delBtn.title = '삭제';
-        delBtn.innerHTML = '<span class="material-icons-outlined" style="font-size:1.1rem;">close</span>';
+        delBtn.setAttribute('aria-label', title + ' 삭제');
+        delBtn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">close</span>';
 
         li.appendChild(cb);
         li.appendChild(span);

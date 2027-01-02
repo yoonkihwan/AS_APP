@@ -1,172 +1,67 @@
-/* AS 진행 상태별 카드와 장비 목록 */
-.kpi-label {
-    font-size: 0.75rem;
-    letter-spacing: 0.05em;
-}
-
-.dash-panel-title {
-    font-size: 0.9rem;
-}
-
-.dash-table th {
-    font-size: 0.7rem;
-    letter-spacing: 0.05em;
-}
-
-.dash-table td {
-    font-size: 0.8rem;
-}
-
-.dash-grid-5 {
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-}
-
-.dash-grid-3 {
-    grid-template-columns: 1fr;
-}
-
-@media (min-width: 1024px) {
-    .dash-grid-3 {
-        grid-template-columns: repeat(3, 1fr);
-    }
-}
-
-.kpi-footer {
-    font-size: 0.7rem;
-    color: var(--text-muted, #9ca3af);
-    margin-top: 2px;
-}
-
-/* ── 빠른 작업 버튼 ── */
-.quick-actions {
+/* 여섯 진행 상태는 한 줄에 정렬하고 작은 화면에서는 3열, 2열로 줄인다. */
+.dash-counts {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: 0.75rem;
-    margin: 1.5rem 0;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--dash-line);
 }
+.kpi-card {
+    display: grid;
+    gap: 6px;
+    padding: 16px;
+    background: #fff;
+    color: var(--dash-ink);
+    text-decoration: none;
+}
+.kpi-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 600;
+    gap: 5px;
+    font-size: 14px;
+    word-break: keep-all;
+}
+.kpi-card .material-symbols-outlined { font-size: 17px; color: #7793ae; }
+.kpi-metric {
+    font-size: 25px;
+    line-height: 1.3;
+    font-weight: 650;
+    color: var(--dash-navy);
+}
+.kpi-metric small { font-size: 13px; margin-left: 4px; color: var(--dash-note); font-weight: 500; }
+.kpi-card.overdue .kpi-metric { color: #a13e31; }
+.kpi-card:hover { background: #f6fafe; color: var(--dash-action); }
+.kpi-card:hover .material-symbols-outlined { color: var(--dash-action); }
 
-.quick-action-btn {
+/* 금액의 단위와 자리수를 비교하기 쉽도록 각 카드 오른쪽으로 정렬한다. */
+.dash-revenue { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 16px; }
+.dash-revenue .dash-panel {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    padding: 0.875rem 1.25rem;
-    background: var(--color-bg, #fff);
-    border: 1px solid var(--border-color, #e5e7eb);
-    border-radius: 0.75rem;
-    text-decoration: none;
-    color: var(--text-color, #374151);
-    font-weight: 600;
-    font-size: 0.875rem;
-    transition: all 0.15s ease;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 16px;
 }
-
-.quick-action-btn:hover {
-    border-color: #6366f1;
-    background: linear-gradient(135deg, rgba(99, 102, 241, 0.05), rgba(139, 92, 246, 0.05));
-    color: #6366f1;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 8px rgba(99, 102, 241, 0.12);
+.dash-revenue .kpi-label { gap: 8px; font-size: 13px; color: var(--dash-note); }
+.dash-revenue .kpi-metric { margin-left: auto; font-size: 21px; white-space: nowrap; }
+.dash-grid-3 .dash-table .text-muted { display: block; font-size: 12px; }
+.dash-grid-3 .dash-table :is(th,td) { padding-inline: 9px; }
+.dash-grid-3 .dash-table td:nth-child(2) { min-width: 61px; word-break: keep-all; }
+.dash-grid-3 .dash-table td:last-child { min-width: 84px; }
+@container (min-width: 1020px) {
+    .dash-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-
-.quick-action-btn .material-icons-outlined {
-    font-size: 22px;
-    color: #6366f1;
+@container (max-width: 930px) {
+    .dash-counts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .kpi-card { padding: 12px 14px; }
 }
-
-.dash-panel-title .material-icons-outlined {
-    font-size: 20px;
-}
-
-.dash-table .text-muted {
-    color: var(--text-muted, #9ca3af);
-    font-size: 0.75rem;
-}
-
-/* ── 상태 뱃지 ── */
-.status-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.2rem 0.6rem;
-    border-radius: 999px;
-    font-size: 0.7rem;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.status-inbound {
-    background: #dbeafe;
-    color: #1d4ed8;
-}
-
-.status-repaired {
-    background: #d1fae5;
-    color: #065f46;
-}
-
-.status-shipped {
-    background: #e0e7ff;
-    color: #4338ca;
-}
-
-.status-outsourced {
-    background: #fef3c7;
-    color: #92400e;
-}
-
-.status-disposed {
-    background: #fee2e2;
-    color: #991b1b;
-}
-
-.dash-empty .material-icons-outlined {
-    font-size: 40px;
-    display: block;
-    margin-bottom: 0.5rem;
-    opacity: 0.4;
-}
-
-/* ── 다크 모드 ── */
-.dark .quick-action-btn {
-    background: #1e293b;
-    border-color: #334155;
-}
-
-.dark .kpi-footer {
-    color: #94a3b8;
-}
-
-.dark .quick-action-btn {
-    color: #e2e8f0;
-}
-
-.dark .quick-action-btn:hover {
-    background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(139, 92, 246, 0.15));
-    border-color: #818cf8;
-    color: #a5b4fc;
-}
-
-.dark .status-inbound {
-    background: rgba(59, 130, 246, 0.2);
-    color: #93c5fd;
-}
-
-.dark .status-repaired {
-    background: rgba(16, 185, 129, 0.2);
-    color: #6ee7b7;
-}
-
-.dark .status-shipped {
-    background: rgba(99, 102, 241, 0.2);
-    color: #a5b4fc;
-}
-
-.dark .status-outsourced {
-    background: rgba(245, 158, 11, 0.2);
-    color: #fcd34d;
-}
-
-.dark .status-disposed {
-    background: rgba(239, 68, 68, 0.2);
-    color: #fca5a5;
+@container (max-width: 620px) {
+    .dash-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dash-revenue { grid-template-columns: minmax(0, 1fr); margin-top: 12px; gap: 6px; }
+    .dash-revenue .dash-panel { padding: 11px 12px; }
+    .kpi-card { padding: 10px 12px; }
+    .kpi-metric { font-size: 21px; }
+    .kpi-label { font-size: 13px; }
 }

@@ -1,6 +1,6 @@
 /* 화면 제목 옆의 별표로 이 계정의 메뉴를 추가하거나 해제한다. */
 (() => {
-    const root = document.querySelector('.work-head');
+    const root = document.querySelector('.work-aside');
     if (!root) return;
     const menu = root.querySelector('.work-stars');
     const button = document.querySelector('[data-pin]');
@@ -8,16 +8,6 @@
     const list = menu.querySelector('[data-pins]');
     let timer;
 
-    // 목록 밖을 누르거나 Escape를 입력하면 메뉴를 닫는다. 스캐너의 키는 가로채지 않는다.
-    document.addEventListener('click', event => {
-        if (!menu.contains(event.target)) menu.open = false;
-    });
-    menu.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && menu.open) {
-            menu.open = false;
-            menu.querySelector('summary').focus();
-        }
-    });
     if (!button) return;
     const route = root.dataset.page;
     const page = button.dataset;
@@ -31,8 +21,10 @@
             const area = document.createElement('small');
             area.textContent = page.area;
             entry.href = page.url;
-            entry.append(area, page.label);
+            if (page.area !== page.label) entry.append(area);
+            entry.append(page.label);
             list.append(entry);
+            menu.open = true;
         } else if (!pinned) link?.remove();
         menu.querySelector('[data-no-pins]').hidden = Boolean(list.children.length);
     }

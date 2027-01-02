@@ -34,14 +34,14 @@ def _remarks(content: str) -> str:
     if len(content) > 50 or len(lines) > 1:
         return format_html(
             '<div style="margin-top:6px;"><details style="cursor:pointer;">'
-            '<summary style="color:#a78bfa; outline:none; font-size:0.82rem;">'
-            '<strong>비고</strong> <span style="font-size:0.75rem;">▼</span></summary>'
-            '<div style="margin-top:4px; padding:6px 8px; background-color:rgba(167,139,250,0.08); '
+            '<summary style="color:#0b538c; font-size:0.82rem;">'
+            '<strong>비고</strong></summary>'
+            '<div style="margin-top:4px; padding:6px 8px; background-color:#eff6fb; '
             'border-radius:6px; font-size:0.82rem; line-height:1.5;">{}</div></details></div>',
             format_html_join(mark_safe("<br>"), "{}", ((line,) for line in lines)),
         )
     return format_html(
-        '<div style="margin-top:6px; padding:4px 8px; background-color:rgba(167,139,250,0.08); '
+        '<div style="margin-top:6px; padding:4px 8px; background-color:#eff6fb; '
         'border-radius:6px; font-size:0.82rem; line-height:1.5;"><strong>비고</strong>: {}</div>',
         content,
     )
@@ -235,16 +235,4 @@ class ASHistoryAdmin(
     def display_edit_button(self, obj):
         """통합 이력에서 티켓을 수정하는 주소를 제공한다."""
         url = reverse("admin:as_app_ashistory_change", args=[obj.pk])
-        return format_html(
-            '<a href="{}" style="'
-            "display:inline-flex; align-items:center; gap:4px; "
-            "padding:5px 12px; border-radius:6px; font-size:0.75rem; "
-            "font-weight:600; text-decoration:none; "
-            "background:#fff; color:#374151; border:1px solid #d1d5db; "
-            "transition:all .15s ease;"
-            '" '
-            "onmouseover=\"this.style.background='#f3f4f6'\" "
-            "onmouseout=\"this.style.background='#fff'\">"
-            "✏️ 상세/수정</a>",
-            url,
-        )
+        return format_html('<a href="{}" class="ticket-action-link">상세/수정</a>', url)

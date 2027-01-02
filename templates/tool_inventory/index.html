@@ -10,22 +10,20 @@
 
 {% block extrahead %}
 {{ block.super }}
-<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
 <link rel="stylesheet" href="{% static 'as_app/css/dashboard.css' %}">
 <link rel="stylesheet" href="{% static 'tool_inventory/css/dashboard.css' %}">
 {% endblock %}
 
 {% block content %}
 
-<!-- ① 상단 영역: 할 일 목록 + 퀵 리포트 카드 -->
-<div class="dash-grid dash-grid-2" style="margin-bottom: 1.5rem;">
-
-    {% include "tool_inventory/dashboard/todo.html" %}
-    {% include "tool_inventory/dashboard/reports.html" %}
-
+{# 할 일과 리포트, 최근 입출고를 가로 두 칸씩 정렬한다. #}
+<div class="dash-board">
+    <div class="dash-grid dash-grid-2">
+        {% include "tool_inventory/dashboard/todo.html" %}
+        {% include "tool_inventory/dashboard/reports.html" %}
+    </div>
+    {% include "tool_inventory/dashboard/recent.html" %}
 </div>
-
-{% include "tool_inventory/dashboard/recent.html" %}
 
 <script src="{% static 'tool_inventory/js/dashboard.js' %}"></script>
 <script src="{% static 'as_app/js/scanner.js' %}"></script>

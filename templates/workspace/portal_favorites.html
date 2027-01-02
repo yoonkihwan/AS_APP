@@ -1,7 +1,0 @@
-{# 다른 기기에서도 같은 계정의 즐겨찾기를 등록 순서대로 표시한다. #}
-<div class="work-portal">
-  <nav aria-label="내 즐겨찾기" class="work-shortcuts">
-    <strong>내 즐겨찾기</strong>
-    {% for item in work.favorites %}<a href="{{ item.url }}"><small>{{ item.area }}</small>{{ item.label }}</a>{% endfor %}
-  </nav>
-</div>

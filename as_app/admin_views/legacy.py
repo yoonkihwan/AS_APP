@@ -64,9 +64,7 @@ class OutsourcedTicketAdmin(
         return ticket_button(
             obj,
             "admin:as_app_outsourcedticket_outsource_single",
-            "📦 수리 의뢰 등록",
-            color="#f59e0b",
-            hover="#d97706",
+            "수리 의뢰 등록",
         )
 
     def get_urls(self):
@@ -188,7 +186,7 @@ class OutboundTicketAdmin(
     def display_outbound_button(self, obj):
         """목록에서 개별 출고 처리 버튼 표시"""
 
-        return ticket_button(obj, "admin:as_app_outboundticket_outbound_single", "📤 출고 등록")
+        return ticket_button(obj, "admin:as_app_outboundticket_outbound_single", "출고 등록")
 
     def get_urls(self):
         """관리자 권한 검사를 거치는 전용 경로를 기본 주소보다 먼저 등록한다."""

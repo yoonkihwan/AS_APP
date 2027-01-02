@@ -4,21 +4,21 @@
     <!-- 최근 입고 (그룹핑) -->
     <div class="dash-panel">
         <div class="dash-panel-header">
-            <span class="dash-panel-title">
-                <span class="material-icons-outlined" style="color: #10b981;">move_to_inbox</span>
+            <h2 class="dash-panel-title">
+                <span class="material-symbols-outlined" aria-hidden="true">move_to_inbox</span>
                 최근 입고된 장비
-            </span>
+            </h2>
             <a href="{% url 'tool_admin:tool_inventory_inventory_changelist' %}?status__exact=재고"
-                class="dash-panel-link">재고 전체 보기 →</a>
+                class="dash-panel-link">재고 전체 보기</a>
         </div>
         {% if recent_in %}
-        <table class="dash-table">
+        <div class="dash-table-wrap"><table class="dash-table">
             <thead>
                 <tr>
                     <th>입고일</th>
                     <th>품목명</th>
                     <th>매입처</th>
-                    <th style="text-align:center;">수량</th>
+                    <th>수량</th>
                 </tr>
             </thead>
             <tbody>
@@ -27,14 +27,14 @@
                     <td>{{ item.date|date:"Y-m-d" }}</td>
                     <td><strong>{{ item.tool__model_name }}</strong></td>
                     <td class="text-muted">{{ item.supplier__name|default:"-" }}</td>
-                    <td style="text-align:center; font-weight:600;">{{ item.count }}개</td>
+                    <td>{{ item.count }}개</td>
                 </tr>
                 {% endfor %}
             </tbody>
-        </table>
+        </table></div>
         {% else %}
         <div class="dash-empty">
-            <span class="material-icons-outlined">inbox</span>
+            <span class="material-symbols-outlined" aria-hidden="true">inbox</span>
             최근 입고된 내역이 없습니다.
         </div>
         {% endif %}
@@ -43,21 +43,21 @@
     <!-- 최근 출고 (그룹핑) -->
     <div class="dash-panel">
         <div class="dash-panel-header">
-            <span class="dash-panel-title">
-                <span class="material-icons-outlined" style="color: #3b82f6;">flight_takeoff</span>
+            <h2 class="dash-panel-title">
+                <span class="material-symbols-outlined" aria-hidden="true">outbox</span>
                 최근 출고된 장비
-            </span>
+            </h2>
             <a href="{% url 'tool_admin:tool_inventory_inventory_changelist' %}?status__exact=출고"
-                class="dash-panel-link">출고 내역 전체 보기 →</a>
+                class="dash-panel-link">출고 내역 전체 보기</a>
         </div>
         {% if recent_out %}
-        <table class="dash-table">
+        <div class="dash-table-wrap"><table class="dash-table">
             <thead>
                 <tr>
                     <th>출고일</th>
                     <th>품목명</th>
                     <th>출고 현장</th>
-                    <th style="text-align:center;">수량</th>
+                    <th>수량</th>
                 </tr>
             </thead>
             <tbody>
@@ -66,14 +66,14 @@
                     <td>{{ item.release_date|date:"Y-m-d" }}</td>
                     <td><strong>{{ item.tool__model_name }}</strong></td>
                     <td class="text-muted">{{ item.release_company__name|default:"-" }}</td>
-                    <td style="text-align:center; font-weight:600;">{{ item.count }}개</td>
+                    <td>{{ item.count }}개</td>
                 </tr>
                 {% endfor %}
             </tbody>
-        </table>
+        </table></div>
         {% else %}
         <div class="dash-empty">
-            <span class="material-icons-outlined">flight_land</span>
+            <span class="material-symbols-outlined" aria-hidden="true">outbox</span>
             최근 출고된 장비가 없습니다.
         </div>
         {% endif %}

@@ -51,18 +51,11 @@
                 transition: background 0.1s ease;
             }
             #result_list table tbody tr:hover {
-                background: rgba(99, 102, 241, 0.04) !important;
+                background: #f4f9fd !important;
             }
             #result_list table tbody tr.selected,
             #result_list table tbody tr.selected:hover {
-                background: rgba(99, 102, 241, 0.08) !important;
-            }
-            .dark #result_list table tbody tr:hover {
-                background: rgba(99, 102, 241, 0.1) !important;
-            }
-            .dark #result_list table tbody tr.selected,
-            .dark #result_list table tbody tr.selected:hover {
-                background: rgba(99, 102, 241, 0.18) !important;
+                background: #e4f1fb !important;
             }
         `;
         document.head.appendChild(style);

@@ -1,62 +1,13 @@
-<!-- 업체관리 탭 네비게이션 -->
-<div style="
-    margin-bottom: 20px;
-    border-bottom: 2px solid #e5e7eb;
-    display: flex;
-    gap: 0;
-">
-    <a href="{% url 'admin:master_data_company_changelist' %}" id="tab-company" style="
-            padding: 12px 24px;
-            font-size: 0.9rem;
-            font-weight: 600;
-            text-decoration: none;
-            border-bottom: 3px solid {% if active_tab == 'company' %}#6366f1{% else %}transparent{% endif %};
-            color: {% if active_tab == 'company' %}#4338ca{% else %}#6b7280{% endif %};
-            margin-bottom: -2px;
-            transition: all .2s ease;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-       "
-        onmouseover="if('{{ active_tab }}' !== 'company') { this.style.color='#4338ca'; this.style.borderBottomColor='#c7d2fe'; }"
-        onmouseout="if('{{ active_tab }}' !== 'company') { this.style.color='#6b7280'; this.style.borderBottomColor='transparent'; }">
-        <span class="material-symbols-outlined" style="font-size:1.1rem;">business</span>
-        매출처업체
+{% load static %}
+<link rel="stylesheet" href="{% static 'as_app/css/section_links.css' %}">
+<nav class="as-section-links" aria-label="업체 관리">
+    <a href="{% url 'admin:master_data_company_changelist' %}" id="tab-company"{% if active_tab == 'company' %} aria-current="page"{% endif %}>
+        <span class="material-symbols-outlined" aria-hidden="true">business</span>매출처업체
     </a>
-    <a href="{% url 'admin:master_data_outsourcecompany_changelist' %}" id="tab-outsource" style="
-            padding: 12px 24px;
-            font-size: 0.9rem;
-            font-weight: 600;
-            text-decoration: none;
-            border-bottom: 3px solid {% if active_tab == 'outsource' %}#6366f1{% else %}transparent{% endif %};
-            color: {% if active_tab == 'outsource' %}#4338ca{% else %}#6b7280{% endif %};
-            margin-bottom: -2px;
-            transition: all .2s ease;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-       "
-        onmouseover="if('{{ active_tab }}' !== 'outsource') { this.style.color='#4338ca'; this.style.borderBottomColor='#c7d2fe'; }"
-        onmouseout="if('{{ active_tab }}' !== 'outsource') { this.style.color='#6b7280'; this.style.borderBottomColor='transparent'; }">
-        <span class="material-symbols-outlined" style="font-size:1.1rem;">handshake</span>
-        의뢰업체
+    <a href="{% url 'admin:master_data_outsourcecompany_changelist' %}" id="tab-outsource"{% if active_tab == 'outsource' %} aria-current="page"{% endif %}>
+        <span class="material-symbols-outlined" aria-hidden="true">handshake</span>의뢰업체
     </a>
-    <a href="{% url 'admin:master_data_companycategory_changelist' %}" id="tab-category" style="
-            padding: 12px 24px;
-            font-size: 0.9rem;
-            font-weight: 600;
-            text-decoration: none;
-            border-bottom: 3px solid {% if active_tab == 'category' %}#6366f1{% else %}transparent{% endif %};
-            color: {% if active_tab == 'category' %}#4338ca{% else %}#6b7280{% endif %};
-            margin-bottom: -2px;
-            transition: all .2s ease;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-       "
-        onmouseover="if('{{ active_tab }}' !== 'category') { this.style.color='#4338ca'; this.style.borderBottomColor='#c7d2fe'; }"
-        onmouseout="if('{{ active_tab }}' !== 'category') { this.style.color='#6b7280'; this.style.borderBottomColor='transparent'; }">
-        <span class="material-symbols-outlined" style="font-size:1.1rem;">sell</span>
-        단가그룹
+    <a href="{% url 'admin:master_data_companycategory_changelist' %}" id="tab-category"{% if active_tab == 'category' %} aria-current="page"{% endif %}>
+        <span class="material-symbols-outlined" aria-hidden="true">sell</span>단가그룹
     </a>
-</div>
+</nav>

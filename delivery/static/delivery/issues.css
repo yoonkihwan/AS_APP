@@ -1,20 +1,19 @@
 /* 기존 AS 관리 테마의 표와 검색 도구를 사용하고 인쇄 작업을 한 줄에 모은다. */
-.delivery .issue-heading { margin-bottom:16px; color:var(--muted) }
-.delivery .issue-filters label:first-child { min-width:min(100%, 230px) }
-.delivery .issue-filters label:not(.search) { min-width:130px }
+.delivery .issue-heading { margin-bottom:10px; color:var(--muted); font-size:13px }
+.delivery .issue-filters label:not(.search) { min-width:122px }
+.delivery .issue-filters label:first-child { min-width:min(100%, 220px) }
 .delivery .issue-filters .search { flex:1.5 }
-.delivery .issue-table :is(td,th) { padding:11px }
+.delivery .issue-table :is(td,th) { padding:9px 10px }
 .delivery .issue-table .d-row { gap:6px; flex-wrap:nowrap }
 .delivery .issue-table td:last-child { width:1% }
 .delivery .issue-table td:last-child small { display:inline-block; margin-top:5px }
 .delivery .issue-table td:first-child input:disabled { opacity:.35; cursor:not-allowed }
 .delivery .issue-table .d-badge { margin-bottom:3px }
 .delivery .issue-table a:has(.d-badge):hover .d-badge { text-decoration:underline }
-.delivery .issue-pending,.delivery .issue-issued { margin-top:12px; margin-bottom:24px }
-.delivery #issued { scroll-margin-top:82px }
+.delivery .issue-pending,.delivery .issue-issued { margin-top:8px; margin-bottom:18px }
+.delivery #issued { scroll-margin-top:16px }
 /* 휴대폰에서는 표를 거래별로 묶어 문서 번호와 인쇄 버튼을 바로 찾게 한다. */
-@media(max-width:760px) {
-    .delivery .issue-filters label:first-child { flex-basis:100% }
+@container delivery (max-width:735px) {
     .delivery .issue-table, .delivery .issue-table tbody { display:block }
     .delivery .issue-table thead { display:none }
     .delivery .issue-table thead:has(input) { display:block; padding:8px 12px; border-bottom:1px solid var(--line) }

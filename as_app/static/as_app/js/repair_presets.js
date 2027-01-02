@@ -20,35 +20,15 @@ document.addEventListener('DOMContentLoaded', function() {
     // ── 프리셋 컨테이너 생성 ──
     const container = document.createElement('div');
     container.id = 'preset-container';
-    container.style.cssText = 'margin-bottom:16px; padding:16px; background:linear-gradient(135deg, #f8f7ff 0%, #f0eeff 100%); border-radius:10px; border:1px solid #e0ddf5;';
-
-    // 다크모드 대응
-    if (document.documentElement.classList.contains('dark')) {
-        container.style.background = 'linear-gradient(135deg, #1e1b4b 0%, #1e2040 100%)';
-        container.style.borderColor = '#312e81';
-    }
 
     // 작업 제목
     const header = document.createElement('div');
-    header.style.cssText = 'font-size:0.85rem; font-weight:700; color:#4338ca; margin-bottom:10px; display:flex; align-items:center; gap:6px; flex-wrap: wrap; justify-content: space-between;';
-    header.innerHTML = '<div>📦 수리 세트 빠른 적용 <span style="font-weight:400; color:#6b7280; font-size:0.78rem;">(여러 개 선택 가능 · 공임은 최고가 자동 선택)</span></div>';
+    header.innerHTML = '<div>수리 세트 빠른 적용 <span>(여러 개 선택 가능 · 공임은 최고가 자동 선택)</span></div>';
 
     // 초기화 버튼을 헤더 우측으로 배치
     const resetBtn = document.createElement('button');
     resetBtn.type = 'button';
     resetBtn.textContent = '✕ 전체 해제';
-    resetBtn.style.cssText = 'padding:6px 12px; border-radius:6px; border:1px solid #d1d5db; background:#fff; color:#6b7280; font-size:0.75rem; font-weight:600; cursor:pointer; transition:all .2s ease; margin-left: auto;';
-
-    resetBtn.addEventListener('mouseenter', function() { this.style.background = '#f3f4f6'; });
-    resetBtn.addEventListener('mouseleave', function() { this.style.background = '#fff'; });
-
-    if (document.documentElement.classList.contains('dark')) {
-        resetBtn.style.background = '#1e293b';
-        resetBtn.style.borderColor = '#475569';
-        resetBtn.style.color = '#94a3b8';
-        resetBtn.addEventListener('mouseenter', function() { this.style.background = '#334155'; });
-        resetBtn.addEventListener('mouseleave', function() { this.style.background = '#1e293b'; });
-    }
     header.appendChild(resetBtn);
     container.appendChild(header);
 
@@ -114,25 +94,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // ── 테이블 영역 생성 ──
     const presetTable = document.createElement('table');
-    presetTable.style.cssText = 'width:100%; border-collapse:collapse; background:#fff; border-radius:8px; overflow:hidden; border:1px solid #e5e7eb; margin-bottom: 5px;';
-    if (document.documentElement.classList.contains('dark')) {
-        presetTable.style.background = '#1e293b';
-        presetTable.style.borderColor = '#334155';
-    }
-
     const tHead = document.createElement('thead');
-    tHead.innerHTML = `
-        <tr style="background:#f9fafb; border-bottom:1px solid #e5e7eb;">
-            <th style="width:50px; text-align:center; padding:10px; font-size:0.75rem; color:#6b7280; font-weight:600;">선택</th>
-            <th style="padding:10px; text-align:left; font-size:0.75rem; color:#6b7280; font-weight:600;">수리 세트명</th>
-            <th style="width:120px; text-align:right; padding:10px; font-size:0.75rem; color:#6b7280; font-weight:600;">합계 금액</th>
-        </tr>
-    `;
-    if (document.documentElement.classList.contains('dark')) {
-        tHead.querySelector('tr').style.background = '#1a2332';
-        tHead.querySelector('tr').style.borderColor = '#334155';
-        tHead.querySelectorAll('th').forEach(th => th.style.color = '#94a3b8');
-    }
+    tHead.innerHTML = '<tr><th>선택</th><th>수리 세트명</th><th>합계 금액</th></tr>';
     presetTable.appendChild(tHead);
 
     const tBody = document.createElement('tbody');
@@ -141,56 +104,32 @@ document.addEventListener('DOMContentLoaded', function() {
     // ── 세트 행 일괄 렌더링 ──
     presets.forEach(function(preset) {
         const tr = document.createElement('tr');
-        tr.style.cssText = 'border-bottom:1px solid #f3f4f6; cursor:pointer; transition:background 0.15s ease;';
-        if (document.documentElement.classList.contains('dark')) {
-            tr.style.borderColor = '#334155';
-            tr.style.color = '#cbd5e1';
-        }
-
         const tdCheck = document.createElement('td');
-        tdCheck.style.cssText = 'text-align:center; padding:8px 10px;';
         const checkbox = document.createElement('input');
         checkbox.type = 'checkbox';
         checkbox.dataset.presetId = preset.id;
-        checkbox.style.cssText = 'width:18px; height:18px; accent-color:#6366f1; cursor:pointer; pointer-events: none;';
+        checkbox.setAttribute('aria-label', preset.name);
         tdCheck.appendChild(checkbox);
 
         const tdName = document.createElement('td');
-        tdName.style.cssText = 'padding:8px 10px; font-size:0.85rem; font-weight:600; color:#4338ca;';
         tdName.textContent = preset.name;
-        if (document.documentElement.classList.contains('dark')) tdName.style.color = '#a5b4fc';
 
         const tdPrice = document.createElement('td');
-        tdPrice.style.cssText = 'padding:8px 10px; text-align:right; font-size:0.85rem; font-weight:600; font-variant-numeric:tabular-nums;';
         tdPrice.textContent = preset.total_price.toLocaleString() + '원';
-        if (document.documentElement.classList.contains('dark')) tdPrice.style.color = '#cbd5e1';
 
         tr.appendChild(tdCheck);
         tr.appendChild(tdName);
         tr.appendChild(tdPrice);
 
-        // hover 상태
-        tr.addEventListener('mouseenter', function() {
-            if (!checkbox.checked) {
-                this.style.background = 'rgba(99, 102, 241, 0.04)';
-            }
-        });
-        tr.addEventListener('mouseleave', function() {
-            if (!checkbox.checked) {
-                this.style.background = 'transparent';
-            }
-        });
-
         // 클릭으로 토글
         tr.addEventListener('click', function(e) {
-            checkbox.checked = !checkbox.checked;
+            // 체크박스 자체를 눌렀을 때는 브라우저가 이미 선택을 반전했다.
+            if (e.target !== checkbox) checkbox.checked = !checkbox.checked;
 
             if (checkbox.checked) {
                 activePresets.add(preset.id);
-                this.style.background = document.documentElement.classList.contains('dark') ? 'rgba(99, 102, 241, 0.12)' : 'rgba(99, 102, 241, 0.08)';
             } else {
                 activePresets.delete(preset.id);
-                this.style.background = 'rgba(99, 102, 241, 0.04)';
             }
             applyActivePresets();
         });
@@ -202,7 +141,6 @@ document.addEventListener('DOMContentLoaded', function() {
     resetBtn.addEventListener('click', function() {
         activePresets.clear();
         tBody.querySelectorAll('tr').forEach(tr => {
-            tr.style.background = 'transparent';
             const cb = tr.querySelector('input[type="checkbox"]');
             if (cb) cb.checked = false;
         });

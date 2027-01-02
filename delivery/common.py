@@ -5,7 +5,6 @@ from functools import wraps
 from django.contrib import admin
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
-from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
@@ -30,12 +29,8 @@ def delivery_view(view):
 
 
 def render_page(request, template, context, *, title, section="status"):
-    """현재 업무의 메뉴를 강조하고 기존 Unfold 테마와 사용자 설정을 따른다."""
+    """공통 사이드바가 현재 업무를 표시하도록 목록 이름을 전달한다."""
     base = admin.site.each_context(request)
-    route = reverse(f"delivery:{section}")
-    for group in base.get("sidebar_navigation", []):
-        for item in group.get("items", []):
-            item["active"] = str(item["link"]) == route
     return render(request, template, {
         **base, "today": timezone.localdate(), "section": section, "title": title,
         "environment": ("납품 검토용", "info"), "review_forms": review_forms_enabled(), **context,

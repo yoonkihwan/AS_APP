@@ -21,7 +21,12 @@ from delivery.models import Quote, Statement
 def _menu(page: Page, route: str) -> None:
     """상세 화면의 업무 버튼과 구분해 실제 사이드바 링크를 연다."""
     path = reverse(f"delivery:{route}")
-    page.locator(f'#nav-sidebar a[href="{path}"]').click()
+    group = "closing" if route == "closing" else "delivery"
+    page.wait_for_load_state("domcontentloaded")
+    disclosure = page.locator(f'[aria-controls="sub-{group}"]')
+    if disclosure.get_attribute("aria-expanded") == "false":
+        disclosure.click()
+    page.locator(f'#sub-{group} a[href="{path}"]').click()
     expect(page).to_have_url(urljoin(page.url, path))
 
 

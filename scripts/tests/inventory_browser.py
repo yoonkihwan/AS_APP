@@ -153,11 +153,15 @@ def scan(page, code):
 def dashboards(page, master_url):
     """포털과 두 대시보드에서 업무 연결, 할 일 입력란, 재고 화면 진입을 검사한다."""
     page.goto(BASE + "/")
-    page.locator("#theme-toggle").click()
-    expect(page.locator("html")).to_have_class("dark")
+    # 기존 기기의 어두운 테마 설정과 운영체제 설정 모두 무시한다.
+    page.emulate_media(color_scheme="dark")
+    page.evaluate("localStorage.setItem('adminTheme', JSON.stringify('dark'))")
+    page.reload()
+    expect(page.locator("#theme-toggle, html.dark")).to_have_count(0)
     page.locator("#board-toggle").click()
     expect(page.locator("#board-panel.open")).to_be_visible()
-    page.locator(".card.as-app").click()
+    page.locator('.work-landing[href="/admin/"]').click()
+    expect(page.locator("html.dark")).to_have_count(0)
     expect(page.locator(".dash-grid-3 .dash-panel")).to_have_count(3)
     # AS 입고는 장비 입고와 스크립트 로딩 순서가 다르다. 한글 입력도 영문으로 복원해야 한다.
     page.goto(BASE + AS_INBOUND)

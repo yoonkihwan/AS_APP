@@ -1,342 +1,149 @@
-/* ──────────────────────────────────────────────
-   Multi-Select Filter Bar — AS 관리 복합 필터
-   Unfold Admin 다크/라이트 테마 호환 스타일링
-   ────────────────────────────────────────────── */
-
-/* ── 필터 바 컨테이너 ── */
+/* AS 이력·상태·정산에서 검색과 필터가 같은 너비의 열을 공유한다. */
 .search-layout {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    width: 100%;
+    container-type: inline-size;
     min-width: 0;
-}
-
-.search-layout__search {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
     width: 100%;
-    max-width: 420px;
-    min-width: 0;
+    color: #243951;
 }
-
-.search-layout__label {
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: #64748b;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+.search-layout__fields {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 10px 14px;
+    align-items: start;
 }
-
-[data-theme="dark"] .search-layout__label,
-.dark .search-layout__label {
-    color: #94a3b8;
-}
-
-.search-layout__search #toolbar,
-.search-layout__search #changelist-search {
-    width: 100%;
-    min-width: 0;
-}
-
-.search-layout__search #changelist-search > div {
-    width: 100% !important;
-    min-height: 44px;
-    border-radius: 8px;
-    box-shadow: none;
-}
-
-.search-layout__search #searchbar {
-    padding-top: 10px;
-    padding-bottom: 10px;
-}
-
-.search-layout__filters {
-    width: 100%;
-    min-width: 0;
-}
-
-.search-layout__filters .filter-bar {
-    margin-bottom: 0;
-}
-
-.search-layout__filters .filter-pills {
-    padding-left: 0;
-    padding-right: 0;
-}
-
-.filter-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 12px;
-    padding: 16px 20px;
-    margin-bottom: 12px;
-    border-radius: 10px;
-    background: var(--color-bg-light, #f8fafc);
-    border: 1px solid var(--color-border-light, #e2e8f0);
-    transition: all 0.2s ease;
-}
-
-/* 다크모드 대응 */
-[data-theme="dark"] .filter-bar,
-.dark .filter-bar {
-    background: rgba(30, 41, 59, 0.6);
-    border-color: rgba(71, 85, 105, 0.5);
-}
-
-/* ── 개별 필터 래퍼 ── */
-.filter-bar__item {
-    display: flex;
-    flex-direction: column;
+.search-layout__search, .filter-bar__item {
+    display: grid;
     gap: 4px;
-    min-width: 160px;
-    flex: 1 1 160px;
-    max-width: 260px;
-    position: relative;
+    min-width: 0;
+    grid-column: span 3;
 }
-
-.filter-bar__item--date {
-    min-width: 280px;
-    max-width: 340px;
-    flex: 1 1 280px;
-}
-
-.filter-bar__label {
-    font-size: 0.72rem;
+.search-layout__label, .filter-bar__label {
+    font-size: 13px;
+    line-height: 18px;
     font-weight: 600;
-    color: #64748b;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    color: #405970;
 }
-
-[data-theme="dark"] .filter-bar__label,
-.dark .filter-bar__label {
-    color: #94a3b8;
+.search-layout__search :is(#toolbar, #changelist-search),
+.search-layout__search #changelist-search > div {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
 }
-
-/* ── 날짜 범위 필터 ── */
-.filter-date-range {
+.search-layout__search #changelist-search > div {
+    border-color: #cad7e3;
+    border-radius: 4px;
+    box-shadow: none;
+    height: 35px;
+}
+.search-layout__search #searchbar { font-size: 13px; padding-block: 5px; }
+.search-layout :is(button, input, a):focus-visible {
+    outline: 2px solid #0b538c;
+    outline-offset: 1px;
+}
+.search-layout #searchbar:focus-visible { outline: none; }
+.search-layout__search #changelist-search > div:focus-within {
+    outline: 2px solid #0b538c;
+    outline-offset: -1px;
+}
+.filter-bar, #filter-bar-form { display: contents; }
+.filter-bar__item--date { grid-column: span 4; }
+.filter-bar__item--date ~ .filter-bar__item:not(.filter-bar__item--date) { grid-column: span 2; }
+.filter-date-range, .filter-date-range__presets, .filter-bar__actions, .filter-pills, .filter-pill {
     display: flex;
     align-items: center;
     gap: 6px;
 }
-
+.filter-date-range, .filter-dropdown { min-width: 0; }
 .filter-date-range input[type="date"] {
     flex: 1;
-    padding: 6px 8px;
-    font-size: 0.82rem;
-    border: 1px solid #d1d5db;
-    border-radius: 6px;
-    background: #fff;
-    color: #374151;
-    outline: none;
-    transition: border-color 0.15s ease;
-}
-
-.filter-date-range input[type="date"]:focus {
-    border-color: #7c3aed;
-    box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.15);
-}
-
-[data-theme="dark"] .filter-date-range input[type="date"],
-.dark .filter-date-range input[type="date"] {
-    background: rgba(30, 41, 59, 0.8);
-    border-color: #475569;
-    color: #e2e8f0;
-}
-
-.filter-date-range__separator {
-    color: #9ca3af;
-    font-size: 0.82rem;
-    flex-shrink: 0;
-}
-
-/* 빠른 날짜 선택 (최근 1주/1개월 등) */
-.filter-date-range__presets {
-    display: flex;
-    gap: 4px;
-    margin-top: 4px;
-}
-
-.filter-date-range__preset-btn {
-    padding: 3px 8px;
-    font-size: 0.7rem;
-    border: 1px solid #d1d5db;
+    min-width: 0;
+    height: 35px;
+    padding: 5px 8px;
+    font-size: 13px;
+    border: 1px solid #cad7e3;
     border-radius: 4px;
-    background: transparent;
-    color: #6b7280;
+    background: #fff;
+    color: #243951;
+}
+.filter-date-range__separator { color: #587087; }
+.filter-date-range__presets { gap: 2px; margin-left: -5px; flex-wrap: wrap; }
+.filter-date-range__preset-btn {
+    padding: 3px 6px;
+    font-size: 12px;
+    border-radius: 3px;
+    color: #52677d;
     cursor: pointer;
-    transition: all 0.15s ease;
-    white-space: nowrap;
 }
-
-.filter-date-range__preset-btn:hover {
-    border-color: #7c3aed;
-    color: #7c3aed;
-    background: rgba(124, 58, 237, 0.04);
+.filter-date-range__preset-btn:hover, .filter-date-range__preset-btn--active {
+    color: #0b4679;
+    background: #e6f2fb;
 }
+.filter-date-range__preset-btn--active { font-weight: 650; }
 
-.filter-date-range__preset-btn--active {
-    border-color: #7c3aed;
-    background: rgba(124, 58, 237, 0.1);
-    color: #7c3aed;
-    font-weight: 600;
-}
-
-[data-theme="dark"] .filter-date-range__preset-btn,
-.dark .filter-date-range__preset-btn {
-    border-color: #475569;
-    color: #94a3b8;
-}
-
-[data-theme="dark"] .filter-date-range__preset-btn:hover,
-.dark .filter-date-range__preset-btn:hover {
-    border-color: #a78bfa;
-    color: #a78bfa;
-}
-
-/* ── 버튼 영역 ── */
+/* 적용과 초기화는 마지막 열 오른쪽에 붙인다. */
 .filter-bar__actions {
-    display: flex;
-    gap: 8px;
-    align-self: flex-end;
-    flex-shrink: 0;
-    padding-bottom: 1px;
+    grid-column: -3 / -1;
+    margin-top: 22px;
+    justify-self: end;
 }
-
 .filter-bar__btn {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 7px 18px;
-    font-size: 0.82rem;
+    justify-content: center;
+    min-height: 35px;
+    padding: 5px 13px;
+    font-size: 13px;
     font-weight: 600;
-    border: none;
-    border-radius: 6px;
+    border: 1px solid transparent;
+    border-radius: 4px;
     cursor: pointer;
-    transition: all 0.15s ease;
     white-space: nowrap;
 }
-
-.filter-bar__btn--apply {
-    background: #7c3aed;
-    color: #fff;
-}
-
-.filter-bar__btn--apply:hover {
-    background: #6d28d9;
-    box-shadow: 0 2px 8px rgba(124, 58, 237, 0.3);
-}
-
-.filter-bar__btn--reset {
-    background: transparent;
-    color: #6b7280;
-    border: 1px solid #d1d5db;
-}
-
-.filter-bar__btn--reset:hover {
-    background: #f1f5f9;
-    color: #374151;
-    border-color: #9ca3af;
-}
-
-[data-theme="dark"] .filter-bar__btn--reset,
-.dark .filter-bar__btn--reset {
-    border-color: #475569;
-    color: #94a3b8;
-}
-
-[data-theme="dark"] .filter-bar__btn--reset:hover,
-.dark .filter-bar__btn--reset:hover {
-    background: rgba(71, 85, 105, 0.3);
-    color: #e2e8f0;
-}
-
-/* ── 활성 필터 Pill(태그) 영역 ── */
-.filter-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 0 20px;
-    margin-bottom: 12px;
-}
-
+.filter-bar__btn--apply { background: #0b4679; color: #fff; }
+.filter-bar__btn--apply:hover { background: #10395e; }
+.filter-bar__btn--reset { color: #415970; border-color: #cad7e3; }
+.filter-bar__btn--reset:hover { background: #eff6fb; }
+.filter-pills { grid-column: 1 / -1; flex-wrap: wrap; }
 .filter-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 4px 10px;
-    font-size: 0.75rem;
-    font-weight: 500;
-    background: rgba(124, 58, 237, 0.1);
-    color: #7c3aed;
-    border-radius: 999px;
-    border: 1px solid rgba(124, 58, 237, 0.2);
-    transition: all 0.15s ease;
+    padding: 4px 7px;
+    font-size: 13px;
+    background: #eaf3fb;
+    color: #0b4679;
+    border-radius: 4px;
 }
-
-[data-theme="dark"] .filter-pill,
-.dark .filter-pill {
-    background: rgba(124, 58, 237, 0.15);
-    color: #a78bfa;
-    border-color: rgba(124, 58, 237, 0.3);
-}
-
 .filter-pill__remove {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: rgba(124, 58, 237, 0.15);
-    color: #7c3aed;
-    font-size: 0.65rem;
+    width: 18px;
+    height: 18px;
     cursor: pointer;
-    transition: all 0.15s ease;
-    border: none;
-    padding: 0;
-    line-height: 1;
+    border-radius: 3px;
 }
-
-.filter-pill__remove:hover {
-    background: #7c3aed;
-    color: #fff;
-}
-
-/* ── Unfold 사이드바 필터 숨김 (다중 필터 바로 대체) ── */
+.filter-pill__remove:hover { background: #0b4679; color: #fff; }
 .filter-bar-active #changelist-filter,
-.filter-bar-active .changelist-filter-wrapper {
-    display: none !important;
+.filter-bar-active .changelist-filter-wrapper { display: none !important; }
+
+/* 문서와 월마감 이동 링크는 검색 폼과 섞이지 않게 위에 정렬한다. */
+.as-doc-nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-bottom: 12px;
+    font-size: 13px;
 }
-
-/* ── 반응형 (모바일) ── */
-@media screen and (max-width: 768px) {
-    .search-layout__search {
-        max-width: 100%;
-    }
-
-    .filter-bar {
-        flex-direction: column;
-        gap: 10px;
-    }
-
-    .filter-bar__item,
-    .filter-bar__item--date {
-        max-width: 100%;
-        min-width: 100%;
-    }
-
-    .filter-bar__actions {
-        width: 100%;
-        justify-content: flex-end;
-    }
+.as-doc-nav a, .as-doc-link { color: #0b538c; font-weight: 600; white-space: nowrap; }
+.as-doc-nav a:hover, .as-doc-link:hover { text-decoration: underline; }
+.as-doc-nav small { font-size: 12px; color: #587087; }
+@container (max-width: 930px) {
+    .filter-bar__item--date { grid-column: span 6; }
+    .filter-bar__item--date ~ .filter-bar__item:not(.filter-bar__item--date) { grid-column: span 4; }
+    .filter-bar__actions { margin-top: 0; align-self: end; }
 }
-
-/* AS 문서와 납품·AS 통합 정산으로 이동 */
-.as-doc-nav { display:flex; gap:1rem; flex-wrap:wrap; align-items:center; margin-bottom:1rem; }
-.as-doc-nav a, .as-doc-link { color:#6942c2; font-weight:600; white-space:nowrap; }
-.dark .as-doc-nav a, .dark .as-doc-link { color:#c4b5fd; }
-.as-doc-nav small { opacity:.82; }
+@container (max-width: 610px) {
+    .search-layout__fields { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+    .search-layout__search, .filter-bar__item,
+    .filter-bar__item--date ~ .filter-bar__item:not(.filter-bar__item--date) { grid-column: span 1; }
+    .filter-bar__item--date { grid-column: 1 / -1; }
+    .filter-date-range input[type="date"] { padding-inline: 5px; }
+    .filter-bar__actions { grid-column: -2 / -1; }
+    .filter-bar__btn { padding-inline: 10px; }
+}

@@ -1,9 +1,9 @@
 {% extends 'delivery/base.html' %}
 {% load humanize %}
 {% block delivery_content %}
-{# 기존 AS의 목록 위에서 조회 기간과 후속 확인 상태를 함께 찾는다. #}
-<div class="d-between" style="margin:0 0 16px">
-  <div class="d-row"><strong>{{ title }}</strong><span class="d-badge">{{ page.paginator.count }}건</span></div>
+{# 화면 제목 아래에는 결과 수와 문서별 작업만 한 줄로 모은다. #}
+<div class="d-between d-list-tools">
+  <div class="d-row muted">조회 결과 <strong>{{ page.paginator.count|intcomma }}건</strong></div>
   <div class="d-row">
     {% if drafts %}<a class="d-btn" href="{% url 'delivery:status' %}">상태 등록</a>{% endif %}
     <a class="d-btn" href="{% url 'delivery:quote_issues' %}"><span class="material-symbols-outlined" aria-hidden="true">print</span>견적서 출력</a>
@@ -14,7 +14,7 @@
     <a class="d-btn primary" href="{% url 'delivery:new' %}"><span class="material-symbols-outlined">add</span>새 견적 등록</a>
   </div>
 </div>
-<form class="d-panel d-pad d-filters" method="get">
+<form class="d-panel d-pad d-filters{% if not drafts %} d-status-filters{% endif %}" method="get">
   <label class="search">검색<input type="search" name="q" value="{{ filters.q }}" placeholder="매출처, 품목, 견적번호"></label>
   <label>진행 상태<select name="state"><option value="">전체</option>
     {% for code,label in states.items %}{% if drafts or code != 'draft' %}<option value="{{ code }}" {% if code == filters.state %}selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}</select></label>
@@ -28,7 +28,7 @@
   <button class="d-btn soft">조회</button><a class="d-btn" href="{{ request.path }}">초기화</a>
 </form>
 <div class="d-panel d-scroll">
-  <table class="d-table">
+  <table class="d-table d-sales-list{% if drafts %} is-drafts{% endif %}">
     <thead><tr><th>상태</th><th>견적일 · 번호</th><th>매출처 · 담당자</th><th>품목 · 수량</th><th class="num">합계 (VAT 포함)</th>
       {% if drafts %}<th>납품 예정일</th><th>견적등록</th>
       {% else %}<th>견적서</th><th>발주 · 입고</th><th>거래명세서</th><th>세금계산서</th>{% endif %}

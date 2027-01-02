@@ -1,0 +1,6 @@
+{% load workspace %}
+{# Unfold의 본문과 팝업 처리를 유지하고, 포털과 같은 업무 트리만 한 번 표시한다. #}
+{% if has_permission and request.user.is_staff and not is_popup %}
+  {% work_menu request as work %}
+  {% include "workspace/sidebar.html" %}
+{% endif %}

@@ -112,7 +112,8 @@ def _check_assets() -> None:
     for asset in (
         "delivery/base.css", "delivery/order_issues.css", "delivery/issues.js", "delivery/purchase.js",
         "delivery/purchase_receipts.js", "delivery/quote_draft.js", "as_app/js/scanner.js",
-        "as_app/css/portal_status.css", "as_app/css/workspace.css",
+        "as_app/css/portal_status.css", "as_app/css/workspace.css", "as_app/css/admin_light.css",
+        "as_app/css/section_links.css", "as_app/js/sidebar.js",
         "as_app/js/workspace.js", "as_app/js/work_favorites.js",
     ):
         url = staticfiles_storage.url(asset)

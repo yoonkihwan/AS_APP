@@ -1,0 +1,21 @@
+/* 관련 등록 목록을 오가며 현재 위치를 확인할 수 있는 링크 */
+.as-section-links {
+    display: flex;
+    flex-wrap: wrap;
+    margin-bottom: 15px;
+    border-bottom: 1px solid #dce5ed;
+}
+.as-section-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 9px 13px;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    color: #526a80;
+    font-size: 14px;
+    font-weight: 600;
+}
+.as-section-links .material-symbols-outlined { font-size: 17px; }
+.as-section-links a:hover { background: #eff6fb; color: #0b538c; }
+.as-section-links a[aria-current] { border-color: #0b4679; color: #0b4679; }

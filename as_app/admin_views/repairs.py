@@ -202,7 +202,7 @@ class RepairTicketAdmin(RepairEditor):
     @admin.display(description="수리 기록")
     def display_repair_button(self, obj):
         """기존 수리 등록 주소를 연결한다."""
-        return ticket_button(obj, "admin:as_app_repairticket_change", "🔧 수리 기록 등록")
+        return ticket_button(obj, "admin:as_app_repairticket_change", "수리 기록 등록")
 
     def has_module_permission(self, request):
         """현재 메뉴에는 견적등록만 표시한다."""
@@ -214,7 +214,7 @@ class HoldTicketAdmin(RepairEditor):
 
     custom_title = "수리보류 등록"
     record_name = "수리보류"
-    saved_label = "⏸️ 수리보류 등록이 완료되었습니다."
+    saved_label = "수리보류 등록이 완료되었습니다."
     list_display = [*RepairEditor.columns, "display_hold_button"]
     fieldsets = (
         RepairEditor.inbound_group,
@@ -230,9 +230,7 @@ class HoldTicketAdmin(RepairEditor):
     @admin.display(description="수리보류")
     def display_hold_button(self, obj):
         """기존 수리보류 등록 주소를 연결한다."""
-        return ticket_button(
-            obj, "admin:as_app_holdticket_change", "⏸️ 수리보류 등록", color="#9333ea", hover="#7e22ce"
-        )
+        return ticket_button(obj, "admin:as_app_holdticket_change", "수리보류 등록")
 
     def has_module_permission(self, request):
         """현재 메뉴에는 상태 등록만 표시한다."""
@@ -269,7 +267,7 @@ class EstimateRegistrationAdmin(RepairEditor):
     @admin.display(description="견적 등록")
     def display_estimate_button(self, obj):
         """견적등록 양식에 연결한다."""
-        return ticket_button(obj, "admin:as_app_estimateregistration_change", "📋 견적 등록")
+        return ticket_button(obj, "admin:as_app_estimateregistration_change", "견적 등록")
 
     def get_form(self, request, obj=None, **kwargs):
         """출고와 외주 의뢰에 필요한 부가 입력을 우회하지 못하도록 상태 선택을 제한한다."""
