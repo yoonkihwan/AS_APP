@@ -1,4 +1,4 @@
-/* 업무 전환과 작업 탭은 왼쪽 Unfold 메뉴의 열림 상태에 따라 본문 폭을 사용한다. */
+/* 업무 전환 메뉴는 왼쪽 Unfold 메뉴의 열림 상태에 따라 본문 폭을 사용한다. */
 .work-head, .work-title, .work-portal {
     --wk-bg:#fff; --wk-soft:#f7f8fb; --wk-line:#e3e6ec; --wk-text:#344159;
     --wk-muted:#66748a; --wk-active:#7421cb; --wk-accent:#9031e4; --wk-tint:#f5efff;
@@ -11,8 +11,8 @@
     --wk-star:#ffca64; --wk-shadow:0 8px 24px #0004; --wk-alert:#ffc080;
 }
 .work-head { border-bottom:1px solid var(--wk-line); background:var(--wk-bg); position:sticky; top:0; z-index:42 }
-html:has(.work-head) { scroll-padding-top:110px }
-.work-main,.work-title,.work-nav,.work-nav a,.work-home,.work-stars summary,.work-pin,.work-tab,.work-tab button {
+html:has(.work-head) { scroll-padding-top:64px }
+.work-main,.work-title,.work-nav,.work-nav a,.work-home,.work-stars summary,.work-pin {
     display:flex; align-items:center; flex-shrink:0;
 }
 .work-main { padding:0 16px; gap:12px }
@@ -31,8 +31,8 @@ html:has(.work-head) { scroll-padding-top:110px }
 .work-title #header-inner>div:first-child { flex-grow:0; margin-right:6px }
 .work-title .work-pin { cursor:pointer; color:var(--wk-muted) }
 .work-title .work-pin[aria-pressed=true] { background:color-mix(in srgb, var(--wk-star) 11%, transparent) }
-.work-head :is(button,summary),.work-portal button { cursor:pointer }
-.work-head [hidden],.work-portal [hidden],.work-title [hidden] { display:none!important }
+.work-stars summary { cursor:pointer }
+.work-head [hidden],.work-title [hidden] { display:none!important }
 :is(.work-head,.work-portal,.work-title) :is(a,button,summary):focus-visible {
     outline:2px solid var(--wk-accent); outline-offset:-2px; border-radius:6px;
 }
@@ -59,21 +59,12 @@ html:has(.work-head) { scroll-padding-top:110px }
 .work-picker p { padding:6px 10px 10px; line-height:1.6; font-size:13px; color:var(--wk-muted) }
 .work-title .work-message { font-size:13px; color:var(--wk-muted); margin-inline:6px }
 .work-title .work-message.error { color:var(--wk-alert) }
-/* 탭을 닫는 버튼은 이동 버튼과 분리해 키보드와 터치 양쪽에서 쓸 수 있다. */
-.work-tabs {
-    display:flex; gap:5px; padding:6px 16px; overflow-x:auto; scrollbar-width:thin;
-    background:var(--wk-soft); border-top:1px solid var(--wk-line); white-space:nowrap;
-}
-.work-tab { border:1px solid transparent; border-radius:6px; color:var(--wk-muted); padding:0 3px 0 0 }
-.work-tab:hover { background:var(--wk-bg) }
-.work-tab.is-active { background:var(--wk-bg); color:var(--wk-active); border-color:var(--wk-line); box-shadow:0 1px 2px #0001 }
-.work-tab button { border:0; padding:0 9px; height:30px; font:inherit; font-size:13px; font-weight:600; background:none; color:inherit }
-.work-tab button:last-child { width:23px; height:23px; justify-content:center; border-radius:5px; padding:0; font-size:17px; font-weight:400 }
-.work-tab button:last-child:hover { background:var(--wk-tint); color:var(--wk-active) }
-.work-tab.is-edited button:first-child::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--wk-star); margin-right:6px }
+/* 포털의 즐겨찾기는 등록된 메뉴가 있을 때만 한 줄씩 배치한다. */
 .work-portal { width:100%; text-align:left }
-.work-portal .work-tabs,.work-shortcuts { margin-bottom:20px; border:1px solid var(--wk-line); border-radius:10px; padding:9px }
-.work-shortcuts { display:flex; flex-wrap:wrap; gap:5px; align-items:center; background:var(--wk-bg) }
+.work-shortcuts {
+    display:flex; flex-wrap:wrap; gap:5px; align-items:center; background:var(--wk-bg);
+    margin-bottom:20px; border:1px solid var(--wk-line); border-radius:10px; padding:9px;
+}
 .work-shortcuts strong { padding:0 10px }
 .work-shortcuts a { background:var(--wk-soft); font-size:13px; gap:7px }
 /* 노트북에서 보조 메뉴를 접지 않고, 작은 화면에서는 활성 업무까지 가로로 이동한다. */
@@ -86,7 +77,6 @@ html:has(.work-head) { scroll-padding-top:110px }
     .work-nav a .material-symbols-outlined,.work-stars summary span:not(:first-child) { display:none!important }
     .work-main { padding:0 8px; gap:3px }
     .work-nav a { padding:0 7px; height:46px; font-size:13px }
-    .work-tabs { padding:5px 8px }
     .work-title { padding-block:8px; margin-bottom:2px; min-height:48px }
     .work-title .work-message { position:absolute; top:100%; z-index:10; background:var(--wk-bg); padding:5px }
     .work-picker { max-width:calc(100vw - 16px) }

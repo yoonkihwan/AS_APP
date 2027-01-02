@@ -94,4 +94,5 @@ def portal_view(request):
         'work_items': portal_status(request.user, today),
         'today': today,
         'delivery_review': getattr(settings, "DELIVERY_REVIEW", False),
+        'private_catalog': getattr(settings, "PRIVATE_CATALOG_REVIEW", False),
     })

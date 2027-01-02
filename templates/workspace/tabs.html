@@ -1,5 +1,0 @@
-{% load static %}
-{# 권한에 맞는 경로와 고정 메뉴명만 제공한다. 거래내역·폼 내용은 이 목록에 포함하지 않는다. #}
-<nav class="work-tabs" data-work-tabs aria-label="열린 작업" hidden></nav>
-{{ work.pages|json_script:"work-pages" }}
-<script src="{% static 'as_app/js/workspace.js' %}" defer></script>

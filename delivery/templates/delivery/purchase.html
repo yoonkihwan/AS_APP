@@ -43,7 +43,17 @@
           <tbody>
           {% for row in rows %}
             <tr data-stock-row="{{ row.line.pk }}">
-              <td><strong>{{ row.line.name }}</strong><small>{{ row.line.code }}</small></td>
+              <td>
+                <strong>{{ row.line.name }}</strong><small>{{ row.line.code }}</small>
+                {# 새 창에서 단가를 확인하고 조회할 수 있도록 발주 수량 선택과 구분한다. #}
+                {% for source in row.unpriced %}
+                  <small>
+                    {{ source.supplier }} ·
+                    <a href="{% url 'delivery:price_add' %}?supplier={{ source.supplier_id }}&amp;source={{ source.pk }}"
+                       target="_blank" rel="noopener">매입단가 등록 ↗</a>
+                  </small>
+                {% endfor %}
+              </td>
               <td>{{ row.line.spec|default:"—" }}</td>
               <td class="num">{{ row.line.quantity|intcomma }} {{ row.line.unit }}</td>
               <td><input class="p-qty" type="number" required min="0" max="{{ row.limit }}" aria-label="{{ row.line.name }} 보유분 사용"

@@ -1,4 +1,4 @@
-"""임시 Chromium 계정으로 업무 이동, 열린 작업의 필터와 계정별 즐겨찾기를 확인한다."""
+"""임시 Chromium 계정으로 업무 이동, 현황판 필터와 계정별 즐겨찾기를 확인한다."""
 
 import shutil
 
@@ -6,6 +6,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 from playwright.sync_api import Page, expect, sync_playwright
@@ -29,38 +30,70 @@ class NavigationLiveTests(StaticLiveServerTestCase):
         seed_examples(self.user)
         seed_closing_examples(self.user)
         self.client.force_login(self.user)
+        other = get_user_model().objects.create_user("nav_other", is_staff=True)
+        other.user_permissions.add(self.permission)
+        self.second = Client()
+        self.second.force_login(other)
         self.supplier = PurchaseOrder.objects.get(supplier_name="공급사 B")
         # B의 발송을 대기 중으로 두어 C의 입고와 동시에 수정할 수 있는 화면을 만든다.
         Receipt.objects.filter(line__order=self.supplier).update(cancelled_at=timezone.now())
         PurchaseOrder.objects.filter(pk=self.supplier.pk).update(sent_on=None)
 
     def _switch_and_pin(self, page: Page):
-        """현황판에서 입고 필터로 들어가 즐겨찾기와 일반 작업의 차이를 확인한다."""
+        """현황판의 입고 필터가 즐겨찾기에 섞이지 않고 화면 이동 이력도 남기지 않는다."""
         page.goto(self.live_server_url + "/")
+        # 이전 버전의 조회 조건과 다른 계정의 입력은 첫 화면 전환 때 지워야 한다.
+        page.evaluate("""() => {
+            const scope = document.querySelector('[data-workspace]').dataset.workspace;
+            sessionStorage.setItem(scope + ':tabs', '과거 조회 조건');
+            sessionStorage.setItem('as-work:previous:quote:/delivery/quotes/new/', '이전 계정');
+        }""")
         page.locator('[data-work="partial"]').click()
         expect(page.locator('.work-nav a[aria-current]')).to_have_attribute("href", reverse("delivery:status"))
         expect(page.locator('.work-nav a[href^="/sysadmin/"]')).to_have_count(0)
         expect(page.locator("select[name=state]")).to_have_value("partial")
+        expect(page.locator(".order-issued tbody tr")).to_have_count(1)
+        expect(page.locator("[data-work-tabs]")).to_have_count(0)
         pin = page.locator("[data-pin]")
         pin.click()
         expect(pin).to_have_attribute("aria-pressed", "true")
+        page.locator(".work-stars summary").click()
+        expect(page.locator("[data-pins] a")).to_have_attribute("href", reverse("delivery:order_issues"))
+        expect(page.locator("[data-pins] a")).to_contain_text("발주서 발행")
+        page.locator(".work-stars summary").click()
         page.locator('.work-nav a[href="/inventory/"]').click()
         expect(page.locator("#todo-panel")).to_be_visible()
-        page.locator('[data-work-tabs] button').filter(has_text="발주서 발행").click()
-        expect(page.locator("select[name=state]")).to_have_value("partial")
-        expect(page.locator(".order-issued tbody tr")).to_have_count(1)
-
+        self.assertFalse(page.evaluate("Object.keys(sessionStorage).some(k => k.startsWith('as-work:'))"))
         page.locator('.work-nav a[href="/admin/"]').click()
         page.locator(".work-stars summary").click()
         page.locator("[data-pins] a").click()
         expect(page.locator("select[name=state]")).to_have_value("")
-        expect(page.locator('[data-work-tabs] button').filter(has_text="발주서 발행")).to_have_count(1)
+        expect(page.locator("[data-work-tabs]")).to_have_count(0)
         expect(pin).to_have_attribute("aria-pressed", "true")
         page.locator('.work-nav a[href="/delivery/closing/"]').click()
         expect(page.locator("#nav-sidebar")).to_contain_text("계산서 확인 이력")
         expect(page.locator("#nav-sidebar")).not_to_contain_text("발주서 발행")
-        page.get_by_role("button", name="발주서 발행 작업 닫기").click()
-        expect(page.locator('[data-work-tabs]')).not_to_contain_text("발주서 발행")
+        expect(page.locator("[data-work-tabs]")).to_have_count(0)
+
+    def _set_session(self, page: Page, client: Client):
+        """같은 컴퓨터에서 다른 계정으로 로그인했을 때처럼 현재 세션 쿠키만 전환한다."""
+        name = settings.SESSION_COOKIE_NAME
+        page.context.add_cookies([{"name": name, "value": client.cookies[name].value, "url": self.live_server_url}])
+
+    def _switch_user(self, page: Page):
+        """다른 창에서 로그인 계정이 바뀐 후에는 이전 견적이나 즐겨찾기를 복원하지 않는다."""
+        page.goto(self.live_server_url + reverse("delivery:new"))
+        page.locator("#id_title").fill("이전 직원의 입력")
+        page.locator(".work-home").click()
+        expect(page.locator(".work-shortcuts")).to_be_visible()
+        self.assertTrue(page.evaluate("Object.keys(sessionStorage).some(k => k.includes(':quote:'))"))
+        self._set_session(page, self.second)
+        page.goto(self.live_server_url + reverse("delivery:new"))
+        expect(page.locator("#id_title")).not_to_have_value("이전 직원의 입력")
+        expect(page.locator("#quote-draft-notice")).not_to_be_visible()
+        expect(page.locator("[data-pins] a")).to_have_count(0)
+        self.assertFalse(page.evaluate("Object.keys(sessionStorage).some(k => k.startsWith('as-work:'))"))
+        self._set_session(page, self.client)
 
     def _draft_and_logout(self, page: Page):
         """포털에서도 작성 중인 견적을 보호하고 로그아웃 시 다른 계정에 입력을 남기지 않는다."""
@@ -68,13 +101,14 @@ class NavigationLiveTests(StaticLiveServerTestCase):
         page.locator("#id_title").fill("지우지 않을 작성 중인 견적")
         page.locator(".work-home").click()
         expect(page.locator(".work-shortcuts")).to_contain_text("발주서 발행")
-        close = page.get_by_role("button", name="새 견적 등록 작업 닫기")
-        expect(close).to_be_visible()
+        expect(page.locator("[data-work-tabs]")).to_have_count(0)
         page.once("dialog", lambda dialog: dialog.dismiss())
-        close.click()
-        expect(close).to_be_visible()
-        page.locator('[data-work-tabs] button').filter(has_text="새 견적 등록").click()
+        page.locator(".logout-btn").click()
+        expect(page.locator(".work-shortcuts")).to_be_visible()
+        page.locator('.cards a[href="/delivery/"]').click()
+        page.locator('.delivery a[href="/delivery/quotes/new/"]').first.click()
         expect(page.locator("#id_title")).to_have_value("지우지 않을 작성 중인 견적")
+        expect(page.locator("#quote-draft-notice")).to_be_visible()
         page.locator(".work-home").click()
         expect(page.locator(".work-shortcuts")).to_be_visible()
         page.set_viewport_size({"width": 390, "height": 844})
@@ -119,16 +153,14 @@ class NavigationLiveTests(StaticLiveServerTestCase):
             browser = playwright.chromium.launch(executable_path=shutil.which("chromium"))
             context = browser.new_context(viewport={"width": 1366, "height": 840}, locale="ko-KR")
             context.set_default_timeout(7000)
-            context.add_cookies([{
-                "name": settings.SESSION_COOKIE_NAME, "value": self.client.cookies[settings.SESSION_COOKIE_NAME].value,
-                "url": self.live_server_url,
-            }])
             context.route("**/*", lambda r: r.continue_() if r.request.url.startswith(self.live_server_url + "/")
                           else r.abort())
             page = context.new_page()
             page.on("pageerror", lambda error: errors.append(error))
+            self._set_session(page, self.client)
             self._switch_and_pin(page)
             self._unsaved(page)
+            self._switch_user(page)
             self._draft_and_logout(page)
             browser.close()
         self.assertFalse(errors)

@@ -1,6 +1,6 @@
 {% load static %}
 {# 같은 업무의 상세 메뉴는 기존 사이드바에 두고 업무 전환은 모든 화면에 제공한다. #}
-<div class="work-head" data-workspace="{{ work.scope }}" data-page="{{ work.route }}" data-ref="{{ work.reference|default:'' }}"
+<div class="work-head" data-workspace="{{ work.scope }}" data-page="{{ work.route }}"
      data-results="{% for message in messages %}{{ message.extra_tags }} {% endfor %}">
   <div class="work-main">
     <a class="work-home" href="{% url 'portal_view' %}" title="업무 현황판" aria-label="포털">
@@ -25,8 +25,8 @@
       </div>
     </details>
   </div>
-  {% include "workspace/tabs.html" %}
 </div>
+<script src="{% static 'as_app/js/workspace.js' %}" defer></script>
 <script src="{% static 'as_app/js/work_favorites.js' %}" defer></script>
 {# Unfold의 화면명, 사이드바 토글, 관리자 액션 및 검토용 표시를 그대로 활용한다. #}
 <div class="work-title px-4">
@@ -34,6 +34,7 @@
     {% include 'unfold/helpers/welcomemsg.html' %}
     {% if work.pin %}
       <button class="work-pin" type="button" data-pin="{% url 'workspace_favorite' %}" data-csrf="{{ csrf_token }}"
+              data-url="{{ work.pin.url }}" data-area="{{ work.pin.area }}" data-label="{{ work.pin.label }}"
               aria-pressed="{{ work.pinned|yesno:'true,false' }}" aria-label="현재 메뉴 즐겨찾기" title="현재 메뉴 즐겨찾기">
         <span class="material-symbols-outlined" aria-hidden="true">star</span>
       </button>

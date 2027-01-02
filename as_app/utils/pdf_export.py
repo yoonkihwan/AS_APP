@@ -318,6 +318,11 @@ class EstimatePage:
 
 def generate_custom_pdf_estimate(custom_data_list: list[dict]) -> io.BytesIO:
     """미리보기에서 확정한 견적을 건별로 새 페이지에 넣어 한 파일로 반환한다."""
+    # 고정 양식을 설정하지 않은 기존 운영 AS는 사용 중인 공급자 정보와 안내를 유지한다.
+    if settings.SALES_FORM_DIR or getattr(settings, "DELIVERY_REVIEW", False):
+        from .estimate_form import repair_estimate
+
+        return repair_estimate(custom_data_list)
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(
         buffer, pagesize=A4, rightMargin=25, leftMargin=25, topMargin=30, bottomMargin=25,

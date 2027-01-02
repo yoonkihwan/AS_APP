@@ -1,19 +1,33 @@
-/* 납품 견적에만 적용한다. 업무를 전환할 때 탭 안에 입력을 남기고 복귀 시 등록 단가를 다시 조회한다. */
+/* 업무를 전환할 때 이 브라우저에 납품 견적 입력을 남기고 복귀 시 등록 단가를 다시 조회한다. */
 (() => {
     const workspace = document.querySelector('[data-workspace]')?.dataset.workspace;
     const form = document.querySelector('#sales-form[data-quote]');
     if (!workspace || !form) return;
     const key = workspace + ':quote:' + location.pathname;
     const notice = document.getElementById('quote-draft-notice');
-    const names = ['customer', 'quoted_on', 'due_on', 'department', 'title', 'terms', 'validity', 'memo'];
+    const names = ['customer', 'quoted_on', 'due_on', 'department', 'title', 'terms', 'validity', 'lead_time', 'memo'];
     // 단가 누락 안내를 확인하러 다른 업무에 다녀와도 이전 수량이 사라지지 않게 한다.
     let unavailable = [];
     form.elements.customer.addEventListener('change', () => { unavailable = []; });
 
     /** 브라우저에 보관했던 문자열은 모두 일반 텍스트로만 표시한다. */
     function inform(text) {
-        notice.textContent = text;
+        notice.querySelector('[data-quote-message]').textContent = text;
         notice.hidden = false;
+    }
+
+    /** 서버에 저장한 견적과 다른 견적의 입력은 유지하고 현재 양식의 미저장 내용만 지운다. */
+    function discard() {
+        if (!window.confirm('이 견적에서 저장하지 않은 입력을 지울까요? 저장한 견적은 그대로 유지됩니다.')) {
+            return false;
+        }
+        try {
+            sessionStorage.removeItem(key);
+            return true;
+        } catch {
+            inform('이전 입력을 지우지 못했습니다. 브라우저 저장소 설정을 확인해 주세요.');
+            return false;
+        }
     }
 
     /** 제출 번호, CSRF 토큰과 가격은 보관하지 않는다. 단가 이력 번호는 변경 여부를 대조할 때만 쓴다. */
@@ -41,7 +55,7 @@
         }
     }
 
-    /** 충돌이 나면 최신 견적을 보존하고 이전 탭에서 입력하던 내용을 대조할 수 있게 한다. */
+    /** 충돌이 나면 최신 견적을 보존하고 이전에 입력하던 내용을 대조할 수 있게 한다. */
     function showPrevious({values, lines}) {
         const details = document.createElement('details');
         const summary = document.createElement('summary');
@@ -75,11 +89,14 @@
         let draft;
         try {
             draft = JSON.parse(sessionStorage.getItem(key));
-        } catch {
+        } catch (error) {
+            if (error instanceof SyntaxError) inform('이전 입력을 읽지 못했습니다. 견적 내용을 확인해 주세요.');
             return;
         }
         if (!draft) return;
         const {values, lines, revision} = draft;
+        // 납품기일 문구 추가 전에 보관한 기존 견적도 이어 쓸 수 있게 한다.
+        if (values && typeof values === 'object' && values.lead_time === undefined) values.lead_time = '';
         if (!names.every(name => typeof values?.[name] === 'string') || !Array.isArray(lines)
             || !lines.every(line => typeof line?.item === 'string' && typeof line.quantity === 'string'
                 && typeof line.rate === 'string')) {
@@ -100,7 +117,12 @@
         const requested = new URLSearchParams(location.search).get('customer');
         form.dataset.restored = 'true';
         names.forEach(name => form.elements[name].value = values[name]);
-        if (!await reloadItems(lines)) return;
+        if (!await reloadItems(lines)) {
+            if (form.dataset.catalogState === 'error') {
+                inform('입력한 품목의 단가를 확인하지 못했습니다. 저장 전 매출처와 품목을 확인하세요.');
+            }
+            return;
+        }
 
         // 최신 단가 이력으로 금액을 다시 계산한 후 단가 변경과 품목 누락을 구분해 알린다.
         const current = new Map([...form.querySelectorAll('[data-item]')].map(
@@ -120,5 +142,5 @@
         if (missing) showPrevious(draft);
     }
 
-    window.quoteDraft = {capture, restore};
+    window.quoteDraft = {capture, restore, discard};
 })();

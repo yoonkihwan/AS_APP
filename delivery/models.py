@@ -9,6 +9,7 @@ from django.utils import timezone
 from .billing_models import InvoiceBatch, InvoiceEntry  # noqa: F401
 from .catalog_models import Item, Price, Supplier  # noqa: F401
 from .revision_models import Cancellable, DocumentArchive  # noqa: F401
+from .source_models import CustomerItem, SupplierItem  # noqa: F401
 
 
 class SalesAmounts:
@@ -46,6 +47,7 @@ class Quote(SalesAmounts, Cancellable):
     title = models.CharField(max_length=150, default="납품 견적")
     terms = models.CharField(max_length=120, default="별도 협의")
     validity = models.CharField(max_length=100, default="견적일로부터 30일")
+    lead_time = models.CharField("납품기일 문구", max_length=80, blank=True)
     memo = models.CharField(max_length=500, blank=True)
     quoted_on = models.DateField(default=timezone.localdate)
     due_on = models.DateField(null=True, blank=True)
@@ -80,6 +82,8 @@ class QuoteLine(models.Model):
     spec = models.CharField(max_length=200, blank=True)
     quantity = models.PositiveIntegerField()
     price = models.PositiveBigIntegerField()
+    # 거래명세와 정산은 항상 price를 사용하고 이 값은 견적서에서만 표시한다.
+    original_price = models.PositiveBigIntegerField(null=True, blank=True)
     on_hand = models.PositiveIntegerField(default=0)
 
     class Meta:

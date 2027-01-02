@@ -2,10 +2,19 @@
 {% load static %}
 {% block delivery_content %}
 {# 저장 검증 오류가 있으면 서버가 돌려준 방금 입력한 값을 우선한다. #}
-<form method="post" data-quote="{% url 'delivery:quote_items' %}" id="sales-form" {% if form.is_bound %}data-restored="true"{% endif %}>
+<form method="post" data-quote="{% url 'delivery:quote_items' %}" data-quote-ref="{{ quote.pk|default:'new' }}"
+      id="sales-form" {% if form.is_bound %}data-restored="true"{% endif %}>
   {% csrf_token %}{{ form.submission }}<input type="hidden" name="revision" value="{{ revision }}">
   {{ form.non_field_errors }}{{ form.submission.errors }}
-  <div id="quote-draft-notice" class="d-panel d-note" role="status" hidden></div>
+  {# 다시 불러온 입력만 지울 수 있다. 임시 저장한 서버 견적은 보존한다. #}
+  <div id="quote-draft-notice" class="d-panel d-note" hidden>
+    <div class="d-between">
+      <div role="status" data-quote-message></div>
+      <button type="button" class="d-btn" data-discard-quote>
+        {% if quote %}저장된 견적으로 되돌리기{% else %}새로 작성{% endif %}
+      </button>
+    </div>
+  </div>
   <div class="d-block">납품 정보<a href="{% url 'delivery:customer_new' %}">＋ 매출처 등록</a></div>
   <div class="d-panel d-pad d-grid">
     <label>매출처 *{{ form.customer }}{{ form.customer.errors }}</label>
@@ -19,6 +28,7 @@
   <div class="d-panel d-pad">
     <div class="d-grid">
       <label>제목{{ form.title }}{{ form.title.errors }}</label>
+      <label>납품기일 문구{{ form.lead_time }}{{ form.lead_time.errors }}<small>예정일이 미정일 때만 입력 (예시  발주 후 60일)</small></label>
       <label>지불조건{{ form.terms }}{{ form.terms.errors }}</label>
       <label>유효기간{{ form.validity }}{{ form.validity.errors }}</label>
     </div>

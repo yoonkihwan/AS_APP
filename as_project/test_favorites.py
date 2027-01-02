@@ -59,22 +59,26 @@ class WorkspaceFavoriteTests(TestCase):
         self.assertEqual(favorite_routes(request), [self.orders])
         self.assertEqual(favorite_routes(self.client.get("/inventory/").wsgi_request), [self.inbound])
 
-    def test_header_and_tabs_follow_permissions(self):
-        """업무 전환과 탭 복귀용 경로가 현재 계정에서 허용된 영역에만 속하는지 확인한다."""
+    def test_header_follows_permissions(self):
+        """현재 계정에 허용된 업무만 표시하고 상세 거래의 경로 목록은 보내지 않는다."""
         self.client.force_login(self.worker)
         basic = self.client.get("/inventory/")
         self.assertContains(basic, 'aria-label="업무 전환"')
-        self.assertNotContains(basic, "delivery:receipts")
-        self.assertNotContains(basic, "sysadmin:auth_user_changelist")
+        self.assertContains(basic, 'data-workspace=""')
+        self.assertNotContains(basic, f'href="{reverse("delivery:closing")}"')
+        self.assertNotContains(basic, f'href="{reverse(self.accounts)}"')
         self.worker.user_permissions.add(self.permission)
         staff = self.client.get("/inventory/")
-        self.assertContains(staff, "delivery:receipts")
+        self.assertContains(staff, 'data-workspace="as-work:')
         self.assertContains(staff, f'href="{reverse("delivery:closing")}"')
-        self.assertNotContains(staff, "sysadmin:auth_user_changelist")
+        self.assertNotContains(staff, f'href="{reverse(self.accounts)}"')
         self.client.force_login(self.manager)
         admin = self.client.get("/inventory/")
-        self.assertContains(admin, "sysadmin:auth_user_changelist")
         self.assertContains(admin, f'href="{reverse(self.accounts)}"')
+        for response in (basic, staff, admin, self.client.get("/")):
+            self.assertNotContains(response, "data-work-tabs")
+            self.assertNotContains(response, 'id="work-pages"')
+            self.assertNotContains(response, "delivery:receipts")
 
     def test_database_uniqueness_and_user_removal(self):
         """계정과 메뉴 조합의 중복 저장을 DB가 막고 계정 삭제 시 개인 설정도 삭제한다."""
@@ -104,7 +108,7 @@ class WorkspaceFavoriteTests(TestCase):
         self.assertContains(self.client.get("/"), f'href="{reverse(self.orders)}"')
         self.worker.user_permissions.remove(self.permission)
         self._set(self.orders, False, status=403)
-        # 이전에 저장한 메뉴도 권한을 회수하면 포털·툴 관리의 탭이나 바로가기에 표시하지 않는다.
+        # 이전에 저장한 메뉴도 권한을 회수하면 포털·툴 관리의 바로가기에 표시하지 않는다.
         for page in ("/", "/inventory/"):
             self.assertNotContains(self.client.get(page), reverse(self.orders))
         self.client.force_login(self.manager)

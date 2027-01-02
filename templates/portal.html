@@ -1,4 +1,4 @@
-{% load static %}<!DOCTYPE html>
+{% load static workspace %}{% work_menu request as work %}<!DOCTYPE html>
 <html lang="ko" class="dark">
 
 <head>
@@ -10,15 +10,18 @@
     <link rel="stylesheet" href="{% static 'as_app/css/portal_board.css' %}">
     <link rel="stylesheet" href="{% static 'as_app/css/portal_light.css' %}">
     <link rel="stylesheet" href="{% static 'as_app/css/portal_status.css' %}">
+    {% if work.favorites %}<link rel="stylesheet" href="{% static 'as_app/css/workspace.css' %}">{% endif %}
 </head>
 
-<body{% if user.is_authenticated %} class="staff-portal"{% endif %}>
+<body{% if user.is_authenticated %} class="staff-portal"{% endif %}{% if work %} data-workspace="{{ work.scope }}"{% endif %}>
+    {# 로그아웃 버튼이 보이기 전에 미저장 확인을 연결하고 세션 만료 시 이전 입력을 정리한다. #}
+    <script src="{% static 'as_app/js/workspace.js' %}"></script>
     <div class="container">
         <header class="portal-heading">
             <div>
                 {% if delivery_review %}
                 <h1>납품 · AS 검토용 포털</h1>
-                <p>가상 데이터로 실행 중입니다.
+                <p>{% if private_catalog %}비공개 검토본입니다.{% if user.is_authenticated %} 과거 자료에서 가져온 품목·단가와 예시 거래가 함께 표시됩니다.{% endif %}{% else %}가상 데이터로 실행 중입니다.{% endif %}
                     {% if not user.is_authenticated %}아이디 <b>demo</b>와 실행 창에 표시된 비밀번호로 로그인하세요.{% endif %}
                 </p>
                 {% else %}
@@ -44,11 +47,8 @@
 
         {% include "portal/modules.html" %}
         {% if work_items %}
-            {% include "workspace/portal_favorites.html" %}
+            {% if work.favorites %}{% include "workspace/portal_favorites.html" %}{% endif %}
             {% include "portal/status.html" %}
-        {% else %}
-            {# 세션이 만료되어 로그인 화면으로 돌아온 경우에도 이전 직원의 탭을 지운다. #}
-            <script src="{% static 'as_app/js/workspace.js' %}" defer></script>
         {% endif %}
         {% include "portal/board.html" %}
 

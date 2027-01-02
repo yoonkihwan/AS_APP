@@ -9,6 +9,15 @@ from django.db.models import Exists, OuterRef, QuerySet, Subquery
 from master_data.models import Company
 
 from .catalog_models import Item, Price, Supplier
+from .source_models import CustomerItem, SupplierItem
+
+
+def unpriced_items(*, sales: bool) -> QuerySet:
+    """해당 거래 방향의 단가 이력이 없는 조합만 등록 후보로 둔다. 중지·예약 건은 기존 이력을 사용한다."""
+    party = "customer_id" if sales else "supplier_id"
+    model = CustomerItem if sales else SupplierItem
+    history = Price.objects.filter(item_id=OuterRef("item_id"), **{party: OuterRef(party)})
+    return model.objects.filter(~Exists(history))
 
 
 def latest_prices(on: date | None, *, sales: bool, per_date: bool = False) -> QuerySet[Price]:
@@ -73,7 +82,7 @@ def add_prices(
 @transaction.atomic
 def revise_price(
     owner: Company | Supplier, item: Item, user, *, version: int, effective_on: date, reason: str,
-    amount: int | None = None, supplier_code: str = "",
+    amount: int | None = None, supplier_code: str = "", original_amount: int | None = None,
 ) -> None:
     """기존 단가를 덮어쓰지 않고 변경이나 사용 중지 이력을 남긴다."""
     type(owner).objects.select_for_update().get(pk=owner.pk)
@@ -86,7 +95,9 @@ def revise_price(
         if not current:
             raise ValidationError("선택한 날짜에 사용 중인 단가가 없습니다.")
         amount, supplier_code = current.amount, current.supplier_code
+        original_amount = current.original_amount
     rows.create(
         **owner_filter(owner), item=item, amount=amount, supplier_code=supplier_code,
+        original_amount=original_amount if isinstance(owner, Company) else None,
         effective_on=effective_on, is_active=not stop, created_by=user, reason=reason,
     )

@@ -1,4 +1,4 @@
-"""공통 업무 전환, 개인 즐겨찾기와 작업 탭에서 사용할 수 있는 경로를 구성한다."""
+"""공통 업무 전환과 개인 즐겨찾기에 표시할 메뉴를 구성한다."""
 
 from django.http import HttpRequest
 from django.urls import reverse
@@ -15,19 +15,6 @@ AREAS = {
     "closing": ("완료 대장 · 월마감", "fact_check", "delivery:closing"),
     "master": ("기준정보", "database", "master_data_admin:master_data_company_changelist"),
     "sysadmin": ("시스템 관리", "admin_panel_settings", "sysadmin:auth_user_changelist"),
-}
-
-# 개별 거래에는 즐겨찾기 대신 해당 거래를 다시 조회하는 작업 탭만 제공한다.
-DETAILS = {
-    "delivery:edit": "견적 수정",
-    "delivery:detail": "견적 상세",
-    "delivery:statement": "명세서 작성",
-    "delivery:purchase": "발주 수량",
-    "delivery:receipts": "발주·입고",
-    "delivery:revisions": "문서 이력",
-    "delivery:invoice": "계산서 확인",
-    "delivery:supplier_edit": "매입처 수정",
-    "delivery:price_edit": "단가 변경",
 }
 
 
@@ -75,29 +62,8 @@ def allowed_routes(request: HttpRequest) -> dict[str, dict]:
     return _menus(_areas(request))
 
 
-def _pages(areas: dict, routes: dict) -> dict:
-    """변경 양식의 탭은 거래별로 분리하고 계정·암호 양식은 다시 열지 않는다."""
-    pages = {key: {"url": item["url"], "label": item["label"], "area": item["area"]}
-             for key, item in routes.items()}
-    for name, info in routes.items():
-        if name.endswith("_changelist") and not name.startswith("sysadmin:"):
-            edit = name.removesuffix("_changelist") + "_change"
-            pages[edit] = {
-                "label": info["label"], "area": info["area"],
-                "url": reverse(edit, args=[1]).replace("/1/", "/{id}/"),
-            }
-    if "delivery" in areas:
-        for name, label in DETAILS.items():
-            # 숫자 식별자만 치환한다. 저장된 문자열을 이동할 주소로 직접 사용하지 않는다.
-            pages[name] = {
-                "label": label, "url": reverse(name, args=[1]).replace("/1/", "/{id}/"),
-                "area": "매출 마감" if name == "delivery:invoice" else "납품 관리",
-            }
-    return pages
-
-
 def work_context(request: HttpRequest) -> dict:
-    """탭에는 현재 권한에 맞는 경로 표와 로그인별로 다른 저장 영역만 전달한다."""
+    """허용된 업무와 즐겨찾기, 로그인별로 분리한 견적 보관 영역만 전달한다."""
     areas = _areas(request)
     if not areas:
         return {}
@@ -105,12 +71,13 @@ def work_context(request: HttpRequest) -> dict:
     current = _site(request)
     routes = _menus(areas)
     favorites = [key for key in favorite_routes(request) if key in routes]
-    params = request.resolver_match.kwargs
-    # 실제 세션 키나 로그인 ID는 HTML과 브라우저 저장소에 남기지 않는다.
-    scope = salted_hmac("work-tabs", f"{request.user.pk}:{request.session.session_key}").hexdigest()
+    scope = ""
+    if "delivery" in areas:
+        # 이전 버전에서 작성하던 견적도 같은 로그인에서 복원되도록 기존 식별자 계산식을 유지한다.
+        identity = salted_hmac("work-tabs", f"{request.user.pk}:{request.session.session_key}").hexdigest()
+        scope = f"as-work:{identity}"
     return {
-        "scope": f"as-work:{scope}", "areas": areas, "current": current,
-        "route": route, "pages": _pages(areas, routes), "favorites": [routes[name] for name in favorites],
+        "scope": scope, "areas": areas, "current": current,
+        "route": route, "favorites": [routes[name] for name in favorites],
         "pin": routes.get(route), "pinned": route in favorites,
-        "reference": params.get("quote_id") or params.get("pk") or params.get("object_id"),
     }

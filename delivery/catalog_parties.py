@@ -13,7 +13,7 @@ from master_data.models import Company, OutsourceCompany
 
 from .catalog_forms import CustomerForm, ItemForm, SupplierForm
 from .catalog_models import Item, Price, Supplier
-from .catalog_prices import latest_prices
+from .catalog_prices import latest_prices, unpriced_items
 from .common import delivery_view, render_page
 
 
@@ -79,13 +79,12 @@ def companies(request: HttpRequest) -> HttpResponse:
             rows = Supplier.objects.select_related("company")
             if query:
                 # 검색한 품목 때문에 해당 업체의 다른 등록 품목 수가 줄어들지 않게 한다.
-                matched = Price.objects.filter(
-                    Q(item__name__icontains=query) | Q(item__code__icontains=query)
-                    | Q(supplier_code__icontains=query)
-                ).values("supplier_id")
+                match = Q(item__in=item_search(request)) | Q(supplier_code__icontains=query)
+                matched = Price.objects.filter(match).values("supplier_id")
+                observed = unpriced_items(sales=False).filter(match).values("supplier_id")
                 rows = rows.filter(
                     Q(company__name__icontains=query) | Q(contact__icontains=query)
-                    | Q(order_name__icontains=query) | Q(pk__in=matched)
+                    | Q(order_name__icontains=query) | Q(pk__in=matched) | Q(pk__in=observed)
                 )
         # 1개 품목에 예약·변경 이력이 많아도 오늘 사용할 단가만 집계한다.
         current = latest_prices(timezone.localdate(), sales=sales).filter(is_active=True)
@@ -93,8 +92,17 @@ def companies(request: HttpRequest) -> HttpResponse:
         rows = rows.annotate(price_count=Count(
             rel, filter=Q(**{f"{rel}__pk__in": current.values("pk")}), distinct=True,
         )).order_by("name" if sales else "company__name", "pk")
+    ctx = page_context(request, rows)
+    if tab != "outsource":
+        # 현재 페이지의 거래처만 한 번에 집계해 이미 등록한 품목과 중복 표시하지 않는다.
+        firms = ctx["page"].object_list
+        field = f"{tab}_id"
+        pending = unpriced_items(sales=sales).filter(**{f"{field}__in": [firm.pk for firm in firms]})
+        counts = dict(pending.values(field).annotate(total=Count("pk")).values_list(field, "total"))
+        for firm in firms:
+            firm.unpriced_count = counts.get(firm.pk, 0)
     return render_page(
-        request, "delivery/catalog_companies.html", {"tab": tab, **page_context(request, rows)},
+        request, "delivery/catalog_companies.html", {"tab": tab, **ctx},
         title="업체관리", section="companies",
     )
 

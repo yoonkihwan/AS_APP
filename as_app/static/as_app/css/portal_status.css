@@ -54,7 +54,7 @@ html:not(.dark) .staff-portal {
 .staff-portal .card .icon { margin: 0; display: flex; opacity: 1 }
 .staff-portal .card .icon svg { width: 32px; height: 32px }
 .staff-portal .card:hover { transform: translateY(-2px); border-color: var(--portal-link) }
-.staff-portal .work-portal > :is(.work-shortcuts, .work-tabs:not([hidden])) { margin-top: 14px }
+.staff-portal .work-shortcuts { margin-top: 14px }
 
 /* 상태와 집계 단위를 함께 표시하고, 링크를 누르면 해당 필터를 적용한 목록이 열린다. */
 .portal-status { margin-top: 30px }

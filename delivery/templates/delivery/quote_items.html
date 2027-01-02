@@ -3,22 +3,37 @@
 <div class="d-panel">
 {% if customer %}
   <div class="d-pad d-between">
-    <div class="d-row"><input id="item-filter" type="search" placeholder="품목명, 규격 또는 코드 검색" aria-label="품목 검색" style="max-width:350px"></div>
+    <div class="d-row">
+      <input id="item-filter" type="search" placeholder="품목명, 규격 또는 코드 검색" aria-label="품목 검색" style="max-width:320px">
+      {% if rows %}
+      <button type="button" class="d-btn soft" id="chosen-only" aria-pressed="false">선택한 품목만</button>
+      <small data-visible-count>{{ rows|length }}개 품목</small>
+      {% endif %}
+    </div>
     <a href="{% url 'delivery:prices' %}?customer={{ customer.pk }}">{{ customer.name }} 단가표</a>
   </div>
   {% if rows %}
-  <div class="d-scroll"><table class="d-table">
+  {% if has_history %}
+  <div class="d-note">과거 문서에서 확인한 판매단가입니다. 견적 전 근거 날짜와 현재 단가를 확인하세요.</div>
+  {% endif %}
+  <div class="d-scroll quote-catalog"><table class="d-table">
     <thead><tr><th>선택</th><th>품목명</th><th>코드</th><th>모델 · 규격</th><th>단위</th><th class="num">등록 단가</th><th class="num">수량</th><th class="num">공급가액</th></tr></thead>
     <tbody>{% for row in rows %}{% with r=row.rate %}
       <tr data-sale="{{ r.amount }}" data-item="{{ r.item_id }}">
         <td><input type="checkbox" name="rate" value="{{ r.pk }}" {% if row.qty %}checked{% endif %} aria-label="{{ r.item.name }} 선택"></td>
-        <td class="wrap"><strong>{{ r.item.name }}</strong></td><td>{{ r.item.code }}</td><td class="wrap">{{ r.item.spec|default:"—" }}</td>
-        <td>{{ r.item.unit }}</td><td class="num">{{ r.amount|intcomma }}원</td>
+        <td class="wrap"><strong>{{ r.item.name }}</strong>
+          {% if row.origin %}<br><small>{{ row.origin }} · {{ r.effective_on|date:"Y.m.d" }}</small>{% endif %}
+        </td><td>{{ r.item.code }}</td><td class="wrap">{{ r.item.spec|default:"—" }}</td>
+        <td>{{ r.item.unit }}</td><td class="num">{{ r.amount|intcomma }}원
+          {% if r.original_amount != None %}<br><small>네고 전 {{ r.original_amount|intcomma }}원</small>{% endif %}
+        </td>
         <td class="num"><input type="number" name="qty_{{ r.pk }}" min="0" max="99999999" value="{{ row.qty }}" placeholder="0" aria-label="{{ r.item.name }} 수량"></td>
         <td class="num" data-amount>—</td>
       </tr>
     {% endwith %}{% endfor %}</tbody>
-  </table></div>
+  </table>
+    <div class="d-empty" data-no-match hidden>해당하는 품목이 없습니다.</div>
+  </div>
   {% include 'delivery/totals.html' %}
   {% else %}<div class="d-empty">견적일에 사용할 판매단가가 없습니다. <a href="{% url 'delivery:price_add' %}?customer={{ customer.pk }}">품목과 단가 등록</a></div>{% endif %}
 {% else %}

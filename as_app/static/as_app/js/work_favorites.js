@@ -20,7 +20,7 @@
     });
     if (!button) return;
     const route = root.dataset.page;
-    const page = JSON.parse(document.getElementById('work-pages').textContent)[route];
+    const page = button.dataset;
 
     /** 서버 저장이 끝난 후에만 현재 화면과 목록의 표시를 함께 변경한다. */
     function reflect(pinned) {

@@ -1,0 +1,37 @@
+{# 미등록 단가를 가격표와 구분하고 동일 업체의 해당 품목 한 개만 등록할 수 있게 연결한다. #}
+<section class="d-panel" id="unpriced" aria-label="단가 미등록 품목">
+  <div class="d-pad d-between">
+    <strong>{% if sales %}판매{% else %}매입{% endif %}단가 미등록 {{ unpriced.paginator.count }}개</strong>
+    {% if sales %}
+      <small>이 매출처의 과거 문서에서 확인한 품목입니다. 단가를 등록하면 견적을 작성할 수 있습니다.</small>
+    {% else %}
+      <small>이 매입처의 과거 발주서에서 확인한 품목입니다. 단가를 등록하면 발주할 수 있습니다.</small>
+    {% endif %}
+  </div>
+  <div class="d-scroll">
+    <table class="d-table">
+      <thead><tr>
+        <th>품목명</th><th>품목코드</th><th>모델 · 규격</th>{% if not sales %}<th>공급사 품번</th>{% endif %}
+        <th>단위</th><th>최근 {% if sales %}매출 문서{% else %}발주서{% endif %} 작성일</th><th>관리</th>
+      </tr></thead>
+      <tbody>
+      {% for row in unpriced %}
+        <tr>
+          <td class="wrap">{{ row.item.name }}</td><td>{{ row.item.code }}</td>
+          <td class="wrap">{{ row.item.spec|default:"—" }}</td>
+          {% if not sales %}<td>{{ row.supplier_code|default:"—" }}</td>{% endif %}
+          <td>{{ row.item.unit }}</td><td>{{ row.observed_on|date:"Y-m-d" }}</td>
+          <td><a class="d-btn soft" href="{% url 'delivery:price_add' %}?{{ party_query }}&amp;source={{ row.pk }}">단가 등록</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if unpriced.has_other_pages %}
+    <nav class="d-row d-pad" aria-label="미등록 품목 목록 이동">
+      {% if unpriced.has_previous %}<a href="{% querystring unpriced_page=unpriced.previous_page_number %}#unpriced">이전</a>{% endif %}
+      <span>{{ unpriced.number }} / {{ unpriced.paginator.num_pages }} 쪽</span>
+      {% if unpriced.has_next %}<a href="{% querystring unpriced_page=unpriced.next_page_number %}#unpriced">다음</a>{% endif %}
+    </nav>
+  {% endif %}
+</section>

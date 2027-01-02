@@ -4,6 +4,7 @@ from datetime import date
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
@@ -13,8 +14,9 @@ from django.utils import timezone
 from .catalog_forms import AmountField, ChangePriceForm, InitialPriceForm
 from .catalog_models import Item, Price
 from .catalog_parties import item_search, page_context, party_context
-from .catalog_prices import add_prices, latest_prices, owner_filter, revise_price
+from .catalog_prices import add_prices, latest_prices, owner_filter, revise_price, unpriced_items
 from .common import delivery_view, render_page
+from .source_models import CustomerItem, SupplierItem
 
 
 def _as_of(request: HttpRequest) -> date:
@@ -42,10 +44,22 @@ def prices(request: HttpRequest) -> HttpResponse:
         )
         if ctx["state"] == "scheduled":
             rows = rows.filter(effective_on__gt=on)
+        elif ctx["state"] == "unpriced":
+            rows = rows.none()
         elif ctx["state"] in ("active", "stopped"):
             rows = rows.filter(effective_on__lte=on, is_active=ctx["state"] == "active")
+        # 같은 검색 조건을 가격표와 과거 문서 품목 양쪽에 적용한다.
+        match = Q()
         if query := request.GET.get("q", "").strip():
-            rows = rows.filter(Q(item__in=item_search(request)) | Q(supplier_code__icontains=query))
+            match = Q(item__in=item_search(request))
+            if not ctx["sales"]:
+                match |= Q(supplier_code__icontains=query)
+            rows = rows.filter(match)
+        if ctx["state"] in ("", "unpriced"):
+            pending = unpriced_items(sales=ctx["sales"]).filter(match, **filters).select_related("item")
+            ctx["unpriced"] = Paginator(
+                pending.order_by("item__name", "item__code"), 30,
+            ).get_page(request.GET.get("unpriced_page"))
         ctx.update(page_context(request, rows.order_by("item__name", "item__code", "effective_on")))
     return render_page(request, "delivery/catalog_prices.html", ctx, title="품목 · 단가 관리", section="prices")
 
@@ -72,7 +86,17 @@ def price_add(request: HttpRequest) -> HttpResponse:
     """현재 목록에서 체크한 공용 품목의 신규 단가를 일괄 등록한다."""
     ctx = party_context(request, required=True)
     owner = ctx["owner"]
-    ctx.update(page_context(request, item_search(request)))
+    source = None
+    items = item_search(request)
+    if "source" in request.GET:
+        # 과거 문서에서 등록할 때는 해당 거래처·거래 방향의 한 품목만 허용한다.
+        key = request.GET.get("source")
+        if not key.isascii() or not key.isdecimal() or len(key) > 18 or len(request.GET.getlist("source")) != 1:
+            raise Http404
+        model = CustomerItem if ctx["sales"] else SupplierItem
+        source = get_object_or_404(model, pk=key, **owner_filter(owner))
+        items = items.filter(pk=source.item_id)
+    ctx.update(page_context(request, items))
     rows = list(ctx["page"])
     latest = latest_prices(None, sales=ctx["sales"]).filter(**owner_filter(owner), item__in=rows)
     registered = {price.item_id: price for price in latest}
@@ -85,6 +109,8 @@ def price_add(request: HttpRequest) -> HttpResponse:
         item.checked = str(item.pk) in selected
         item.raw_price = data.get(f"amount_{item.pk}", "")
         item.raw_code = data.get(f"code_{item.pk}", "").strip() if not ctx["sales"] else ""
+        if source and not ctx["sales"] and request.method == "GET":
+            item.raw_code = source.supplier_code
         if item.checked and not item.registered:
             try:
                 amount = AmountField().clean(item.raw_price)
@@ -120,7 +146,7 @@ def price_edit(request: HttpRequest, pk: int, stop: bool = False) -> HttpRespons
     today = timezone.localdate()
     initial = {
         "version": rows.order_by("-pk").first().pk, "effective_on": max(today, source.effective_on),
-        "amount": source.amount, "supplier_code": source.supplier_code,
+        "amount": source.amount, "original_amount": source.original_amount, "supplier_code": source.supplier_code,
     }
     form = ChangePriceForm(
         request.POST if request.method == "POST" else None, initial=initial, sales=sales, stop=stop,

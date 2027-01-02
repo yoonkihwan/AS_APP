@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 from django.utils import timezone
 
-from delivery.documents import _SalesPaper
+from .statement_form import statement_form
 
 from ..models import ASDocument, Company
 
@@ -14,7 +14,7 @@ def repair_statement_pdf(doc: ASDocument, company: Company) -> bytes:
     lines = []
     for entry in doc.snapshot:
         item = SimpleNamespace(
-            code=entry["model_name"], spec=f'S/N {entry["serial_number"]}',
+            code=entry["model_name"], spec=f'{entry["model_name"]}   S/N {entry["serial_number"]}',
             name=f'{"무상 수리" if entry["is_free"] else "수리비"} · {entry["date"]}',
             quantity=1, unit="대", price=entry["supply"], amount=entry["supply"],
         )
@@ -28,5 +28,4 @@ def repair_statement_pdf(doc: ASDocument, company: Company) -> bytes:
         department=" · ".join(recipients), subtotal=doc.supply, tax=doc.vat,
         total=doc.total, memo="장비별 수리비의 공급가액 및 부가세를 합산했습니다.",
     )
-    paper = _SalesPaper("AS 거래명세서", doc.number, timezone.localdate(doc.created_at))
-    return paper.build(data, parties, lines, statement=True)
+    return statement_form(doc.number, timezone.localdate(doc.created_at), data, parties, lines)

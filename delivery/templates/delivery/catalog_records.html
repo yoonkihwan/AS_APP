@@ -11,7 +11,9 @@
         <tr>
           <td>{{ record.effective_on|date:"Y-m-d" }}</td><td>{{ record.item }}</td>
           {% if not sales %}<td>{{ record.supplier_code|default:"—" }}</td>{% endif %}
-          <td class="num">{{ record.amount|intcomma }}원</td>
+          <td class="num">{{ record.amount|intcomma }}원
+            {% if sales and record.original_amount != None %}<br><small>네고 전 {{ record.original_amount|intcomma }}원</small>{% endif %}
+          </td>
           <td><span class="d-badge {% if not record.is_active %}gray{% endif %}">{{ record.is_active|yesno:"단가 등록,사용 중지" }}</span></td>
           <td class="wrap">{{ record.reason|default:"—" }}</td>
           <td>{{ record.created_by|default:"—" }}</td><td>{{ record.created_at|date:"Y-m-d H:i:s" }}</td>

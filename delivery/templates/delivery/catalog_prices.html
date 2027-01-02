@@ -17,6 +17,7 @@
     <select name="state">
       <option value="">전체</option>
       <option value="active" {% if state == "active" %}selected{% endif %}>사용 중</option>
+      <option value="unpriced" {% if state == "unpriced" %}selected{% endif %}>단가 미등록</option>
       <option value="scheduled" {% if state == "scheduled" %}selected{% endif %}>적용 예정</option>
       <option value="stopped" {% if state == "stopped" %}selected{% endif %}>사용 중지</option>
     </select>
@@ -41,10 +42,16 @@
         {% endif %}
       </div>
       <div class="d-row">
+        {% if unpriced and page %}
+          <a class="d-btn soft" href="{% querystring state='unpriced' page=None unpriced_page=None %}">단가 미등록 {{ unpriced.paginator.count }}개</a>
+        {% endif %}
         {% if sales %}<a class="d-btn" href="{% url 'delivery:price_paste' %}?{{ party_query }}">엑셀 붙여넣기</a>{% endif %}
         <a class="d-btn primary" href="{% url 'delivery:price_add' %}?{{ party_query }}">＋ 품목 추가</a>
       </div>
     </div>
+    {% if state == "unpriced" and not unpriced %}
+      <div class="d-empty">조건에 맞는 단가 미등록 품목이 없습니다.</div>
+    {% elif page or not unpriced %}
     <div class="d-scroll">
       <table class="d-table">
         <thead><tr>
@@ -58,7 +65,8 @@
             <td>{{ row.item.name }}</td><td>{{ row.item.code }}</td><td class="wrap">{{ row.item.spec|default:"—" }}</td>
             {% if not sales %}<td>{{ row.supplier_code|default:"—" }}</td>{% endif %}
             <td>{{ row.item.unit }}</td>
-            <td class="num"><strong>{% if row.is_active %}{{ row.amount|intcomma }}원{% else %}—{% endif %}</strong></td>
+            <td class="num"><strong>{% if row.is_active %}{{ row.amount|intcomma }}원{% else %}—{% endif %}</strong>
+              {% if sales and row.is_active and row.original_amount != None %}<br><small>네고 전 {{ row.original_amount|intcomma }}원</small>{% endif %}</td>
             <td>{{ row.effective_on|date:"Y-m-d" }}</td>
             <td>
               {% if row.effective_on > on %}<span class="d-badge">{{ row.is_active|yesno:"적용 예정,중지 예정" }}</span>
@@ -79,7 +87,9 @@
     </div>
     {% include "delivery/catalog_pager.html" %}
     <div class="d-note">기준일의 단가와 이후 변경 예약을 표시합니다. 단가를 바꿔도 기존 문서의 금액은 유지됩니다.</div>
+    {% endif %}
   </section>
+  {% if unpriced %}{% include "delivery/catalog_unpriced.html" %}{% endif %}
 {% else %}
   <div class="d-panel d-empty">
     <p>위에서 {% if sales %}매출처{% else %}매입처{% endif %}를 선택해 업체별 단가를 조회하세요.</p>

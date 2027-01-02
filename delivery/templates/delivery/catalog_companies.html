@@ -54,7 +54,12 @@
             <td class="wrap">{{ firm.address }}</td><td>{{ firm.price_group|default:"—" }}</td>
           {% endif %}
           {% if tab != "outsource" %}
-            <td>{% if firm.price_count %}{{ firm.price_count }}개{% else %}<span class="d-badge orange">미등록</span>{% endif %}</td>
+            <td>
+              {% if firm.price_count %}{{ firm.price_count }}개{% elif not firm.unpriced_count %}<span class="d-badge orange">미등록</span>{% endif %}
+              {% if firm.unpriced_count %}
+                <a href="{% url 'delivery:prices' %}?{{ tab }}={{ firm.pk }}&amp;state=unpriced" class="d-badge orange">단가 미등록 {{ firm.unpriced_count }}개</a>
+              {% endif %}
+            </td>
             <td><a class="d-btn soft" href="{% url 'delivery:prices' %}?{{ tab }}={{ firm.pk }}">단가 관리</a></td>
           {% endif %}
         </tr>

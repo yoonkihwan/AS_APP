@@ -63,6 +63,8 @@ class Price(models.Model):
     )
     supplier_code = models.CharField("공급사 품번", max_length=100, blank=True)
     amount = models.PositiveBigIntegerField("단가(원)")
+    # 네고 전후가 함께 확인된 판매단가에만 표시용 원단가를 기록한다.
+    original_amount = models.PositiveBigIntegerField("네고 전 단가(원)", null=True, blank=True)
     effective_on = models.DateField("적용 시작일", default=timezone.localdate)
     is_active = models.BooleanField("사용 여부", default=True)
     reason = models.CharField("변경 사유", max_length=300, blank=True)

@@ -124,14 +124,14 @@ def replace_quote(quote_id: int, user) -> Quote:
         due_on=old.due_on if old.due_on and old.due_on >= today else None,
         **{field: getattr(old, field) for field in (
             "customer_name", "representative", "address", "business_number", "department",
-            "title", "terms", "validity", "memo",
+            "title", "terms", "validity", "lead_time", "memo",
         )},
     )
     # 기존 단가는 초안에서 변경 경고를 표시할 때만 참조한다. 저장 시 최신 단가를 재검증한다.
     QuoteLine.objects.bulk_create([
         QuoteLine(
             quote=new, item_id=row.item_id, name=row.name, code=row.code, unit=row.unit, spec=row.spec,
-            quantity=row.quantity, price=row.price,
+            quantity=row.quantity, price=row.price, original_price=row.original_price,
         )
         for row in old.lines.all()
     ])

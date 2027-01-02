@@ -9,5 +9,5 @@ register = template.Library()
 
 @register.simple_tag
 def work_menu(request) -> dict:
-    """본문 일부를 다시 읽는 요청에는 작업 탭이나 즐겨찾기를 조회하지 않는다."""
+    """본문 일부를 다시 읽는 요청에는 업무 메뉴와 즐겨찾기를 조회하지 않는다."""
     return work_context(request)

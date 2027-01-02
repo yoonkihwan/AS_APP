@@ -36,7 +36,7 @@
         if (savedLines || owner !== form.elements.customer.value) {
             owner = form.elements.customer.value;
             quantities.clear();
-            // 작업 탭 복귀 시 서버 원본의 선택을 덧붙이지 않고 수정 중 사용자가 남긴 수량만 복원한다.
+            // 견적 복귀 시 서버 원본의 선택을 덧붙이지 않고 수정 중 사용자가 남긴 수량만 복원한다.
             savedLines?.forEach(line => quantities.set(line.item, line.quantity));
         } else {
             container.querySelectorAll('[data-item]').forEach(row => {
@@ -79,17 +79,44 @@
         }
     }
 
+    /** 대량 단가표는 표시만 좁힌다. 숨긴 행도 입력 수량과 합계에 포함한다. */
+    function filterItems() {
+        const search = form.querySelector('#item-filter');
+        const toggle = form.querySelector('#chosen-only');
+        if (!search || !toggle) return;
+        const chosen = toggle.getAttribute('aria-pressed') === 'true';
+        const term = search.value.trim().toLowerCase();
+        let visible = 0;
+        const rows = form.querySelectorAll('[data-sale]');
+        for (const row of rows) {
+            const content = [1, 2, 3].map(i => row.cells[i].textContent).join(' ').toLowerCase();
+            row.hidden = !content.includes(term) || (chosen && !row.querySelector('[name=rate]').checked);
+            if (!row.hidden) visible++;
+        }
+        form.querySelector('[data-visible-count]').textContent = visible + ' / ' + rows.length + '개 품목';
+        form.querySelector('[data-no-match]').hidden = Boolean(visible);
+    }
+
+    /** 선택 항목 전체를 검토할 때 검색어 때문에 다른 행이 가려지지 않게 한다. */
+    form.addEventListener('click', event => {
+        if (event.target.id !== 'chosen-only') return;
+        const toggle = event.target;
+        const showChosen = toggle.getAttribute('aria-pressed') !== 'true';
+        toggle.setAttribute('aria-pressed', String(showChosen));
+        toggle.textContent = showChosen ? '전체 품목 보기' : '선택한 품목만';
+        form.querySelector('#item-filter').value = '';
+        filterItems();
+    });
+
     /** 체크와 수량의 입력 순서에 관계없이 같은 품목을 선택한다. */
     form.addEventListener('input', event => {
         const field = event.target;
         if (field.id === 'item-filter') {
-            const term = field.value.trim().toLowerCase();
-            form.querySelectorAll('[data-sale]').forEach(row => {
-                row.hidden = !row.textContent.toLowerCase().includes(term);
-            });
+            filterItems();
         } else if (field.type === 'checkbox') {
             field.closest('tr').querySelector('[type=number]').value = field.checked ? 1 : '';
             updateTotals();
+            filterItems();
         } else if (field.type === 'number') updateTotals();
     });
     if (form.dataset.quote) {

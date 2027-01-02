@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import path, reverse
 from django.utils import timezone
 
+from .catalog_prices import unpriced_items
 from .common import delivery_view, render_page
 from .models import Quote, Supplier
 from .purchasing_service import (
@@ -53,6 +54,13 @@ def _purchase_context(
     selected = supplier.pk if supplier else None
     for price in purchase_prices(quote, ordered_on, supplier_id=selected).values():
         offers[(price.item_id, price.item.unit)].append(price)
+    # 과거 발주처를 참고용으로만 표시한다. 실제 수량 배정은 등록된 매입단가만 사용한다.
+    pending = defaultdict(list)
+    sources = unpriced_items(sales=False).filter(item_id__in=[line.item_id for line in quote.lines.all()])
+    if selected:
+        sources = sources.filter(supplier_id=selected)
+    for source in sources.select_related("item", "supplier__company").order_by("supplier__company__name"):
+        pending[(source.item_id, source.item.unit)].append(source)
     stock_locked = quote.orders.exists() or quote.statements.filter(cancelled_at=None).exists()
     rows = []
     for line in quote.lines.all():
@@ -62,6 +70,7 @@ def _purchase_context(
             suppliers[price.supplier_id] = price.supplier
         rows.append({
             "line": line, "ordered": ordered[line.pk], "needed": needed, "prices": options,
+            "unpriced": pending[(line.item_id, line.unit)] if needed or not stock_locked else [],
             "limit": line.quantity - ordered[line.pk],
             # 오류 후에는 발주를 의도하지 않은 행까지 자동으로 다시 배정하지 않는다.
             "suggested": needed if suggest and selected and options and needed > 0 else None,

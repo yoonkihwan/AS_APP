@@ -104,3 +104,8 @@
     .delivery .d-tabs { gap:8px }
     .delivery .d-filters label { min-width:120px }
 }
+
+/* 거래처에 수백 개 품목이 있어도 단가표의 열 제목과 선택 합계를 함께 확인한다. */
+.delivery .quote-catalog { max-height: min(52vh, 560px); overflow:auto; scroll-padding-top:46px }
+.delivery .quote-catalog th { position: sticky; top:0; z-index:1 }
+.delivery #chosen-only[aria-pressed="true"] { color:var(--link); background:var(--tint) }

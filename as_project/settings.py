@@ -15,6 +15,9 @@ from .runtime import enabled, external_access, web_settings
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# 실제 업체의 로고·직인이 담긴 고정 양식은 웹 공개 경로 밖에서만 읽는다.
+SALES_FORM_DIR = os.getenv("AS_APP_SALES_FORM_DIR", "")
+
 
 # 인터넷 접속 주소와 운영 키는 서버 환경에서 주입한다.
 ALLOWED_HOSTS, CSRF_TRUSTED_ORIGINS, SECRET_KEY, DEBUG = web_settings()

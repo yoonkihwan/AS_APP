@@ -120,6 +120,7 @@ class ChangePriceForm(InitialPriceForm):
 
     version = forms.IntegerField(widget=forms.HiddenInput)
     amount = AmountField()
+    original_amount = AmountField(required=False)
     supplier_code = forms.CharField(label="공급사 품번", max_length=100, required=False)
     reason = forms.CharField(label="변경 사유", max_length=300)
 
@@ -130,6 +131,11 @@ class ChangePriceForm(InitialPriceForm):
             del self.fields["supplier_code"]
         if stop:
             del self.fields["amount"]
+        if stop or not sales:
+            del self.fields["original_amount"]
+        else:
+            self.fields["amount"].label = "최종 판매단가(원)"
+            self.fields["original_amount"].label = "견적서용 네고 전 단가(선택)"
 
 
 class PasteForm(InitialPriceForm):

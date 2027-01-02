@@ -27,7 +27,7 @@ class QuoteForm(forms.ModelForm):
         """담당자가 바꿀 수 있는 필드만 노출한다."""
 
         model = Quote
-        fields = ("customer", "quoted_on", "due_on", "department", "title", "terms", "validity", "memo")
+        fields = ("customer", "quoted_on", "due_on", "department", "title", "terms", "validity", "lead_time", "memo")
         widgets = {
             name: forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})
             for name in ("quoted_on", "due_on")
@@ -45,14 +45,20 @@ class QuoteForm(forms.ModelForm):
             self.add_error("customer", "업체관리에서 견적서용 업체명을 먼저 등록하세요.")
         if data.get("due_on") and data.get("quoted_on") and data["due_on"] < data["quoted_on"]:
             self.add_error("due_on", "납품 예정일은 견적일 이후로 지정하세요.")
+        if data.get("due_on") and data.get("lead_time"):
+            self.add_error("lead_time", "예정일과 납품기일 문구 중 하나만 입력하세요.")
         return data
 
 
 def _catalog(customer, on, quantities=None):
     """단가가 있는 선택지와 편집 중인 품목의 입력 수량을 함께 전달한다."""
     prices = active_prices(on, customer=customer).order_by("item__name", "item__code") if customer else []
-    rows = [{"rate": rate, "qty": (quantities or {}).get(rate.item_id, "")} for rate in prices]
-    return {"rows": rows, "customer": customer, "price_date": on}
+    rows = []
+    for rate in prices:
+        # 검토용 과거 단가의 근거만 표시하고 내부 메모를 고객용 문서에 넘기지 않는다.
+        origin = rate.reason.split(" · ")[1] if rate.reason.startswith("과거 자료 · ") else ""
+        rows.append({"rate": rate, "qty": (quantities or {}).get(rate.item_id, ""), "origin": origin})
+    return {"rows": rows, "customer": customer, "price_date": on, "has_history": any(r["origin"] for r in rows)}
 
 
 def selected_customer(value):
@@ -89,7 +95,7 @@ def read_rows(data, customer, on):
         quantity = forms.IntegerField(min_value=1, max_value=99999999).clean(data.get(f"qty_{key}"))
         lines.append(QuoteLine(
             item=item, name=item.name, code=item.code, unit=item.unit, spec=item.spec,
-            quantity=quantity, price=rate.amount,
+            quantity=quantity, price=rate.amount, original_price=rate.original_amount,
         ))
     return lines
 
@@ -157,8 +163,8 @@ def edit_quote(request, quote_id=None):
                           for r in active_prices(on, customer=customer) if str(r.pk) in request.POST.getlist("rate")}
     context = _catalog(customer, on, quantities)
     if quote and request.method == "GET":
-        before = {line.item_id: line.price for line in quote.lines.all()}
-        now = {row["rate"].item_id: row["rate"].amount for row in context["rows"]}
+        before = {line.item_id: (line.price, line.original_price) for line in quote.lines.all()}
+        now = {row["rate"].item_id: (row["rate"].amount, row["rate"].original_amount) for row in context["rows"]}
         if any(now.get(pk) != old for pk, old in before.items()):
             messages.warning(request, "단가 변경 또는 사용 중지된 품목이 있습니다. 저장 전 목록과 금액을 확인하세요.")
     return render_page(request, "delivery/quote_form.html", {

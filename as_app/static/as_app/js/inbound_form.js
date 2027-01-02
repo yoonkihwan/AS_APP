@@ -102,7 +102,7 @@ document.addEventListener("DOMContentLoaded", function () {
       playBeep(1000, 0.15);
       setTimeout(() => {
         if (isCurrent()) {
-          // 재고 확인 후의 기존 자동 분기는 작업 탭의 수동 이동 확인창을 띄우지 않는다.
+          // 재고 확인 후 자동 분기에서는 수동 이동 확인창을 띄우지 않는다.
           document.dispatchEvent(new Event('inventory:scan-route'));
           window.location.href = `/inventory/tool_inventory/outboundbatch/add/?serial=${encodeURIComponent(targetSerial)}`;
         }

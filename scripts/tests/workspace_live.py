@@ -1,4 +1,4 @@
-"""실제 Chromium에서 납품 견적과 AS 관리 사이의 작업 탭 전환을 검증한다."""
+"""실제 Chromium에서 업무 전환 후 같은 납품 견적으로 복귀하는 동작을 검증한다."""
 
 import shutil
 from datetime import timedelta
@@ -37,11 +37,17 @@ class QuoteWorkspaceLiveTests(StaticLiveServerTestCase):
         with page.expect_navigation(wait_until="domcontentloaded"):
             page.locator('[data-workspace] a[href="/admin/"]').first.click()
         expect(page).to_have_url(self.live_server_url + "/admin/")
-        expect(page.locator("[data-work-tabs]")).to_be_visible()
+        expect(page.locator("[data-work-tabs]")).to_have_count(0)
 
-    def _back(self, page: Page, label: str):
-        """보관된 작업의 버튼을 선택해 원래 견적에 돌아온다."""
-        page.locator("[data-work-tabs] button").filter(has_text=label).first.click()
+    def _back(self, page: Page, *, edit: bool = False):
+        """납품 관리 메뉴에서 새 견적이나 같은 번호의 견적을 다시 연다."""
+        page.locator('.work-nav a[href="/delivery/"]').click()
+        if edit:
+            page.locator('#nav-sidebar a[href="/delivery/quotes/"]').first.click()
+            path = reverse("delivery:detail", args=[self.saved.pk])
+            page.locator(f'.delivery a.d-btn[href="{path}"]').click()
+        else:
+            page.locator('.delivery a[href="/delivery/quotes/new/"]').first.click()
         expect(page.locator("#quote-draft-notice")).to_be_visible()
 
     def _prepare(self, page: Page) -> None:
@@ -67,7 +73,7 @@ class QuoteWorkspaceLiveTests(StaticLiveServerTestCase):
         }""")
         self.assertIn("현장 납품 견적", state)
         self.assertNotRegex(state, "submission|csrf|18000|30000|92400")
-        self._back(page, "새 견적 등록")
+        self._back(page)
         expect(page).to_have_url(self.new_url)
         expect(page.locator("#id_department")).to_have_value("검토팀")
         expect(page.locator("#id_customer")).to_have_value(str(self.saved.customer_id))
@@ -96,7 +102,7 @@ class QuoteWorkspaceLiveTests(StaticLiveServerTestCase):
             with other.expect_navigation(wait_until="domcontentloaded"):
                 other.locator(".d-actions button").click()
             expect(other.locator(".errorlist")).to_have_count(0)
-        self._back(page, "새 견적 등록")
+        self._back(page)
         notice = page.locator("#quote-draft-notice")
         expect(notice).to_contain_text("단가 이력이 바뀐 1개")
         expect(notice).to_contain_text("단가가 없는 품목")
@@ -104,10 +110,21 @@ class QuoteWorkspaceLiveTests(StaticLiveServerTestCase):
         expect(page.locator("[data-total]")).to_have_text("62,700원")
         # 누락된 단가를 확인하러 한 번 더 다녀와도 이전 수량과 경고를 확인할 수 있다.
         self._switch(page)
-        self._back(page, "새 견적 등록")
+        self._back(page)
         expect(notice).to_contain_text("단가가 없는 품목")
         notice.locator("summary").click()
         expect(notice).to_contain_text("수량 1")
+        # 복원을 유지할 수도 있고 이 견적의 입력만 지우고 새로 작성할 수도 있다.
+        discard = page.get_by_role("button", name="새로 작성", exact=True)
+        page.once("dialog", lambda dialog: dialog.dismiss())
+        discard.click()
+        expect(page.get_by_label("필터 수량")).to_have_value("3")
+        page.once("dialog", lambda dialog: dialog.accept())
+        with page.expect_navigation(wait_until="domcontentloaded"):
+            discard.click()
+        expect(page.locator("#id_customer")).to_have_value("")
+        expect(notice).not_to_be_visible()
+        self.assertFalse(page.evaluate("Object.keys(sessionStorage).some(k => k.startsWith('as-work:'))"))
 
     def _concurrent_edit(self, page: Page, other: Page) -> None:
         """수정 도중 다른 화면이 먼저 저장하면 현재 견적과 보관했던 입력을 구별한다."""
@@ -119,13 +136,19 @@ class QuoteWorkspaceLiveTests(StaticLiveServerTestCase):
         with other.expect_navigation(wait_until="domcontentloaded"):
             other.get_by_role("button", name="임시 저장", exact=True).click()
         expect(other).to_have_url(self.live_server_url + reverse("delivery:quotes"))
-        self._back(page, "견적 수정")
+        self._back(page, edit=True)
         expect(page.locator("#id_title")).to_have_value("다른 화면이 저장한 제목")
         notice = page.locator("#quote-draft-notice")
         expect(notice).to_contain_text("다른 화면에서 견적이 변경")
         notice.locator("summary").click()
         expect(notice).to_contain_text("이전 작업 <span>입력</span>")
         expect(notice.locator("span")).to_have_count(0)
+        # 되돌리기는 새로 저장된 서버 원본을 보존해야 한다.
+        page.once("dialog", lambda dialog: dialog.accept())
+        with page.expect_navigation(wait_until="domcontentloaded"):
+            page.get_by_role("button", name="저장된 견적으로 되돌리기", exact=True).click()
+        expect(page.locator("#id_title")).to_have_value("다른 화면이 저장한 제목")
+        expect(notice).not_to_be_visible()
 
     def test_quote_handoff(self):
         """같은 브라우저의 독립된 두 페이지로 미저장 전환, 충돌과 금액 변화를 확인한다."""
