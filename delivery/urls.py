@@ -5,6 +5,8 @@ from django.urls import path
 from . import downloads, fulfillment, listing, quotes
 from .catalog import urlpatterns as catalog_urls
 from .closing import urlpatterns as closing_urls
+from .issue_lists import urlpatterns as issue_urls
+from .previews import urlpatterns as preview_urls
 from .purchasing import urlpatterns as purchase_urls
 from .revisions import urlpatterns as revision_urls
 
@@ -21,5 +23,5 @@ urlpatterns = [
     path("statements/<int:pk>.pdf", downloads.statement_file, name="statement_pdf"),
     path("orders/<int:pk>.xlsx", downloads.order_file, name="order_excel"),
     path("<int:pk>/orders.zip", downloads.order_files, name="orders_zip"),
-    *catalog_urls, *purchase_urls, *revision_urls, *closing_urls,
+    *catalog_urls, *purchase_urls, *revision_urls, *closing_urls, *preview_urls, *issue_urls,
 ]

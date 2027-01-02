@@ -8,7 +8,9 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.signing import Signer
 from django.db import transaction
+from django.http import HttpRequest
 from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
 from django.utils import timezone
 
 from .billing import quote_billing_state, record_quote_invoice
@@ -105,10 +107,8 @@ def _validate_balance(line: QuoteLine, day: date, count: int) -> None:
             raise ValidationError(f"{line.name}의 {when} 기준 입고 수량을 확인하세요.")
 
 
-@transaction.atomic
-def _save_statement(pk, request) -> Statement:
-    """동일 견적을 잠그고 실제 확보한 수량과 이미 발행한 수량을 다시 조회한다."""
-    quote = get_object_or_404(quote_set().select_for_update(), pk=pk, confirmed_on__isnull=False, cancelled_at=None)
+def prepare_statement(quote: Quote, request: HttpRequest) -> tuple[Statement, list[StatementLine]]:
+    """미리보기와 발행에 같은 수량·날짜 검사를 적용한다. 이 단계에서는 문서 번호를 발급하지 않는다."""
     data = request.POST
     if data.get("revision") != statement_revision(quote):
         raise ValidationError("입고 또는 발행 내역이 변경됐습니다. 남은 수량을 다시 확인하세요.")
@@ -130,6 +130,16 @@ def _save_statement(pk, request) -> Statement:
         department=data.get("department", "").strip(), memo=data.get("memo", "").strip(),
     )
     statement.full_clean()
+    return statement, rows
+
+
+@transaction.atomic
+def _save_statement(pk: int, request: HttpRequest) -> Statement:
+    """발행할 때 견적을 잠그고 현재 입고와 발행 이력을 다시 검사한다."""
+    quote = get_object_or_404(
+        quote_set().select_for_update(), pk=pk, confirmed_on__isnull=False, cancelled_at=None, is_draft=False,
+    )
+    statement, rows = prepare_statement(quote, request)
     statement.save()
     for row in rows:
         row.statement = statement
@@ -147,9 +157,10 @@ def issue_statement(request, quote_id):
         except ValidationError as exc:
             messages.error(request, " ".join(exc.messages))
         else:
-            messages.success(request, f"{saved.number} 거래명세서를 발행했습니다. 아래에서 PDF를 확인하세요.")
-            return redirect("delivery:detail", quote_id)
-    quote = get_object_or_404(quote_set(), pk=quote_id, confirmed_on__isnull=False, cancelled_at=None)
+            messages.success(request, f"{saved.number} 거래명세서를 발행했습니다.")
+            # 여러 회차 중 막 발행한 건의 인쇄·다운로드 버튼으로 이동한다.
+            return redirect(reverse("delivery:detail", args=[quote_id], fragment=f"statement-{saved.pk}"))
+    quote = get_object_or_404(quote_set(), pk=quote_id, confirmed_on__isnull=False, cancelled_at=None, is_draft=False)
     return render_page(request, "delivery/statement.html", {
         "quote": quote, "revision": statement_revision(quote),
     }, title=f"{quote.customer_name} · 거래명세서 작성")

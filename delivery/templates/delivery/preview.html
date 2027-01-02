@@ -1,0 +1,20 @@
+{# 실제 인쇄 양식과 제출할 입력값을 같은 화면에서 확인한다. #}
+<dialog id="sales-preview" aria-labelledby="preview-title">
+  <div class="d-between">
+    <div class="d-row">
+      <strong id="preview-title">{{ label }} 미리보기</strong>
+      <span class="d-badge orange">미발행</span>
+      <small>{{ quote.customer_name }} · {{ quote.number }}</small>
+    </div>
+    <button type="button" class="d-btn" data-close autofocus>닫기</button>
+  </div>
+  <div data-status role="status"></div>
+  <iframe title="{{ label }} PDF 미리보기" hidden></iframe>
+  <div class="d-between">
+    <span class="muted">발행 후에도 발송과 납품은 별도로 기록합니다.</span>
+    <div class="d-row">
+      <a class="d-btn soft" target="_blank" rel="noopener" hidden>새 탭에서 보기</a>
+      <button type="button" class="d-btn primary" data-confirm disabled>확인 후 발행</button>
+    </div>
+  </div>
+</dialog>

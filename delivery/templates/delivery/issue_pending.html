@@ -1,0 +1,39 @@
+{% load humanize %}
+{# 주문 잔량 중 확보한 부분만 작성할 수 있으며 공급사는 출력 대상에 넣지 않는다. #}
+<div class="d-panel d-scroll issue-pending">
+  <table class="d-table issue-table">
+    <thead><tr>
+      <th>견적일 · 번호</th><th>매출처 · 담당</th>
+      <th>{% if statements %}품목 · 발행 가능 / 잔량{% else %}품목 · 수량{% endif %}</th>
+      <th class="num">{% if statements %}발행 가능액{% else %}견적 합계{% endif %} (VAT 포함)</th><th>문서 작성</th>
+    </tr></thead>
+    <tbody>{% for q in pending %}
+    <tr>
+      <td><small>{{ q.quoted_on|date:"Y.m.d" }}</small><br><a href="{% url 'delivery:detail' q.pk %}">{{ q.number }}</a></td>
+      <td class="wrap"><strong>{{ q.customer_name }}</strong><br><small>{{ q.department }}</small></td>
+      <td class="wrap">
+        {% if statements %}
+          {% for line, qty in q.ready|slice:":3" %}{{ line.name }}　<strong>{{ qty|intcomma }}</strong> / {{ line.unissued|intcomma }} {{ line.unit }}<br>{% endfor %}
+          {% if q.ready|length > 3 %}<small>외 {{ q.ready|length|add:"-3" }}개 품목</small>{% endif %}
+        {% else %}
+          {% for line in q.lines.all|slice:":2" %}{{ line.name }} {{ line.quantity|intcomma }} {{ line.unit }}<br>{% endfor %}
+          {% if q.lines.count > 2 %}<small>외 {{ q.lines.count|add:"-2" }}개 품목</small>{% endif %}
+        {% endif %}
+      </td>
+      <td class="num"><strong>{% if statements %}{% if q.can_issue %}{{ q.ready_total|intcomma }}원{% else %}—{% endif %}{% else %}{{ q.total|intcomma }}원{% endif %}</strong></td>
+      <td>
+        <div class="d-row">
+        {% if statements %}
+          {% if q.can_issue %}<a class="d-btn primary" href="{% url 'delivery:statement' q.pk %}">명세서 작성</a>
+          {% elif q.needs_stock %}<a class="d-btn soft" href="{% url 'delivery:purchase' q.pk %}">보유분 입력 · 발주</a>
+          {% else %}<a class="d-btn soft" href="{% url 'delivery:receipts' q.pk %}">입고 확인</a>{% endif %}
+        {% else %}
+          <a class="d-btn" target="_blank" rel="noopener" href="{% url 'delivery:quote_preview' q.pk %}?revision={{ q.updated_at.isoformat|urlencode }}">미리보기</a>
+          <a class="d-btn primary" href="{% url 'delivery:detail' q.pk %}#quote-issue">견적서 발행</a>
+        {% endif %}
+        </div>
+      </td>
+    </tr>
+    {% endfor %}</tbody>
+  </table>
+</div>

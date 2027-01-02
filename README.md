@@ -7,7 +7,7 @@
 | 로그인·가입·개선사항 | `/`, `/signup/` |
 | 툴 입출고·바코드·구 이력 | `/inventory/` · [작업 방법과 현장 점검](tool_inventory/TOOL_INVENTORY.MD) |
 | 공용 기준정보·AS | `/master/`, `/admin/` · [업무 명세](GEMINI_SPEC.MD) |
-| 납품·AS 검토 | `/delivery/` · [납품 검토본과 예시 거래](docs/operations/delivery_review.md) · [AS 처리와 재출력](docs/operations/as_review.md) |
+| 납품·AS 검토 | `/delivery/` · [납품 검토본과 예시 거래](docs/operations/delivery_review.md) · [견적서·거래명세서 출력](docs/operations/delivery_review.md#견적서와-거래명세서-출력) · [AS 처리와 재출력](docs/operations/as_review.md) |
 | 완료 대장·세금계산서 확인·월마감 | `/delivery/closing/` · [사용 방법](docs/operations/closing.md) · [검토 진행 기록](docs/development/erp_progress.md) |
 | 계정 승인·직접 생성·활동 기록 | `/sysadmin/` · 최고관리자 전용 |
 | ERP 자료 분류·양식 확인 | [자료 전달과 검토](docs/operations/intake.md) · PC에서 로컬로 실행 |
@@ -51,14 +51,14 @@ Windows에서는 준비 후 [run_local.bat](run_local.bat)로도 시작할 수 �
 
 ## 브라우저 검사
 
-개발용 가상환경에서 Playwright와 Chromium을 준비한다. 운영 서비스에는 설치할 필요가 없다. [오프라인 스캔 검사](scripts/tests/inventory_browser.py)는 로그인 복귀, 늦은 조회 응답, 연속 입력과 인쇄 필터를 검사한다. [저장 검사](scripts/tests/inventory_live.py)는 독립된 Django 테스트 DB와 임시 로컬 서버에서 입고·부분 출고를 브라우저로 저장한 뒤 한 건만 취소하고 수량을 대조한다. [업체별 단가 검사](scripts/tests/delivery_catalog_live.py)는 단가 등록부터 견적과 발주까지, [완료 대장 검사](scripts/tests/closing_live.py)는 월마감 다운로드와 통합 확인·해제까지 검증한다. 운영 서버에 연결하지 않는다.
+개발용 가상환경에서 Playwright와 Chromium을 준비한다. 운영 서비스에는 설치할 필요가 없다. [오프라인 스캔 검사](scripts/tests/inventory_browser.py)는 로그인 복귀, 늦은 조회 응답, 연속 입력과 인쇄 필터를 검사한다. [저장 검사](scripts/tests/inventory_live.py)는 독립된 Django 테스트 DB와 임시 로컬 서버에서 입고·부분 출고를 브라우저로 저장한 뒤 한 건만 취소하고 수량을 대조한다. [업체별 단가 검사](scripts/tests/delivery_catalog_live.py)는 단가 등록부터 견적과 발주까지 검증한다. [납품 출력 검사](scripts/tests/delivery_print_live.py)는 두 문서의 미리보기·발행, 분할 납품과 월별 원본 대조를 확인한다. [완료 대장 검사](scripts/tests/closing_live.py)는 월마감 다운로드와 통합 확인·해제까지 검증한다. 운영 서버에 연결하지 않는다.
 
 ```sh
 python -m pip install playwright
 python -m playwright install chromium
 python -m scripts.tests.intake_browser
 python -m scripts.tests.inventory_browser
-python manage.py test scripts.tests.inventory_live scripts.tests.delivery_catalog_live scripts.tests.closing_live --settings=as_project.isolated_settings
+python manage.py test scripts.tests.inventory_live scripts.tests.delivery_catalog_live scripts.tests.delivery_print_live scripts.tests.closing_live --settings=as_project.isolated_settings
 ```
 
 [폴더 집계 검사](scripts/tests/intake_browser.py)는 브라우저에서 가상 파일의 원본 보존, 공유 요약과 대량 집계를 확인한다. Windows 실행 파일과 실물 장비는 [현장 점검](tool_inventory/TOOL_INVENTORY.MD#현장-점검)을 따른다.

@@ -97,7 +97,7 @@ def historical_file(request: HttpRequest, quote_id: int, kind: str, pk: int) -> 
         raise Http404
     return _file(
         bytes(paper.document_archive.content), "CANCELLED-" + paper.number,
-        "xlsx" if isinstance(paper, PurchaseOrder) else "pdf", historical=True,
+        "xlsx" if isinstance(paper, PurchaseOrder) else "pdf", download=True,
     )
 
 

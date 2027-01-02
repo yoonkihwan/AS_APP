@@ -1,5 +1,6 @@
 """납품 서류 출력을 제공한다. 다운로드는 발행·발송·납품 상태를 변경하지 않는다."""
 
+from dataclasses import dataclass
 from io import BytesIO
 from typing import TYPE_CHECKING
 from xml.sax.saxutils import escape
@@ -14,11 +15,12 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table
 from as_app.utils.pdf_fonts import register_korean_fonts
 
 from .documents_excel import order_excel, orders_zip
+from .models import SalesAmounts
 
 if TYPE_CHECKING:
-    from .models import Quote, Statement
+    from .models import Quote, Statement, StatementLine
 
-__all__ = ["quote_pdf", "statement_pdf", "order_excel", "orders_zip"]
+__all__ = ["quote_pdf", "statement_pdf", "statement_preview_pdf", "order_excel", "orders_zip"]
 
 _WIDTH = 520
 _INK = colors.HexColor("#192943")
@@ -37,11 +39,12 @@ def _date(value) -> str:
 class _SalesPaper:
     """견적서와 거래명세서에 공통인 수신 정보, 품목표와 금액표를 그린다."""
 
-    def __init__(self, title: str, number: str, written_on):
+    def __init__(self, title: str, number: str, written_on, *, preview=False):
         """매 페이지에 표시할 제목, 문서번호, 작성일과 한글 글꼴을 정한다."""
         self.title = title
         self.number = number
         self.written_on = written_on
+        self.preview = preview
         self.regular, self.bold = register_korean_fonts()
 
     def _paragraph(self, value, *, bold=False, align=TA_LEFT, size=9) -> Paragraph:
@@ -63,6 +66,11 @@ class _SalesPaper:
         canvas.setFont(self.bold, 23)
         canvas.drawString(left, top - 10, self.title)
         canvas.setFont(self.bold, 10)
+        if self.preview:
+            # 여러 장 중 한 장만 출력해도 발행 원본과 혼동하지 않도록 표시한다.
+            canvas.setFillColor(colors.HexColor("#A0470A"))
+            canvas.drawString(left + 153, top - 7, "미리보기 · 미발행")
+            canvas.setFillColor(_INK)
         canvas.drawRightString(right, top + 3, self.number)
         canvas.setFont(self.regular, 9)
         canvas.drawRightString(right, top - 13, "작성일    " + _date(self.written_on))
@@ -172,11 +180,32 @@ class _SalesPaper:
         return out.getvalue()
 
 
-def quote_pdf(quote: "Quote") -> bytes:
+def quote_pdf(quote: "Quote", *, preview: bool = False) -> bytes:
     """저장된 견적의 수량과 판매단가로 고객사 견적서를 만든다."""
     prefetch_related_objects([quote], "lines")
-    paper = _SalesPaper("견적서", quote.number, quote.quoted_on)
+    paper = _SalesPaper("견적서", quote.number, quote.quoted_on, preview=preview)
     return paper.build(quote, quote, ((line, line) for line in quote.lines.all()))
+
+
+@dataclass
+class _PendingStatement(SalesAmounts):
+    """발행 전 선택 수량으로만 공급가액을 계산하고 세액과 합계는 명세서와 같은 규칙을 쓴다."""
+
+    department: str
+    memo: str
+    lines: list["StatementLine"]
+
+    @property
+    def subtotal(self) -> int:
+        """저장되지 않은 명세서의 수량과 원견적 판매단가로 품목 금액을 합산한다."""
+        return sum(line.amount for line in self.lines)
+
+
+def statement_preview_pdf(statement: "Statement", lines: list["StatementLine"]) -> bytes:
+    """아직 번호가 없는 명세서를 실제 발행본 양식으로만 검토한다."""
+    paper = _SalesPaper("거래명세서", "발행 시 번호 부여", statement.issued_on, preview=True)
+    document = _PendingStatement(statement.department, statement.memo, lines)
+    return paper.build(document, statement.quote, ((line, line.quote_line) for line in lines), statement=True)
 
 
 def statement_pdf(statement: "Statement") -> bytes:

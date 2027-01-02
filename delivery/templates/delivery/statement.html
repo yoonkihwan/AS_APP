@@ -1,5 +1,6 @@
 {% extends 'delivery/base.html' %}
 {% load static humanize %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'delivery/preview.css' %}">{% endblock %}
 {% block delivery_content %}
 <form id="sales-form" method="post">
   {% csrf_token %}<input type="hidden" name="revision" value="{{ revision }}">
@@ -27,7 +28,17 @@
   <div class="d-panel d-pad"><label>거래명세서 비고<input name="memo" maxlength="500" placeholder="고객사에 전달할 내용만 입력하세요"></label></div>
   <div class="d-note">이번에 보내지 않는 품목은 0으로 바꾸세요. 발행 후에는 해당 수량을 다시 발행할 수 없습니다.
     <br>부가세는 각 명세서에서 원 미만을 버립니다. 나눠 발행하면 부가세 합계가 견적서와 다를 수 있습니다.</div>
-  <div class="d-actions"><a class="d-btn" href="{% url 'delivery:detail' quote.pk %}">돌아가기</a><button class="d-btn primary">거래명세서 발행</button></div>
+  <div class="d-actions">
+    <a class="d-btn push" href="{% url 'delivery:detail' quote.pk %}">돌아가기</a>
+    <button class="d-btn soft" data-document-preview formaction="{% url 'delivery:statement_preview' quote.pk %}" formtarget="_blank">
+      <span class="material-symbols-outlined" aria-hidden="true">preview</span>거래명세서 미리보기
+    </button>
+    <button class="d-btn primary" data-issue>거래명세서 발행</button>
+  </div>
 </form>
+{% include 'delivery/preview.html' with label='거래명세서' %}
 {% endblock %}
-{% block extra_js %}<script src="{% static 'delivery/sales.js' %}"></script>{% endblock %}
+{% block extra_js %}
+<script src="{% static 'delivery/sales.js' %}"></script>
+<script src="{% static 'delivery/preview.js' %}"></script>
+{% endblock %}

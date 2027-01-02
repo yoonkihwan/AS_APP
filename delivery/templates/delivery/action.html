@@ -4,6 +4,12 @@
     <input type="hidden" name="revision" value="{{ quote.updated_at.isoformat }}">
     {% if action == 'tax' %}<input type="hidden" name="billing_revision" value="{{ billing_revision }}">{% endif %}
     {% if stmt %}<input type="hidden" name="statement" value="{{ stmt.pk }}">{% endif %}
+    {% if action == 'issue' %}
+      <a class="d-btn soft" data-document-preview target="_blank" rel="noopener"
+         href="{% url 'delivery:quote_preview' quote.pk %}?revision={{ quote.updated_at.isoformat|urlencode }}">
+        <span class="material-symbols-outlined" aria-hidden="true">preview</span>견적서 미리보기
+      </a>
+    {% endif %}
     <input type="date" style="width:154px" name="day" max="{{ today|date:'Y-m-d' }}" value="{{ today|date:'Y-m-d' }}" required aria-label="{{ label }} 날짜">
-    <button class="d-btn {% if primary %}primary{% else %}soft{% endif %}" name="action" value="{{ action }}">{{ label }}</button>
+    <button class="d-btn {% if primary %}primary{% else %}soft{% endif %}" name="action" value="{{ action }}" {% if action == 'issue' %}data-issue{% endif %}>{{ label }}</button>
 </form>

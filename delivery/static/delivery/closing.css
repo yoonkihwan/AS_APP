@@ -1,5 +1,8 @@
 /* 집계 금액과 월마감 출력, 선택한 발행분을 분리해서 표시한다. */
 .delivery .c-heading { margin:0 0 16px }
+.delivery .c-period { display:flex; gap:4px; padding:3px; background:var(--header); border-radius:7px }
+.delivery .c-period a:not(.d-btn) { padding:5px 10px; font-size:13px; color:var(--muted); border-radius:5px }
+.delivery .c-period a[aria-current]:not(.d-btn) { color:var(--link); background:var(--surface); box-shadow:0 1px 3px #0001 }
 .delivery .c-filters label { flex:1; min-width:108px }
 .delivery .c-filters label:nth-child(2),.delivery .c-filters label:nth-child(3) { min-width:151px }
 .delivery .c-filters label.search { min-width:175px; flex:1.6 }
@@ -11,9 +14,21 @@
 .delivery .c-totals div:nth-child(3) { background:var(--tint) }
 .delivery .c-totals div:nth-child(3) strong { color:var(--link) }
 .delivery .c-totals div:last-child strong { color:var(--warn) }
-.delivery .c-table td:nth-child(4) { width:29%; min-width:175px }
+.delivery .c-table td:nth-child(4) { width:23%; min-width:160px }
+.delivery .c-table :is(td,th) { padding-inline:10px }
 .delivery .c-table input { cursor:pointer }
 .delivery .c-table input:disabled { opacity:.32; cursor:default }
+/* 납품과 AS의 문서 종류를 같은 순서로 표시한다. */
+.delivery .c-docs { display:grid; gap:4px; font-size:13px }
+.delivery .c-docs>div { display:grid; grid-template-columns:42px 1fr; align-items:center }
+.delivery .c-docs>div>span { color:var(--muted) }
+.delivery .c-docs a { display:inline-flex; align-items:center; gap:4px; min-height:24px }
+.delivery .c-docs small { grid-column:2 }
+.delivery .c-warning { width:100%; color:var(--warn) }
+@media(min-width:961px) and (max-width:1440px) {
+  .delivery .c-table :is(td,th) { padding-inline:7px; font-size:13px }
+  .delivery .c-table td:nth-child(3) { min-width:100px }
+}
 /* 1장 단위 확인 작업이 화면 밖으로 밀리지 않도록 작은 화면에서는 두 줄을 허용한다. */
 .delivery .c-actions { align-items:end; margin-top:0; font-size:13px }
 .delivery .c-actions label { font-size:13px; min-width:150px; max-width:190px }
@@ -25,8 +40,9 @@
   .delivery .c-actions .push { width:100% }
   .delivery .c-actions label { flex:1; min-width:134px; max-width:100% }
 }
-/* 휴대폰에서는 한 거래의 체크, 금액, 발행 상태가 좌우 스크롤 없이 보이게 한다. */
-@media(max-width:700px){
+/* 태블릿과 휴대폰에서는 체크, 금액, 발행 상태가 좌우 스크롤 없이 보이게 한다. */
+@media(max-width:960px){
+  .delivery .c-actions { position:static }
   .delivery .c-filters label:first-child { flex-basis:100% }
   .delivery .c-table :is(thead,tbody) { display:block }
   .delivery .c-table thead tr { display:block; padding:10px 12px; background:var(--header) }
@@ -39,12 +55,16 @@
   .delivery .c-table td:nth-child(1) { grid-row:1; grid-column:1; padding-top:2px }
   .delivery .c-table td:nth-child(2) { grid-row:1; grid-column:1/3; padding-left:28px; pointer-events:none }
   .delivery .c-table td:nth-child(2) span { margin-left:6px }
-  .delivery .c-table td:nth-child(3),.delivery .c-table td:nth-child(4),.delivery .c-table td.d-empty { grid-column:1/-1; width:auto }
+  .delivery .c-table td:nth-child(3),.delivery .c-table td:nth-child(4),.delivery .c-table td:nth-child(5),.delivery .c-table td.d-empty { grid-column:1/-1; width:auto }
+  .delivery .c-docs { border-bottom:1px solid var(--line); padding-bottom:8px }
+  .delivery .c-docs>div { grid-template-columns:48px auto 1fr; gap:6px }
+  .delivery .c-docs a { min-height:28px }
+  .delivery .c-docs a+small { grid-column:auto; text-align:right }
   .delivery .c-table td:nth-child(3) br { display:none }
   .delivery .c-table td:nth-child(3) small { margin-left:10px }
-  .delivery .c-table td:nth-child(8) { grid-row:1; grid-column:3; text-align:right }
+  .delivery .c-table td:nth-child(9) { grid-row:1; grid-column:3; text-align:right }
   .delivery .c-table .num::before { display:block; font-size:12px; color:var(--muted) }
-  .delivery .c-table td:nth-child(5)::before { content:"공급가액" }
-  .delivery .c-table td:nth-child(6)::before { content:"부가세" }
-  .delivery .c-table td:nth-child(7)::before { content:"합계" }
+  .delivery .c-table td:nth-child(6)::before { content:"공급가액" }
+  .delivery .c-table td:nth-child(7)::before { content:"부가세" }
+  .delivery .c-table td:nth-child(8)::before { content:"합계" }
 }

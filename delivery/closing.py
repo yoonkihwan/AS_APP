@@ -2,7 +2,7 @@
 
 import calendar
 import json
-from datetime import date
+from datetime import date, timedelta
 
 from django import forms
 from django.contrib import messages
@@ -18,6 +18,7 @@ from django.views.decorators.http import require_safe
 from master_data.models import Company
 
 from .billing import record_invoice, undo_invoice
+from .closing_links import documents_for, month_files, month_zip
 from .common import delivery_view, render_page
 from .completed import amounts, completed_rows
 from .models import InvoiceBatch
@@ -60,7 +61,7 @@ def _selection(data) -> list[str]:
     raise ValidationError("완료 건을 다시 선택하세요.")
 
 
-def _filtered(rows, params) -> list:
+def _filtered(rows, params, links) -> list:
     """화면의 검색과 상태 필터는 업체 전체를 출력하는 월마감 자료와 구분한다."""
     kind, tax = params.get("kind"), params.get("tax")
     term = params.get("q", "").strip().casefold()
@@ -74,7 +75,7 @@ def _filtered(rows, params) -> list:
         rows = [r for r in rows if not r.total]
     if term:
         rows = [r for r in rows if term in " ".join(
-            [r.customer_name, r.number, r.manager, r.description]
+            [r.customer_name, r.number, r.manager, r.description, *(d.number for d in links[r.kind, r.pk].issued)]
         ).casefold()]
     return rows
 
@@ -95,28 +96,38 @@ def closing(request: HttpRequest) -> HttpResponse:
         return redirect(reverse("delivery:closing", query=params))
 
     today = timezone.localdate()
-    start = today.replace(day=1)
+    this_month = today.replace(day=1)
+    month = params.get("month", this_month.isoformat()[:7])
     customer = None
     rows, period_rows = [], []
-    end = start
-    valid = False
+    single_month = False
+    links = {}
     try:
         customer = _customer(params.get("customer", ""))
-        start = _month(params.get("month", start.isoformat()[:7]))
+        # 기준월을 명시적으로 비우면 전체 기간이다. 잘못된 월은 전체 조회로 넓히지 않는다.
+        start = _month(month) if month else None
         end = _month(params["through"]) if params.get("through") else start
-        if end < start:
+        if end and not start:
+            raise ValidationError("마지막 달을 지정하려면 기준월을 입력하세요.")
+        if end and end < start:
             raise ValidationError("마지막 달은 기준월보다 빠를 수 없습니다.")
-        period_rows = completed_rows(start=start, end=_last(end), customer_id=customer.pk if customer else None)
-        rows = _filtered(period_rows, params)
-        valid = True
+        period_rows = completed_rows(start=start, end=_last(end) if end else None,
+                                     customer_id=customer.pk if customer else None)
+        links = documents_for(period_rows)
+        rows = _filtered(period_rows, params, links)
+        single_month = customer is not None and start is not None and start == end
     except ValidationError as exc:
         messages.error(request, " ".join(exc.messages))
     # 월마감은 화면에서 필터로 감춘 건까지 포함하므로 전체 기간에서 검토 필요 건을 찾는다.
-    single_month = valid and customer is not None and start == end
     needs_review = single_month and any(row.warning for row in period_rows)
+    files = month_files(links) if single_month and not needs_review else {}
     return render_page(request, "delivery/closing.html", {
-        "rows": reversed(rows), "summary": amounts(rows), "params": params, "customer": customer,
-        "customers": Company.objects.only("name", "business_number"), "month": start.isoformat()[:7],
+        "rows": [(r, links[r.kind, r.pk]) for r in reversed(rows)],
+        "summary": amounts(rows), "params": params, "customer": customer,
+        "customers": Company.objects.only("name", "business_number"), "month": month,
+        "this_month": this_month.isoformat()[:7], "last_month": (this_month - timedelta(days=1)).isoformat()[:7],
+        "pdf_count": len(files), "restored": any(doc.restored for doc in files.values()),
+        "outside_period": single_month and any(doc.outside_period for p in links.values() for doc in p.issued),
         "sales": amounts(r for r in rows if r.kind == "delivery"),
         "repairs": amounts(r for r in rows if r.kind == "as"),
         "outstanding": amounts(r for r in rows if r.billable),
@@ -136,7 +147,7 @@ def monthly_file(request: HttpRequest, company_id: int, month: str, extension: s
         company = _customer(str(company_id))
     except ValidationError as error:
         raise Http404 from error
-    if extension not in ("pdf", "xlsx"):
+    if extension not in ("pdf", "xlsx", "zip"):
         raise Http404
     rows = completed_rows(customer_id=company.pk, start=start, end=_last(start))
     if not rows:
@@ -145,13 +156,24 @@ def monthly_file(request: HttpRequest, company_id: int, month: str, extension: s
         messages.error(request, "완료 대장에 표시된 검토 필요 내역을 먼저 점검하세요.")
         return redirect(reverse("delivery:closing", query={"customer": company.pk, "month": month}))
     name = company.estimate_company_name or company.name
-    excel = extension == "xlsx"
-    data = (month_excel if excel else month_pdf)(name, start, rows)
-    mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" if excel else "application/pdf"
+    if extension == "zip":
+        try:
+            data = month_zip(rows)
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
+            return redirect(reverse("delivery:closing", query={"customer": company.pk, "month": month}))
+        mime = "application/zip"
+    elif extension == "xlsx":
+        data = month_excel(name, start, rows)
+        mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    else:
+        data = month_pdf(name, start, rows)
+        mime = "application/pdf"
     response = HttpResponse(data, content_type=mime)
     safe_name = "".join(c for c in name if c.isalnum() or c in " -_")[:50]
-    filename = f"{month}_{safe_name}_월마감.{extension}"
-    response["Content-Disposition"] = content_disposition_header(excel, filename)
+    label = "견적서_거래명세서" if extension == "zip" else "월마감"
+    filename = f"{month}_{safe_name}_{label}.{extension}"
+    response["Content-Disposition"] = content_disposition_header(extension != "pdf", filename)
     return response
 
 

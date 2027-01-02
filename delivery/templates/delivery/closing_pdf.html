@@ -1,0 +1,5 @@
+{# 묶음 파일은 다른 장비도 함께 출력되므로 장비 대수를 알린다. #}
+<a href="{{ doc.url }}" target="_blank" rel="noopener" aria-label="{{ label }} PDF {{ doc.number }}{% if doc.grouped > 1 %} · {{ doc.grouped }}대 묶음{% endif %}">
+  <span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>{{ doc.number }}</a>
+{% if doc.grouped > 1 %}<small>{{ doc.grouped }}대 묶음{% if doc.outside_period and month_total %} · ZIP 제외{% endif %}</small>
+{% elif doc.restored %}<small>복원본</small>{% endif %}

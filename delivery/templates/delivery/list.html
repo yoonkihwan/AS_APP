@@ -6,6 +6,8 @@
   <div class="d-row"><strong>{{ title }}</strong><span class="d-badge">{{ page.paginator.count }}건</span></div>
   <div class="d-row">
     {% if drafts %}<a class="d-btn" href="{% url 'delivery:status' %}">상태 등록</a>{% endif %}
+    <a class="d-btn" href="{% url 'delivery:quote_issues' %}"><span class="material-symbols-outlined" aria-hidden="true">print</span>견적서 출력</a>
+    {% if not drafts %}<a class="d-btn" href="{% url 'delivery:statement_issues' %}"><span class="material-symbols-outlined" aria-hidden="true">print</span>거래명세서 출력</a>{% endif %}
     <a class="d-btn primary" href="{% url 'delivery:new' %}"><span class="material-symbols-outlined">add</span>새 견적 등록</a>
   </div>
 </div>
@@ -45,15 +47,16 @@
         {% if drafts %}<td>{{ q.due_on|date:"Y-m-d"|default:"—" }}</td>
         <td><a class="d-btn soft" href="{% url 'delivery:detail' q.pk %}">{% if q.is_draft %}이어 쓰기{% else %}견적 열기{% endif %}</a></td>
         {% else %}
-        <td>{% if q.issued_on %}<a target="_blank" rel="noopener" href="{% url 'delivery:quote_pdf' q.pk %}">PDF</a><br>
+        <td>{% if q.issued_on %}<a target="_blank" rel="noopener" href="{% url 'delivery:quote_pdf' q.pk %}">견적서 PDF</a><br>
           {% if q.sent_on %}<small>발송 완료</small>{% else %}<a href="{% url 'delivery:detail' q.pk %}">발송 확인</a>{% endif %}
-          {% else %}<a class="d-btn soft" href="{% url 'delivery:detail' q.pk %}">발행하기</a>{% endif %}</td>
+          {% else %}<a class="d-btn soft" href="{% url 'delivery:detail' q.pk %}#quote-issue">발행하기</a>{% endif %}</td>
         <td>{% if q.orders.count %}<a href="{% url 'delivery:receipts' q.pk %}">발주 {{ q.orders.count }}건</a>
           <br><small>입고 {{ q.incoming }}/{{ q.orders.count }} 완료</small>
           {% elif not q.confirmed_on %}<a href="{% url 'delivery:detail' q.pk %}">주문 확인</a>
           {% elif q.need_order %}<a href="{% url 'delivery:purchase' q.pk %}">발주서 작성</a>
           {% else %}<small>보유분 충당</small>{% endif %}</td>
-        <td>{% if q.statements.count %}<a href="{% url 'delivery:detail' q.pk %}#papers">발행 {{ q.statements.count }}건</a><br>{% endif %}
+        <td>{% if q.statements.count == 1 %}<a target="_blank" rel="noopener" href="{% url 'delivery:statement_pdf' q.statements.all.0.pk %}">명세서 PDF</a><br>
+          {% elif q.statements.count %}<a href="{% url 'delivery:statement_issues' %}?q={{ q.number }}&amp;state=issued">명세서 PDF {{ q.statements.count }}건</a><br>{% endif %}
           {% if q.can_issue %}<a href="{% url 'delivery:statement' q.pk %}">명세서 작성</a>
           {% elif not q.statements.count %}<small>미작성</small>{% endif %}</td>
         <td><a href="{% url 'delivery:detail' q.pk %}#tax">{% if q.tax_complete %}<span class="d-badge green">발행 {{ q.billed_date|date:"m.d" }}</span>

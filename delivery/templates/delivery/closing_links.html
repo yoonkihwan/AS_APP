@@ -1,0 +1,13 @@
+{# 완료 행의 견적과 명세서는 해당 문서 자체의 발행번호를 사용한다. #}
+<div class="c-docs">
+  <div><span>견적서</span>
+    {% if papers.quote %}{% include 'delivery/closing_pdf.html' with doc=papers.quote label="견적서" %}
+    {% elif papers.legacy_estimate %}<small>보관본 없음</small>
+    {% else %}<small>미발행</small>{% endif %}
+  </div>
+  <div><span>명세서</span>
+    {% if papers.statement %}{% include 'delivery/closing_pdf.html' with doc=papers.statement label="거래명세서" %}
+    {% elif papers.unrepaired %}<small>미수리 제외</small>
+    {% else %}<small>미발행</small>{% endif %}
+  </div>
+</div>

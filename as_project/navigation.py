@@ -53,6 +53,10 @@ MENUS = {
             ("견적등록", "request_quote", "delivery:quotes"),
             ("상태 등록", "swap_horiz", "delivery:status"),
         )),
+        ("정산 및 문서", (
+            ("견적서 발행", "description", "delivery:quote_issues"),
+            ("거래명세서 발행", "receipt", "delivery:statement_issues"),
+        )),
         ("매출 마감", (
             ("완료 대장 · 월마감", "fact_check", "delivery:closing"),
             ("계산서 확인 이력", "receipt_long", "delivery:invoices"),

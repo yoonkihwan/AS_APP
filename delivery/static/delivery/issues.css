@@ -1,0 +1,38 @@
+/* 기존 AS 관리 테마의 표와 검색 도구를 사용하고 인쇄 작업을 한 줄에 모은다. */
+.delivery .issue-heading { margin-bottom:16px; color:var(--muted) }
+.delivery .issue-filters label:first-child { min-width:min(100%, 230px) }
+.delivery .issue-filters label:not(.search) { min-width:130px }
+.delivery .issue-filters .search { flex:1.5 }
+.delivery .issue-table :is(td,th) { padding:11px }
+.delivery .issue-table .d-row { gap:6px; flex-wrap:nowrap }
+.delivery .issue-table td:last-child { width:1% }
+.delivery .issue-table td:last-child small { display:inline-block; margin-top:5px }
+.delivery .issue-table td:first-child input:disabled { opacity:.35; cursor:not-allowed }
+.delivery .issue-table .d-badge { margin-bottom:3px }
+.delivery .issue-table a:has(.d-badge):hover .d-badge { text-decoration:underline }
+.delivery .issue-pending,.delivery .issue-issued { margin-top:12px; margin-bottom:24px }
+.delivery #issued { scroll-margin-top:82px }
+/* 휴대폰에서는 표를 거래별로 묶어 문서 번호와 인쇄 버튼을 바로 찾게 한다. */
+@media(max-width:760px) {
+    .delivery .issue-filters label:first-child { flex-basis:100% }
+    .delivery .issue-table, .delivery .issue-table tbody { display:block }
+    .delivery .issue-table thead { display:none }
+    .delivery .issue-table thead:has(input) { display:block; padding:8px 12px; border-bottom:1px solid var(--line) }
+    .delivery .issue-table thead :is(tr,th:first-child) { display:block; padding:0; border:0 }
+    .delivery .issue-table thead th:first-child::after { content:" 현재 페이지 전체 선택" }
+    .delivery .issue-table thead th:not(:first-child) { display:none }
+    .delivery .issue-table tbody tr { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:9px; padding:14px }
+    .delivery .issue-table tbody tr+tr { border-top:1px solid var(--line) }
+    .delivery .issue-table tbody tr td { display:block; border:0; padding:0; min-width:0; max-width:none; width:auto; white-space:normal; overflow-wrap:anywhere }
+    .delivery .issue-table td.num { grid-column:2; grid-row:1; text-align:right }
+    .delivery .issue-table td.num::before { content:"부가세 포함"; color:var(--muted); display:block; font-size:12px }
+    .delivery .issue-table tbody tr td:last-child { grid-column:1/-1; width:auto; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px }
+    .delivery .issue-table td:last-child small { margin:0; white-space:nowrap }
+    .delivery .issue-issued td:first-child { grid-column:1; grid-row:1; z-index:1; width:22px }
+    .delivery .issue-issued td:nth-child(2) { grid-column:1; grid-row:1; padding-left:25px }
+    .delivery .issue-issued td:nth-child(6) { grid-column:2; grid-row:2/4; text-align:right }
+    .delivery .issue-issued td.wrap { grid-column:1 }
+    .delivery .issue-pending td.wrap { grid-column:1/-1 }
+    .delivery .issue-pending td.wrap:nth-child(2) br { display:none }
+    .delivery .issue-pending td.wrap small { margin-left:6px }
+}

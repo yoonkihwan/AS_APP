@@ -1,0 +1,62 @@
+{% extends 'delivery/base.html' %}
+{% load static humanize %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'delivery/issues.css' %}">{% endblock %}
+{% block delivery_content %}
+{# 발행 전 작업과 발행된 PDF를 분리해 다운로드로 실적이 바뀌지 않게 한다. #}
+<div class="d-between issue-heading">
+  <span>{% if statements %}주문을 확정한 견적에서 이번에 납품할 품목과 수량을 선택하세요.{% else %}저장한 견적을 미리 보고 발행하세요. 임시 저장한 견적은 견적등록에서 이어 쓸 수 있습니다.{% endif %}</span>
+  {% if statements %}<a href="{% url 'delivery:status' %}" class="d-btn">주문 · 입고 확인</a>
+  {% else %}<a href="{% url 'delivery:new' %}" class="d-btn primary"><span aria-hidden="true" class="material-symbols-outlined">add</span>새 견적 등록</a>{% endif %}
+</div>
+<form class="d-panel d-pad d-filters issue-filters" method="get">
+  {% include 'delivery/closing_customer.html' %}
+  <label class="search">검색<input type="search" name="q" maxlength="200" placeholder="문서번호, 품목, 업체명" value="{{ filters.q }}"></label>
+  <label>진행 상태{{ form.state }}</label>
+  <label>시작일<input type="date" name="start" value="{{ filters.start }}"></label>
+  <label>종료일<input type="date" name="end" value="{{ filters.end }}"></label>
+  <div class="d-row"><button class="d-btn soft">조회</button><a href="{{ request.path }}" class="d-btn">초기화</a></div>
+</form>
+{% if form.errors %}
+  <div class="d-note" role="alert">{{ form.non_field_errors }}{% for f in form %}{{ f.errors }}{% endfor %}</div>
+{% else %}
+{% if pending != None %}
+  <div class="d-between">
+    <div class="d-row"><strong>발행 전</strong><span class="d-badge orange">{{ pending.paginator.count|intcomma }}건</span>
+      <small>견적일 기준{% if statements %} · 이미 발행한 수량은 제외{% endif %}</small>
+    </div>
+    {% if pending.has_other_pages %}<div class="d-row">
+      {% if pending.has_previous %}<a href="{% querystring pending_page=pending.previous_page_number %}">이전</a>{% endif %}
+      {{ pending.number }} / {{ pending.paginator.num_pages }}
+      {% if pending.has_next %}<a href="{% querystring pending_page=pending.next_page_number %}">다음</a>{% endif %}
+    </div>{% endif %}
+  </div>
+  {% if pending %}{% include "delivery/issue_pending.html" %}{% else %}
+    <div class="d-panel d-empty">조건에 맞는 {% if statements %}미발행 물량이 있는 확정 주문{% else %}미발행 견적{% endif %}이 없습니다.</div>
+  {% endif %}
+{% endif %}
+{% if issued != None %}
+  <form method="post" action="{% if statements %}{% url 'delivery:selected_statements' %}{% else %}{% url 'delivery:selected_quotes' %}{% endif %}" data-documents id="issued">
+    {% csrf_token %}
+    <div class="d-between">
+      <div class="d-row"><strong>발행 내역</strong><span class="d-badge green">{{ issued.paginator.count|intcomma }}건</span>
+        <small>발행일 기준{% if statements %} · 납품 회차별{% endif %}</small></div>
+      {% if issued %}<div class="d-row">
+        <span class="muted" aria-live="polite" data-selection>같은 매출처의 PDF 여러 건은 ZIP으로 저장합니다.</span>
+        <button class="d-btn soft" type="submit"><span aria-hidden="true" class="material-symbols-outlined">download</span>선택 다운로드</button>
+      </div>{% endif %}
+    </div>
+    {% if issued %}{% include "delivery/issue_issued.html" %}{% else %}
+      <div class="d-panel d-empty">조건에 맞는 발행 문서가 없습니다.</div>
+    {% endif %}
+  </form>
+  <div class="d-between"><small>PDF 열기에서 인쇄할 수 있습니다. 재출력해도 발송일과 납품일은 바뀌지 않습니다.</small>
+    {% if issued.has_other_pages %}<div class="d-row">
+      {% if issued.has_previous %}<a class="d-btn" href="{% querystring page=issued.previous_page_number %}#issued">이전</a>{% endif %}
+      {{ issued.number }} / {{ issued.paginator.num_pages }}
+      {% if issued.has_next %}<a class="d-btn" href="{% querystring page=issued.next_page_number %}#issued">다음</a>{% endif %}
+    </div>{% endif %}
+  </div>
+{% endif %}
+{% endif %}
+{% endblock %}
+{% block extra_js %}<script src="{% static 'delivery/issues.js' %}"></script>{% endblock %}

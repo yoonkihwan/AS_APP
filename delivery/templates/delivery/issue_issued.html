@@ -1,0 +1,46 @@
+{% load humanize %}
+{# 발행한 문서마다 체크박스 하나를 둔다. 명세서의 금액과 품목은 해당 회차만 표시한다. #}
+<div class="d-panel d-scroll issue-issued">
+  <table class="d-table issue-table">
+    <thead><tr>
+      <th>{% if customer %}<input data-check-all type="checkbox" aria-label="현재 페이지 전체 선택">{% else %}선택{% endif %}</th>
+      <th>발행일 · 문서번호</th><th>매출처 · 담당</th><th>품목 · 수량</th><th class="num">합계 (VAT 포함)</th>
+      <th>처리 상태</th><th>인쇄 · 저장</th>
+    </tr></thead>
+    <tbody>{% for doc in issued %}
+    {% with q=doc.quote|default:doc %}
+    {% if statements %}{% url 'delivery:statement_pdf' doc.pk as pdf %}{% else %}{% url 'delivery:quote_pdf' doc.pk as pdf %}{% endif %}
+    <tr>
+      <td><input type="checkbox" name="document" value="{{ doc.number }}" aria-label="{{ doc.number }} 선택"
+         data-owner="{{ q.customer_id }}:{{ q.business_number|cut:'-' }}" data-label="{{ q.customer_name }}"></td>
+      <td><small>{{ doc.issued_on|date:"Y.m.d" }}</small><br>
+        <a href="{% url 'delivery:detail' q.pk %}{% if statements %}#statement-{{ doc.pk }}{% endif %}">{{ doc.number }}</a>
+        {% if statements %}<br><small>{{ q.number }}</small>{% endif %}
+      </td>
+      <td class="wrap"><strong>{{ q.customer_name }}</strong><br><small>{{ doc.department|default:q.department }}</small></td>
+      <td class="wrap">
+        {% for line in doc.lines.all|slice:":2" %}{% if statements %}{{ line.quote_line.name }} {{ line.quantity|intcomma }} {{ line.quote_line.unit }}{% else %}{{ line.name }} {{ line.quantity|intcomma }} {{ line.unit }}{% endif %}<br>{% endfor %}
+        {% if doc.lines.count > 2 %}<small>외 {{ doc.lines.count|add:"-2" }}개 품목</small>{% endif %}
+      </td>
+      <td class="num"><strong>{{ doc.total|intcomma }}원</strong></td>
+      <td>
+        <a href="{% url 'delivery:detail' q.pk %}{% if statements %}#statement-{{ doc.pk }}{% else %}#quote-issue{% endif %}">
+          {% if doc.sent_on %}<span class="d-badge green">발송 {{ doc.sent_on|date:"m.d" }}</span>{% else %}<span class="d-badge orange">발송 대기</span>{% endif %}
+        </a>
+        {% if statements %}<br>
+          {% if doc.delivered_on %}<a href="{% url 'delivery:closing' %}?customer={{ q.customer_id }}&amp;month={{ doc.delivered_on|date:'Y-m' }}&amp;q={{ doc.number }}">납품 {{ doc.delivered_on|date:"m.d" }} · 대장</a>
+          {% else %}<a href="{% url 'delivery:detail' q.pk %}#statement-{{ doc.pk }}">납품 대기</a>{% endif %}
+        {% endif %}
+      </td>
+      <td>
+        <div class="d-row">
+          <a class="d-btn soft" href="{{ pdf }}" target="_blank" rel="noopener" title="PDF를 열어 인쇄"><span class="material-symbols-outlined" aria-hidden="true">print</span>PDF 열기</a>
+          <a class="d-btn" download="{{ doc.number }}.pdf" href="{{ pdf }}">저장</a>
+        </div>
+        <small><a href="{% url 'delivery:revisions' q.pk %}">이력 · 정정</a>{% if not doc.document_archive.at_issue %}　복원본{% endif %}</small>
+      </td>
+    </tr>
+    {% endwith %}
+    {% endfor %}</tbody>
+  </table>
+</div>
