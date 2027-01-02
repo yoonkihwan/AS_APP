@@ -3,9 +3,9 @@
 
 {% block extrahead %}
 {{ block.super }}
-<script src="{% static 'as_app/js/scanner.js' %}?v={{ cache_bust }}"></script>
-<script src="{% static 'as_app/js/outbound_inventory.js' %}?v={{ cache_bust }}"></script>
-<script src="{% static 'as_app/js/outbound_form.js' %}?v={{ cache_bust }}"></script>
+<script src="{% static 'as_app/js/scanner.js' %}"></script>
+<script src="{% static 'as_app/js/outbound_inventory.js' %}"></script>
+<script src="{% static 'as_app/js/outbound_form.js' %}"></script>
 {% endblock %}
 
 {# 신규 등록 시 뒤늦게 실행되는 관리자 자동 포커스가 스캔 입력을 날짜 칸으로 옮기지 않게 한다. #}

@@ -5,7 +5,7 @@
 </button>
 <div class="work-shade" hidden></div>
 <aside id="nav-sidebar" class="work-aside" aria-label="업무 메뉴" data-workspace="{{ work.scope }}"
-       data-page="{{ work.route }}" data-results="{% for message in messages %}{{ message.extra_tags }} {% endfor %}">
+       data-guard="{{ work.guard }}" data-page="{{ work.route }}" data-results="{% for message in messages %}{{ message.extra_tags }} {% endfor %}">
   <div class="work-brand">
     <a href="{% url 'portal_view' %}">{% include "workspace/mark.html" %}사내 업무</a>
     <button type="button" class="work-fold" aria-label="업무 메뉴 접기" title="업무 메뉴 접기">
@@ -20,9 +20,7 @@
       <summary><span class="material-symbols-outlined" aria-hidden="true">star</span>즐겨찾기
         <span class="material-symbols-outlined work-arrow" aria-hidden="true">expand_more</span>
       </summary>
-      <div class="work-shortcuts" data-pins>{% for item in work.favorites %}
-        <a href="{{ item.url }}">{% if item.area != item.label %}<small>{{ item.area }}</small>{% endif %}{{ item.label }}</a>
-      {% endfor %}</div>
+      <div class="work-shortcuts" data-pins>{% include "workspace/pins.html" %}</div>
       <p data-no-pins {% if work.favorites %}hidden{% endif %}>화면 제목 옆 별표를 눌러 추가하세요.</p>
     </details>
     <div class="work-nav">
@@ -39,7 +37,7 @@
           </div>
           <div class="work-tree" id="sub-{{ key }}">
             {% for item in area.items_list %}
-              <a href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}</a>
+              <a data-route="{{ item.route }}" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}</a>
             {% endfor %}
           </div>
         </div>

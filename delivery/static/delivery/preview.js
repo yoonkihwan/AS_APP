@@ -1,5 +1,5 @@
 /* PDF 확인 중에는 작성 화면을 유지한다. 대화상자가 없는 환경은 원래 새 탭 동작을 사용한다. */
-(() => {
+export default function mount(signal) {
     const dialog = document.querySelector('#sales-preview');
     const open = document.querySelector('[data-document-preview]');
     if (!dialog?.showModal || !open) return;
@@ -49,7 +49,7 @@
 
     /** 닫은 뒤 도착한 응답이 다음 미리보기를 덮지 않게 하고 임시 PDF를 해제한다. */
     function release() {
-        task.abort();
+        task?.abort();
         frame.hidden = link.hidden = confirm.disabled = true;
         frame.removeAttribute('src');
         link.removeAttribute('href');
@@ -57,6 +57,7 @@
         file = null;
     }
 
+    signal.addEventListener('abort', release, {once: true});
     open.addEventListener('click', preview);
     dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', release);
@@ -65,4 +66,4 @@
         dialog.close();
         form.requestSubmit(issue);
     });
-})();
+}

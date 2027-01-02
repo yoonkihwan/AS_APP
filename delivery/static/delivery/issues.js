@@ -1,5 +1,5 @@
 /* 같은 수신처의 발행 원본만 한 번에 저장한다. 서버에서 선택 조건을 재검증한다. */
-(() => {
+export default function mount(signal) {
     const form = document.querySelector('form[data-documents]');
     const rows = [...(form?.querySelectorAll('[name=document]') || [])];
     if (!rows.length) return;
@@ -32,6 +32,6 @@
         }
         sync();
     });
-    window.addEventListener('pageshow', sync);
+    window.addEventListener('pageshow', sync, {signal});
     sync();
-})();
+}

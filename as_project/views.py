@@ -88,7 +88,9 @@ def portal_view(request):
         )
 
     today = timezone.localdate()
-    return render(request, 'portal.html', {
+    staff = request.user.is_active and request.user.is_staff
+    return render(request, "portal/staff.html" if staff else "portal.html", {
+        "title": "업무 현황판",
         'form': form,
         'recent_requests': recent_requests,
         'work_items': portal_status(request.user, today),

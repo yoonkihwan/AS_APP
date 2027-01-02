@@ -147,3 +147,24 @@
     :root { --work-indent: 0px }
     .work-aside,.work-open,.work-shade,.work-title .work-pin,.work-title .work-message { display: none !important }
 }
+
+/* 업무 현황판과 납품 화면은 관리자의 편집용 스크립트 없이 같은 본문을 사용한다. */
+body.work-layout { margin: 0; color: var(--work-text); background: #f4f7fa; font: 14px/1.5 var(--work-font) }
+.work-layout #main { outline: none; min-height: 100vh }
+.work-layout #main:not(.work-body) > #content { padding: 0 var(--work-gap) 18px }
+.work-title .work-review {
+    margin-left: auto; color: #235c8f; background: #e4eef9; font-weight: 600;
+    border-radius: 4px; padding: 4px 7px;
+}
+.work-notice { padding: 10px 13px; background: #e3effb; border-radius: 5px; margin-bottom: 12px }
+.work-notice.error, .work-notice.warning { color: #8d4019; background: #fff3e6 }
+.work-notice.success { color: #205e4d; background: #e8f5f0 }
+.work-aside a[data-loading] { box-shadow: inset 3px 0 #5f9bd1 }
+html[data-work-busy] :is(.work-layout,.work-layout a) { cursor: progress }
+
+/* 글꼴을 읽는 동안 기호 이름의 폭이 한글 메뉴와 버튼을 밀지 않도록 자리를 미리 확보한다. */
+:is(.work-aside,.work-title,.work-open,.portal-page,.delivery,.dash-board) .material-symbols-outlined:not(.work-avatar) {
+    display: inline-block; inline-size: 1em; min-inline-size: 1em; max-inline-size: 1em;
+    block-size: 1em; line-height: 1; overflow: hidden; white-space: nowrap;
+    flex: none; vertical-align: middle; letter-spacing: normal;
+}

@@ -24,6 +24,8 @@ def prepare() -> str:
     import django
     from django.conf import settings
 
+    from as_project.review_static import configure_review_static
+
     # Windows의 드라이브 문자와 경로 안 특수문자를 URL 해석 결과에 의존하지 않는다.
     settings.DATABASES["default"] = {
         "ENGINE": "django.db.backends.sqlite3", "NAME": DB_PATH, "OPTIONS": {"transaction_mode": "IMMEDIATE"},
@@ -31,10 +33,7 @@ def prepare() -> str:
     settings.SESSION_COOKIE_NAME = "delivery_review_session"
     settings.CSRF_COOKIE_NAME = "delivery_review_csrf"
     settings.DELIVERY_REVIEW = True
-    # 검토본은 StaticFilesHandler가 앱별 원본을 읽는다. 운영용 정적 파일 수집 경로를 참조하지 않는다.
-    settings.MIDDLEWARE = [
-        item for item in settings.MIDDLEWARE if item != "whitenoise.middleware.WhiteNoiseMiddleware"
-    ]
+    configure_review_static(settings)
     django.setup()
     logging.getLogger("django.server").setLevel(logging.WARNING)
 
@@ -65,7 +64,6 @@ def prepare() -> str:
 def main() -> None:
     """서버가 준비된 후에만 로컬 브라우저를 열고 실행 중인 창에 접속 정보를 표시한다."""
     from django.core.servers.basehttp import ThreadedWSGIServer, WSGIRequestHandler
-    from django.contrib.staticfiles.handlers import StaticFilesHandler
     from django.core.wsgi import get_wsgi_application
 
     class TrialHandler(WSGIRequestHandler):
@@ -79,7 +77,7 @@ def main() -> None:
     print("검토용 프로그램을 준비합니다. 처음 실행할 때는 잠시 기다리세요.", flush=True)
     with ThreadedWSGIServer(("127.0.0.1", 8712), TrialHandler) as server:
         password = prepare()
-        server.set_app(StaticFilesHandler(get_wsgi_application()))
+        server.set_app(get_wsgi_application())
         url = "http://127.0.0.1:8712/"
         print(f"\n납품 · AS 검토용    {url}\n\n아이디     demo\n비밀번호   {password}\n", flush=True)
         print("로그인 후 [납품 관리], [AS 관리] 또는 [완료 대장 · 월마감]을 선택하세요. 재시작할 때 비밀번호만 바뀝니다.")

@@ -1,5 +1,5 @@
 /* 같은 업체의 유상분만 묶도록 돕는다. 실제 저장 전 검증과 금액 계산은 서버에서 다시 한다. */
-(() => {
+export default function mount(signal) {
     const form = document.querySelector('#billing-form');
     const month = document.querySelector('.c-filters [name=month]');
     month.addEventListener('change', () => {
@@ -44,6 +44,6 @@
         data.set('selection', JSON.stringify(data.getAll('row')));
         data.delete('row');
     });
-    window.addEventListener('pageshow', recalculate);
+    window.addEventListener('pageshow', recalculate, {signal});
     recalculate();
-})();
+}

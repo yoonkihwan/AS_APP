@@ -76,6 +76,25 @@
             }
         }
     });
+    /** 메뉴 자체는 유지하고 현재 업무, 선택 표시와 모바일 서랍만 갱신한다. */
+    document.addEventListener('work:mounted', () => {
+        const {current, active} = document.getElementById('main').dataset;
+        const home = side.querySelector('.work-home');
+        if (current === 'portal') home.setAttribute('aria-current', 'page');
+        else home.removeAttribute('aria-current');
+        for (const button of groups) {
+            const group = button.closest('.work-group');
+            const selected = group.dataset.areaKey === current;
+            const expanded = selected || (current === 'portal' && group.dataset.areaKey === 'inventory');
+            group.classList.toggle('is-current', selected);
+            button.setAttribute('aria-expanded', String(expanded));
+        }
+        side.querySelectorAll('[data-route]').forEach(link => {
+            if (link.dataset.route === active) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
+        });
+        reset();
+    });
     small.addEventListener('change', reset);
     reset();
 })();

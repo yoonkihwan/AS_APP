@@ -14,5 +14,9 @@
   {% if cl and cl.full_result_count != cl.result_count %}
     <small>{{ cl.result_count }}건{% if cl.show_full_result_count %} / 전체 {{ cl.full_result_count }}건{% endif %}</small>
   {% endif %}
-  {% include 'unfold/helpers/userlinks.html' %}
+  {% if light_layout %}
+    {% if environment %}<small class="work-review">{{ environment.0 }}</small>{% endif %}
+  {% else %}
+    {% include 'unfold/helpers/userlinks.html' %}
+  {% endif %}
 </div>

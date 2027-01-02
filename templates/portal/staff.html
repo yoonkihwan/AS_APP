@@ -1,0 +1,9 @@
+{% extends "workspace/layout.html" %}
+{% load static %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'as_app/css/portal.css' %}">
+<link rel="stylesheet" href="{% static 'as_app/css/portal_status.css' %}">
+<link rel="stylesheet" href="{% static 'as_app/css/portal_board.css' %}">
+{% endblock %}
+{% block extra_js %}<link rel="modulepreload" data-work-module href="{% static 'as_app/js/portal.js' %}">{% endblock %}
+{% block content %}{% include 'portal/content.html' %}{% endblock %}

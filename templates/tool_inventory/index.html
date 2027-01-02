@@ -1,15 +1,6 @@
-{% extends 'admin/base.html' %}
-
-{% load i18n static %}
-
-{% block title %}대시보드 | {{ site_title }}{% endblock %}
-
-{% block branding %}
-{% include "unfold/helpers/site_branding.html" %}
-{% endblock %}
-
-{% block extrahead %}
-{{ block.super }}
+{% extends "workspace/layout.html" %}
+{% load static %}
+{% block extra_css %}
 <link rel="stylesheet" href="{% static 'as_app/css/dashboard.css' %}">
 <link rel="stylesheet" href="{% static 'tool_inventory/css/dashboard.css' %}">
 {% endblock %}
@@ -24,8 +15,9 @@
     </div>
     {% include "tool_inventory/dashboard/recent.html" %}
 </div>
-
-<script src="{% static 'tool_inventory/js/dashboard.js' %}"></script>
-<script src="{% static 'as_app/js/scanner.js' %}"></script>
-<script src="{% static 'tool_inventory/js/dashboard_scanner.js' %}"></script>
+{% endblock %}
+{% block extra_js %}
+<link rel="modulepreload" data-work-module href="{% static 'tool_inventory/js/dashboard.js' %}">
+<link rel="modulepreload" data-work-module href="{% static 'as_app/js/scanner.js' %}">
+<link rel="modulepreload" data-work-module href="{% static 'tool_inventory/js/dashboard_scanner.js' %}">
 {% endblock %}

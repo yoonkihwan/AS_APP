@@ -1,16 +1,6 @@
-{% extends "admin/base_site.html" %}
-{% load static %}
-{% block branding %}<div id="site-name">
-  {% if section == "closing" or section == "invoices" %}<a href="{% url 'delivery:closing' %}">완료 대장 · 월마감</a>
-  {% else %}<a href="{% url 'delivery:status' %}">납품 관리</a>{% endif %}
-</div>{% endblock %}
-{% block extrastyle %}
-  {{ block.super }}<link rel="stylesheet" href="{% static 'delivery/base.css' %}">
-  {% block extra_css %}{% endblock %}
-{% endblock %}
+{% extends "workspace/layout.html" %}
 {% block content %}
 <div class="delivery">
     {% block delivery_content %}{% endblock %}
 </div>
-{% block extra_js %}{% endblock %}
 {% endblock %}

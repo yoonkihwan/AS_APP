@@ -114,12 +114,18 @@ def _check_assets() -> None:
         "delivery/purchase_receipts.js", "delivery/quote_draft.js", "as_app/js/scanner.js",
         "as_app/css/portal_status.css", "as_app/css/workspace.css", "as_app/css/admin_light.css",
         "as_app/css/section_links.css", "as_app/js/sidebar.js",
-        "as_app/js/workspace.js", "as_app/js/work_favorites.js",
+        "as_app/js/workspace.js", "as_app/js/work_favorites.js", "as_app/js/work_navigation.js",
+        "unfold/fonts/material-symbols/styles.css", "unfold/fonts/material-symbols/Material-Symbols-Outlined.woff2",
     ):
         url = staticfiles_storage.url(asset)
         with closing(client.get(url, secure=True)) as response:
             _require(asset not in url and response.status_code == 200, f"운영용 정적 파일 전달 실패 · {asset}")
+            _require("immutable" in response.get("Cache-Control", ""), f"버전별 정적 파일 캐시 누락 · {asset}")
             data = b"".join(response.streaming_content) if response.streaming else response.content
+            if asset == "unfold/fonts/material-symbols/styles.css":
+                # CSS에서 사용하는 글꼴도 문서의 미리 읽기와 같은 수집 파일이어야 중복 다운로드가 없다.
+                font = staticfiles_storage.url("unfold/fonts/material-symbols/Material-Symbols-Outlined.woff2")
+                _require(Path(font).name.encode() in data, "메뉴 글꼴 주소가 CSS와 다릅니다.")
             with staticfiles_storage.open(staticfiles_storage.stored_name(asset)) as collected:
                 _require(bool(data) and data == collected.read(), f"수집한 정적 파일과 응답 불일치 · {asset}")
 

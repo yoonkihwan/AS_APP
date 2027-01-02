@@ -99,5 +99,5 @@
 {% if not quote.issued_on %}{% include 'delivery/preview.html' with label='견적서' %}{% endif %}
 {% endblock %}
 {% block extra_js %}
-{% if not quote.issued_on %}<script src="{% static 'delivery/preview.js' %}"></script>{% endif %}
+{% if not quote.issued_on %}<link rel="modulepreload" data-work-module href="{% static 'delivery/preview.js' %}">{% endif %}
 {% endblock %}

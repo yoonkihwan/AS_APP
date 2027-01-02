@@ -61,6 +61,6 @@ python -m scripts.tests.inventory_browser
 python manage.py test scripts.tests.inventory_live scripts.tests.delivery_catalog_live scripts.tests.delivery_print_live scripts.tests.order_issues_live scripts.tests.closing_live scripts.tests.workspace_live scripts.tests.navigation_live --settings=as_project.isolated_settings
 ```
 
-[업무 이동 검사](scripts/tests/navigation_live.py)는 현황판의 필터, PC와 모바일의 왼쪽 메뉴 조작, 즐겨찾기와 업무 전환 시 입력 보호를 확인한다. [견적 복귀 검사](scripts/tests/workspace_live.py)는 단가 변경, 품목 누락과 동시 수정 시 원본 보존을 확인한다.
+[업무 이동 검사](scripts/tests/navigation_live.py)는 글꼴 지연 시 메뉴 줄바꿈, 본문 전환과 조회 이력, PC와 모바일 메뉴, 즐겨찾기와 입력 보호를 확인한다. [견적 복귀 검사](scripts/tests/workspace_live.py)는 단가 변경, 품목 누락과 동시 수정 시 원본 보존을 확인한다.
 
 [폴더 집계 검사](scripts/tests/intake_browser.py)는 브라우저에서 가상 파일의 원본 보존, 공유 요약과 대량 집계를 확인한다. Windows 실행 파일과 실물 장비는 [현장 점검](tool_inventory/TOOL_INVENTORY.MD#현장-점검)을 따른다.

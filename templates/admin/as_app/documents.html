@@ -1,6 +1,6 @@
-{% extends 'admin/base_site.html' %}
+{% extends 'workspace/layout.html' %}
 {% load static humanize %}
-{% block extrastyle %}
+{% block extra_css %}
     {{ block.super }}<link rel="stylesheet" href="{% static 'delivery/base.css' %}">
 {% endblock %}
 {% block content %}
@@ -13,7 +13,7 @@
             <a class="d-btn primary" href="{% url 'admin:as_app_estimateticket_changelist' %}">문서 발행</a>
         </div>
     </div>
-    <form method="get" class="d-row d-panel d-pad">
+    <form method="get" class="d-row d-panel d-pad" data-work-filter>
         {% if filters.ticket %}<input type="hidden" name="ticket" value="{{ filters.ticket }}">
             <span class="d-badge">AS #{{ filters.ticket }}</span>{% endif %}
         <label>검색<input type="search" name="q" value="{{ query }}" placeholder="업체명, 문서번호, 시리얼"></label>

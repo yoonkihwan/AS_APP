@@ -1,14 +1,6 @@
-{% extends 'admin/base.html' %}
-{% load i18n static %}
-
-{% block title %}대시보드 | {{ site_title }}{% endblock %}
-
-{% block branding %}
-{% include "unfold/helpers/site_branding.html" %}
-{% endblock %}
-
-{% block extrahead %}
-{{ block.super }}
+{% extends "workspace/layout.html" %}
+{% load static %}
+{% block extra_css %}
 <link rel="stylesheet" href="{% static 'as_app/css/dashboard.css' %}">
 <link rel="stylesheet" href="{% static 'as_app/css/as_dashboard.css' %}">
 {% endblock %}

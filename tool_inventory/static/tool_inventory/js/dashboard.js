@@ -1,5 +1,5 @@
 // ── 기간별 입출고 이력 날짜 자동 설정 (이번 달) ──
-(function () {
+export default function mount() {
     const now = new Date();
     const y = now.getFullYear();
     const m = String(now.getMonth() + 1).padStart(2, '0');
@@ -8,10 +8,8 @@
     const endEl = document.getElementById('history-end');
     if (startEl) startEl.value = `${y}-${m}-01`;
     if (endEl) endEl.value = `${y}-${m}-${String(lastDay).padStart(2, '0')}`;
-})();
 
-// ── 투두리스트 로직 ──
-(function () {
+    // 할 일 영역의 이벤트는 현재 본문의 요소에만 등록한다.
     const todoList = document.getElementById('todo-list');
     const todoInput = document.getElementById('todo-input');
     const addBtn = document.getElementById('todo-add-btn');
@@ -128,4 +126,4 @@
             })
             .catch(() => { item.style.opacity = '1'; });
     });
-})();
+}

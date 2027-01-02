@@ -1,6 +1,7 @@
 """공통 관리자 설정이 각 사이트의 주소와 화면 구성을 보존하는지 확인한다."""
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.test import RequestFactory, TestCase
 from django.urls import resolve, reverse
 from django.utils.html import escape
@@ -61,3 +62,50 @@ class NavigationTests(TestCase):
                 fields = change.context["adminform"].form.fields
                 self.assertEqual("estimate_company_name" in fields, site == "admin")
                 self.assertFalse(fields["price_group"].widget.can_add_related)
+
+
+class WorkViewTests(TestCase):
+    """부분 전환은 같은 직원의 메뉴에만 적용하고 요청마다 권한을 확인한다."""
+
+    def setUp(self):
+        """첫 화면의 메뉴와 같은 조건으로 본문을 요청한다."""
+        self.staff = get_user_model().objects.create_user("viewer", is_staff=True)
+        self.staff.user_permissions.add(Permission.objects.get(
+            content_type__app_label="delivery", codename="use_delivery",
+        ))
+        self.client.force_login(self.staff)
+        home = self.client.get("/")
+        self.assertContains(home, 'id="nav-sidebar"', count=1)
+        self.headers = {"X-Work-View": home.wsgi_request._work_menu["guard"]}
+
+    def test_workspace_responses(self):
+        """조회 화면은 최신 본문을 보내고 바코드 등록기는 전체 초기화 절차를 유지한다."""
+        for path in ["/", "/inventory/", "/admin/", "/admin/as_app/estimateticket/documents/",
+                     "/delivery/", "/delivery/closing/"]:
+            with self.subTest(path=path):
+                response = self.client.get(path, headers=self.headers)
+                self.assertContains(response, 'id="work-resources"', count=1)
+                self.assertContains(response, 'id="work-pins"', count=1)
+                self.assertContains(response, f'data-screen="{resolve(path).view_name}"')
+                self.assertNotContains(response, 'id="nav-sidebar"')
+                self.assertIn("no-store", response["Cache-Control"])
+        batch = reverse("tool_admin:tool_inventory_inventorybatch_add")
+        full = self.client.get(batch, headers=self.headers)
+        self.assertContains(full, 'id="nav-sidebar"')
+        self.assertContains(full, f'href="{batch}"')
+        self.assertNotContains(full, 'id="work-resources"')
+
+    def test_changed_session_and_permissions(self):
+        """이전 로그인이나 권한에서 만든 헤더로 거래를 보거나 옛 메뉴를 유지할 수 없다."""
+        self.client.logout()
+        self.client.force_login(self.staff)
+        fresh = self.client.get("/", headers=self.headers)
+        self.assertContains(fresh, 'id="nav-sidebar"')
+        self.headers = {"X-Work-View": fresh.wsgi_request._work_menu["guard"]}
+        self.staff.user_permissions.clear()
+        refreshed = self.client.get("/", headers=self.headers)
+        self.assertContains(refreshed, 'id="nav-sidebar"')
+        self.assertNotContains(refreshed, 'id="sub-delivery"')
+        self.assertEqual(self.client.get("/delivery/", headers=self.headers).status_code, 403)
+        self.client.logout()
+        self.assertRedirects(self.client.get("/delivery/", headers=self.headers), "/")

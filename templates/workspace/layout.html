@@ -1,0 +1,49 @@
+{% load static workspace %}{% work_menu request as work %}
+{# 주소를 직접 열면 전체 페이지, 같은 직원의 화면 전환에는 본문과 그 화면의 의존성만 보낸다. #}
+{% if work.fragment %}
+<template id="work-resources">
+{% else %}
+<!doctype html>
+<html lang="ko" class="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{{ work.dashboard_title|default:title }} · 사내 업무</title>
+  {% include "workspace/preload.html" %}
+  <link rel="stylesheet" href="{% static 'unfold/fonts/material-symbols/styles.css' %}">
+  <link rel="stylesheet" href="{% static 'unfold/css/styles.css' %}">
+  <link rel="stylesheet" href="{% static 'as_app/css/workspace.css' %}">
+{% endif %}
+{% if work.current == 'delivery' or work.current == 'closing' %}<link rel="stylesheet" href="{% static 'delivery/base.css' %}">{% endif %}
+{% block extra_css %}{% endblock %}
+{% block extra_js %}{% endblock %}
+{% if work.fragment %}
+</template>
+<template id="work-pins">{% include "workspace/pins.html" %}</template>
+{% else %}
+</head>
+<body class="work-layout">
+<div id="page">
+  {% include "workspace/sidebar.html" %}
+  {% include "workspace/hints.html" %}
+  <script type="module" src="{% static 'as_app/js/work_navigation.js' %}" id="work-navigation" data-static="{% get_static_prefix %}"></script>
+{% endif %}
+<main id="main" tabindex="-1" data-screen="{{ work.route }}" data-guard="{{ work.guard }}"
+      data-current="{{ work.current }}" data-active="{{ work.active }}" data-title="{{ work.dashboard_title|default:title }} · 사내 업무"
+      {% if work.current == "portal" %}class="work-body portal-content"{% endif %}>
+  {% if work.current != "portal" %}
+    {% include "workspace/header.html" with light_layout=True %}
+  {% endif %}
+  <div id="content">
+    {% for message in messages %}
+      <div class="work-notice {{ message.tags }}" role="status">{{ message }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </div>
+</main>
+{% if not work.fragment %}
+</div>
+</body>
+</html>
+{% endif %}

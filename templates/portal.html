@@ -1,10 +1,11 @@
-{% load static workspace %}{% work_menu request as work %}<!DOCTYPE html>
+{% load static workspace %}<!DOCTYPE html>
 <html lang="ko">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
     <title>{% if user.is_authenticated %}업무 현황판{% else %}로그인{% endif %} · 사내 업무</title>
+    {% if user.is_authenticated %}{% include "workspace/preload.html" %}{% endif %}
     <link rel="stylesheet" href="{% static 'unfold/fonts/inter/styles.css' %}">
     <link rel="stylesheet" href="{% static 'as_app/css/portal.css' %}">
     {% if user.is_authenticated %}
@@ -12,43 +13,17 @@
         <link rel="stylesheet" href="{% static 'as_app/css/workspace.css' %}">
         <link rel="stylesheet" href="{% static 'as_app/css/portal_status.css' %}">
         <link rel="stylesheet" href="{% static 'as_app/css/portal_board.css' %}">
-        <script src="{% static 'as_app/js/portal.js' %}" defer></script>
+        <script type="module" src="{% static 'as_app/js/portal.js' %}"></script>
     {% endif %}
-    {% if not work %}
         {# 세션이 만료되었거나 직원 권한이 없으면 이전 직원의 견적 임시 입력을 지운다. #}
         <script src="{% static 'as_app/js/workspace.js' %}" defer></script>
-    {% endif %}
 </head>
 <body class="{% if user.is_authenticated %}staff-portal{% else %}account-page{% endif %}">
     {% if not user.is_authenticated %}
         {% include "portal/account.html" %}
     {% else %}
-        {% if work %}{% include "workspace/sidebar.html" with work=work %}{% endif %}
-        <main class="{% if work %}work-body {% endif %}portal-content">
-            <div class="portal-page">
-                {# 승인된 직원에게만 업무 집계를 표시한다. 비직원에게도 게시판과 로그아웃을 제공한다. #}
-                <header class="portal-title">
-                    <h1>{% if work %}업무 현황판{% else %}사내 업무{% endif %}</h1>
-                    {% if delivery_review %}<span class="portal-review">검토용</span>{% endif %}
-                    {% if work %}
-                        <time datetime="{{ today|date:'Y-m-d' }}">
-                            <span class="material-symbols-outlined" aria-hidden="true">calendar_today</span>
-                            {{ today|date:"Y년 n월 j일 (D)" }}
-                        </time>
-                    {% else %}
-                        <form method="post" action="{% url 'portal_view' %}">
-                            {% csrf_token %}
-                            <button class="portal-action logout-btn" name="logout" value="1">로그아웃</button>
-                        </form>
-                    {% endif %}
-                </header>
-                {% if delivery_review %}
-                    <p class="portal-note">{% if private_catalog %}비공개 검토본입니다. 과거 자료에서 가져온 품목·단가와 예시 거래가 함께 표시됩니다.{% else %}가상 데이터로 실행 중입니다.{% endif %}</p>
-                {% endif %}
-                {% if work_items %}{% include "portal/status.html" %}{% endif %}
-                {% if movements %}{% include "portal/movements.html" %}{% endif %}
-                {% include "portal/board.html" %}
-            </div>
+        <main class="portal-content">
+            {% include "portal/content.html" %}
         </main>
     {% endif %}
 </body>

@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 
 from django.core.signing import Signer
-from django.db.models import Prefetch
+from django.db.models import Exists, OuterRef, Prefetch, QuerySet
 from django.utils import timezone
 
 from as_app.admin_views.pricing import repair_amounts
@@ -87,6 +87,11 @@ def _customer(company) -> dict:
     }
 
 
+def _changed_number(original: str, current: str) -> bool:
+    """견적에 번호가 있을 때만 하이픈과 앞뒤 공백을 제외해 사업자번호를 대조한다."""
+    return bool(original) and original.replace("-", "").strip() != current.replace("-", "").strip()
+
+
 def _delivery(row: Statement) -> CompletedRow:
     """매입처나 내부 메모를 제외하고 명세서에 실제 적힌 품목과 수량을 싣는다."""
     quote = row.quote
@@ -96,8 +101,7 @@ def _delivery(row: Statement) -> CompletedRow:
         spec = f" ({item.spec})" if item.spec else ""
         items.append(f"{item.name}{spec} {line.quantity:,} {item.unit}")
     customer = _customer(quote.customer)
-    changed = (quote.business_number and quote.business_number.replace("-", "").strip()
-               != customer["business_number"].replace("-", "").strip())
+    changed = _changed_number(quote.business_number, customer["business_number"])
     return CompletedRow(
         "delivery", row.pk, day=row.delivered_on, number=row.number, description=" · ".join(items),
         manager=row.department or quote.department, supply=row.subtotal, vat=row.tax, quote_id=quote.pk,
@@ -121,25 +125,51 @@ def _repair(row: ASTicket) -> CompletedRow:
     )
 
 
-def completed_rows(*, start: date | None = None, end: date | None = None, customer_id: int | None = None,
-                   statement_ids=None, ticket_ids=None) -> list[CompletedRow]:
-    """진행 중, 취소, 미래일과 완료일 누락을 제외한다. 빈 선택은 전체 조회로 확대하지 않는다."""
+def _sources(start: date | None, end: date | None) -> tuple[QuerySet[Statement], QuerySet[ASTicket]]:
+    """현황판과 완료 대장 모두 원거래의 실제 완료일로 기간을 제한한다."""
     today = timezone.localdate()
     end = min(end or today, today)
-    invoices = Prefetch("billing_entries", queryset=InvoiceEntry.objects.select_related("batch"))
     deliveries = Statement.objects.filter(
         cancelled_at=None, quote__cancelled_at=None, quote__is_draft=False, delivered_on__lte=end,
-    ).select_related("quote__customer").prefetch_related(
-        invoices, Prefetch("lines", queryset=StatementLine.objects.select_related("quote_line").order_by("pk")),
     )
     repairs = ASTicket.objects.filter(
         status__in=[ASTicket.Status.SHIPPED, ASTicket.Status.SHIPPED_UNREPAIRED], outbound_date__lte=end,
-    ).select_related("company", "tool").prefetch_related(
-        invoices, Prefetch("ticket_used_parts", queryset=TicketUsedPart.objects.select_related("part").order_by("pk")),
     )
     if start:
         deliveries = deliveries.filter(delivered_on__gte=start)
         repairs = repairs.filter(outbound_date__gte=start)
+    return deliveries, repairs
+
+
+def billable_count(*, start: date, end: date) -> int:
+    """현황판은 월마감 문구·품목·정정 이력을 만들지 않고 확인 가능한 유상 건수만 센다."""
+    deliveries, repairs = _sources(start, end)
+    active = InvoiceEntry.objects.filter(active=True)
+    # 명세서 수량과 단가는 음수가 될 수 없어 둘 다 양수인 행이 있으면 유상이다.
+    paid = StatementLine.objects.filter(statement_id=OuterRef("pk"), quantity__gt=0, quote_line__price__gt=0)
+    pending = deliveries.filter(
+        Exists(paid), ~Exists(active.filter(statement_id=OuterRef("pk"))), quote__tax_on=None,
+    ).values_list("quote__business_number", "quote__customer__business_number")
+    # Python의 공백 제거 규칙으로 대장과 동일하게 번호가 바뀐 거래를 제외한다.
+    sales = sum(not _changed_number(old, new) for old, new in pending.iterator())
+    # 무상과 미수리 출고는 수리비가 남아 있어도 확인할 수 없다.
+    return sales + repairs.filter(
+        ~Exists(active.filter(ticket_id=OuterRef("pk"))), status=ASTicket.Status.SHIPPED,
+        is_free=False, repair_cost__gt=0, tax_invoice=False,
+    ).count()
+
+
+def completed_rows(*, start: date | None = None, end: date | None = None, customer_id: int | None = None,
+                   statement_ids=None, ticket_ids=None) -> list[CompletedRow]:
+    """진행 중, 취소, 미래일과 완료일 누락을 제외한다. 빈 선택은 전체 조회로 확대하지 않는다."""
+    deliveries, repairs = _sources(start, end)
+    invoices = Prefetch("billing_entries", queryset=InvoiceEntry.objects.select_related("batch"))
+    deliveries = deliveries.select_related("quote__customer").prefetch_related(
+        invoices, Prefetch("lines", queryset=StatementLine.objects.select_related("quote_line").order_by("pk")),
+    )
+    repairs = repairs.select_related("company", "tool").prefetch_related(
+        invoices, Prefetch("ticket_used_parts", queryset=TicketUsedPart.objects.select_related("part").order_by("pk")),
+    )
     if customer_id is not None:
         deliveries = deliveries.filter(quote__customer_id=customer_id)
         repairs = repairs.filter(company_id=customer_id)

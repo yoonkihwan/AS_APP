@@ -44,6 +44,6 @@
 </form>
 {% endblock %}
 {% block extra_js %}
-<script src="{% static 'delivery/quote_draft.js' %}"></script>
-<script src="{% static 'delivery/sales.js' %}"></script>
+<link rel="modulepreload" data-work-module href="{% static 'delivery/quote_draft.js' %}">
+<link rel="modulepreload" data-work-module href="{% static 'delivery/sales.js' %}">
 {% endblock %}

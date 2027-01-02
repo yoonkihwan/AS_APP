@@ -1,0 +1,3 @@
+{% for item in work.favorites %}
+        <a href="{{ item.url }}">{% if item.area != item.label %}<small>{{ item.area }}</small>{% endif %}{{ item.label }}</a>
+      {% endfor %}

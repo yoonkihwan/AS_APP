@@ -2,7 +2,7 @@
 {% load static %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'delivery/catalog.css' %}">{% endblock %}
 {# 폼 직후에 연결해 화면이 열리는 순간의 첫 단가 입력도 선택에 반영한다. #}
-{% block extra_js %}<script src="{% static 'delivery/catalog.js' %}"></script>{% endblock %}
+{% block extra_js %}<link rel="modulepreload" data-work-module href="{% static 'delivery/catalog.js' %}">{% endblock %}
 {% block delivery_content %}
 <!-- 거래 방향에 따라 판매단가와 매입단가의 대상 업체를 구분한다. -->
 <nav class="d-tabs" aria-label="기준 정보">

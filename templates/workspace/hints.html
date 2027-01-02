@@ -1,0 +1,26 @@
+{% load static %}
+{# 메뉴에 잠시 머물 때 공통 정적 파일만 준비한다. 거래 내용과 고객명은 포함하지 않는다. #}
+<template id="work-hints">
+  <link data-area="portal" href="{% static 'as_app/css/portal.css' %}">
+  <link data-area="portal" href="{% static 'as_app/css/portal_status.css' %}">
+  <link data-area="portal" href="{% static 'as_app/css/portal_board.css' %}">
+  <link data-area="portal" href="{% static 'as_app/js/portal.js' %}">
+  <link data-area="admin inventory" href="{% static 'as_app/css/dashboard.css' %}">
+  <link data-area="admin" href="{% static 'as_app/css/as_dashboard.css' %}">
+  <link data-area="inventory" href="{% static 'tool_inventory/css/dashboard.css' %}">
+  <link data-area="inventory" href="{% static 'tool_inventory/js/dashboard.js' %}">
+  <link data-area="inventory" href="{% static 'as_app/js/scanner.js' %}">
+  <link data-area="inventory" href="{% static 'tool_inventory/js/dashboard_scanner.js' %}">
+  {% if work.areas.delivery %}
+    <link data-area="delivery closing" href="{% static 'delivery/base.css' %}">
+    <link data-area="closing" href="{% static 'delivery/closing.css' %}">
+    <link data-area="closing" href="{% static 'delivery/closing.js' %}">
+    <link data-area="issues orders" href="{% static 'delivery/issues.css' %}">
+    <link data-area="issues orders" href="{% static 'delivery/issues.js' %}">
+    <link data-area="orders" href="{% static 'delivery/order_issues.css' %}">
+    <link data-area="quote" href="{% static 'delivery/quote_draft.js' %}">
+    <link data-area="quote" href="{% static 'delivery/sales.js' %}">
+    <link data-area="catalog" href="{% static 'delivery/catalog.css' %}">
+    <link data-area="catalog" href="{% static 'delivery/catalog.js' %}">
+  {% endif %}
+</template>

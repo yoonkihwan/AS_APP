@@ -1,5 +1,5 @@
 /* 업무를 전환할 때 이 브라우저에 납품 견적 입력을 남기고 복귀 시 등록 단가를 다시 조회한다. */
-(() => {
+export default function mount(signal) {
     const workspace = document.querySelector('[data-workspace]')?.dataset.workspace;
     const form = document.querySelector('#sales-form[data-quote]');
     if (!workspace || !form) return;
@@ -143,4 +143,5 @@
     }
 
     window.quoteDraft = {capture, restore, discard};
-})();
+    signal.addEventListener('abort', () => { delete window.quoteDraft; }, {once: true});
+}

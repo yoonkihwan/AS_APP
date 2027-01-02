@@ -7,7 +7,7 @@ from django.db.models import Count, F, Value
 from django.urls import reverse
 
 from as_app.models import ASTicket
-from delivery.completed import completed_rows
+from delivery.completed import billable_count
 from delivery.issue_lists import issued_statements
 from delivery.order_issues import order_stage_counts
 from tool_inventory.models import Inventory, TodoItem
@@ -30,7 +30,7 @@ def _delivery_status(today: date) -> list[WorkItem]:
     pending = issued_statements("waiting").count()
     # 청구 대상은 무상·발행 완료·정정 필요 건을 제외하는 완료 대장의 규칙을 그대로 쓴다.
     month = today.replace(day=1)
-    unconfirmed = sum(row.billable for row in completed_rows(start=month, end=today))
+    unconfirmed = billable_count(start=month, end=today)
     return [
         WorkItem("waiting", "입고 대기", "발송한 발주서", orders.get("waiting", 0),
                  reverse("delivery:order_issues", query={"state": "waiting"})),

@@ -95,4 +95,4 @@
   {% endif %}
 </form>
 {% endblock %}
-{% block extra_js %}<script src="{% static 'delivery/closing.js' %}"></script>{% endblock %}
+{% block extra_js %}<link rel="modulepreload" data-work-module href="{% static 'delivery/closing.js' %}">{% endblock %}

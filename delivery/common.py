@@ -2,7 +2,6 @@
 
 from functools import wraps
 
-from django.contrib import admin
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -30,8 +29,7 @@ def delivery_view(view):
 
 def render_page(request, template, context, *, title, section="status"):
     """공통 사이드바가 현재 업무를 표시하도록 목록 이름을 전달한다."""
-    base = admin.site.each_context(request)
     return render(request, template, {
-        **base, "today": timezone.localdate(), "section": section, "title": title,
+        "today": timezone.localdate(), "section": section, "title": title,
         "environment": ("납품 검토용", "info"), "review_forms": review_forms_enabled(), **context,
     })

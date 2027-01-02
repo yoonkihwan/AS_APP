@@ -1,5 +1,5 @@
 /* 화면 제목 옆의 별표로 이 계정의 메뉴를 추가하거나 해제한다. */
-(() => {
+function bindWorkFavorite() {
     const root = document.querySelector('.work-aside');
     if (!root) return;
     const menu = root.querySelector('.work-stars');
@@ -56,4 +56,7 @@
         }
     }
     button.addEventListener('click', toggle);
-})();
+}
+
+if (!document.getElementById('work-navigation')) bindWorkFavorite();
+document.addEventListener('work:mounted', bindWorkFavorite);

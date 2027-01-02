@@ -1,7 +1,7 @@
 {% extends "delivery/base.html" %}
 {% load static humanize %}
 {% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'delivery/purchasing.css' %}">{% endblock %}
-{% block extra_js %}{{ block.super }}<script src="{% static 'delivery/purchase.js' %}"></script>{% endblock %}
+{% block extra_js %}{{ block.super }}<link rel="modulepreload" data-work-module href="{% static 'delivery/purchase.js' %}">{% endblock %}
 {% block delivery_content %}
 <div class="purchases">
   <div class="d-block">

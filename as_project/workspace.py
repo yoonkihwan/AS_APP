@@ -64,7 +64,7 @@ def _tree(areas: dict, routes: dict, current: str, route: str, section: str) -> 
     for key, area in areas.items():
         area["expanded"] = key == current or (current == "portal" and key == "inventory")
         area["items_list"] = [
-            {**routes[target], "active": target in (route, parent)} for target in MENUS[key]
+            {"route": target, **routes[target], "active": target in (route, parent)} for target in MENUS[key]
         ]
 
 
@@ -76,14 +76,21 @@ def work_context(request: HttpRequest, section: str = "") -> dict:
     route = request.resolver_match.view_name
     current = "portal" if route == "portal_view" else _site(request)
     routes = _menus(areas)
-    _tree(areas, routes, current, route, section)
+    active = _active_menu(route, section, current)
     favorites = [key for key in favorite_routes(request) if key in routes]
+    # 화면 조각은 같은 로그인과 권한 구성이 유지된 상태에서만 반환한다.
+    # 업무 권한 자체는 각 화면의 서버 검증을 그대로 거친다.
+    identity = salted_hmac("work-tabs", f"{request.user.pk}:{request.session.session_key}").hexdigest()
+    guard = salted_hmac("work-view", f"{identity}:{','.join(areas)}:{request.user.get_full_name()}").hexdigest()
+    fragment = request.method == "GET" and request.headers.get("X-Work-View") == guard
+    # 일반 관리자 화면은 부분 조회 헤더가 있어도 전체 메뉴를 직접 그린다.
+    _tree(areas, routes, current, route, section)
     scope = ""
     if "delivery" in areas:
         # 이전 버전에서 작성하던 견적도 같은 로그인에서 복원되도록 기존 식별자 계산식을 유지한다.
-        identity = salted_hmac("work-tabs", f"{request.user.pk}:{request.session.session_key}").hexdigest()
         scope = f"as-work:{identity}"
     return {
+        "guard": guard, "fragment": fragment, "active": route if route in MENUS.get(current, {}) else active,
         "scope": scope, "areas": areas, "current": current,
         "dashboard_title": {"tool_admin:index": "툴 입출고 현황", "admin:index": "AS 현황"}.get(route),
         "route": route, "favorites": [routes[name] for name in favorites],

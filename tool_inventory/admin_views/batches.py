@@ -2,7 +2,6 @@
 
 from django.contrib import messages
 from django.http import HttpRequest, HttpResponseRedirect
-from django.utils import timezone
 from unfold.admin import ModelAdmin, TabularInline
 
 from as_project.admin_mixins import NoRelatedButtonsMixin, hide_related_buttons
@@ -17,11 +16,10 @@ class BatchAdmin(ModelAdmin):
     list_per_page = 20
 
     def render_change_form(self, request, context, add=False, change=False, form_url="", obj=None):
-        """스캔용 스크립트가 갱신되도록 시각을 넘기고 불필요한 저장 버튼을 숨긴다."""
+        """연속 입출고에서 혼동하기 쉬운 추가 저장 버튼을 숨긴다."""
         context.update(
             show_save_and_add_another=False,
             show_save_and_continue=False,
-            cache_bust=str(int(timezone.now().timestamp())),
         )
         return super().render_change_form(request, context, add, change, form_url, obj)
 

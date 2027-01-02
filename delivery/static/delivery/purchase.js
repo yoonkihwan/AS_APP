@@ -1,5 +1,5 @@
 /* 견적 행별 보유분·추가 발주 수량과 매입처별 예상 금액을 입력 즉시 대조한다. */
-(() => {
+export default function mount(signal) {
     const form = document.getElementById("purchase-form");
     if (!form) return;
     const stockRows = [...form.querySelectorAll("[data-stock-row]")];
@@ -159,6 +159,6 @@
     form.addEventListener("input", onInput);
     form.addEventListener("click", editRows);
     priceDay.addEventListener("input", update);
-    window.addEventListener("pageshow", update);
+    window.addEventListener("pageshow", update, {signal});
     update();
-})();
+}

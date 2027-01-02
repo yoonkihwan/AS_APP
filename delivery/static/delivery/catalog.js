@@ -1,5 +1,5 @@
 /** 선택한 거래처의 단가표와 신규 단가 등록 행의 표시를 갱신한다. */
-(() => {
+export default function mount(signal) {
     const owner = document.querySelector('.delivery select[data-owner]');
     const displayedOwner = owner?.value;
     // 선택을 지운 경우에도 이전 업체의 가격·수정 링크를 비우고, 조회가 거절되면 표시 중인 업체를 복원한다.
@@ -47,4 +47,4 @@
         });
     }
     refresh();
-})();
+}

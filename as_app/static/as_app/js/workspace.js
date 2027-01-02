@@ -2,8 +2,8 @@
 (() => {
     const root = document.querySelector('[data-workspace]');
     const scope = root?.dataset.workspace;
-    const quote = document.querySelector('#sales-form[data-quote]');
-    const page = root?.dataset.page;
+    let quote;
+    let page;
     const edited = new Set();
     let leaving = false;
 
@@ -90,13 +90,32 @@
 
     cleanStorage(scope);
     if (!root) return;
-    if (quote?.dataset.restored) edited.add(quote);
-    quote?.querySelector('[data-discard-quote]')?.addEventListener('click', () => {
-        if (!window.quoteDraft?.discard()) return;
-        allowOnce();
-        // 현재 GET 경로로 돌아가 저장한 견적이나 새 양식의 초기값을 다시 조회한다.
-        location.replace(location.pathname + location.search);
+    /** 본문이 바뀔 때만 이전 양식 참조를 해제하고 새 견적의 복원 상태를 확인한다. */
+    function bindForm() {
+        // 첫 모듈을 기다리던 중 사용자가 먼저 입력한 값도 보호한다.
+        for (const form of edited) if (!form.isConnected) edited.delete(form);
+        leaving = false;
+        page = root.dataset.page;
+        quote = document.querySelector('#sales-form[data-quote]');
+        if (quote?.dataset.restored) edited.add(quote);
+        quote?.querySelector('[data-discard-quote]')?.addEventListener('click', () => {
+            if (!window.quoteDraft?.discard()) return;
+            allowOnce();
+            location.replace(location.pathname + location.search);
+        });
+    }
+
+    /** 다른 양식은 브라우저의 이탈 확인을 거치고 보관이 끝난 견적만 즉시 전환한다. */
+    function canSwitch() {
+        return !unsaved() || (edited.size === 1 && edited.has(quote) && window.quoteDraft?.capture());
+    }
+
+    if (!document.getElementById('work-navigation')) bindForm();
+    document.addEventListener('work:mounted', () => {
+        cleanStorage(scope);
+        bindForm();
     });
+    window.workGuard = {canSwitch, canPress: () => !unsaved()};
     document.addEventListener('input', track);
     document.addEventListener('change', track);
     // Django 자동완성은 원래 선택 항목을 스크립트로 바꾸므로 전용 사용자 이벤트도 확인한다.

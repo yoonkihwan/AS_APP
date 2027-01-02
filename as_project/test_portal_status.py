@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from as_app.models import ASTicket
 from delivery.billing import record_invoice, undo_invoice
-from delivery.completed import completed_rows
+from delivery.completed import billable_count, completed_rows
 from delivery.demo_closing import seed_closing_examples
 from delivery.demo_data import seed_examples
 from delivery.models import PurchaseOrder, Receipt, Statement
@@ -115,9 +115,41 @@ class PortalStatusTests(TestCase):
         self.manager.has_perm("delivery.use_delivery")
         with self.assertNumQueries(2):
             portal_status(self.worker, self.today)
-        # 할 일·수리·발주·명세 각 1회와 완료 대장의 양쪽 원장 및 관련 내역 각 3회다.
-        with self.assertNumQueries(10):
+        # 할 일·수리·발주·명세와 완료 대장의 납품·AS 원장을 각각 한 번씩 조회한다.
+        with self.assertNumQueries(6):
             portal_status(self.manager, self.today)
+
+    def test_confirmation_count_matches_ledger_exceptions(self):
+        """과거의 발행 확인, 번호 변경과 무상·미수리의 예외를 완료 대장과 대조한다."""
+        period = {"start": self.today.replace(day=1), "end": self.today}
+
+        def compare(expected: int) -> None:
+            """한 명세서에 유상 품목이 여러 개 있어도 확인은 한 건으로 센다."""
+            self.assertEqual(sum(row.billable for row in completed_rows(**period)), expected)
+            self.assertEqual(billable_count(**period), expected)
+
+        statement = Statement.objects.get()
+        customer = statement.quote.customer
+        repair = ASTicket.objects.filter(serial_number="DEMO-101")
+        customer.business_number = " " + customer.business_number.replace("-", "") + "\t"
+        customer.save()
+        compare(2)
+        customer.business_number = "변경됨"
+        customer.save()
+        compare(1)
+        repair.update(status=ASTicket.Status.SHIPPED_UNREPAIRED)
+        compare(0)
+        repair.update(status=ASTicket.Status.SHIPPED, tax_invoice=True)
+        statement.quote.business_number = ""
+        statement.quote.save()
+        compare(1)
+        statement.quote.tax_on = self.today
+        statement.quote.save()
+        compare(0)
+        statement.quote.tax_on = None
+        statement.quote.save()
+        statement.quote.lines.update(price=0)
+        compare(0)
 
 
 class PortalMovementTests(TestCase):

@@ -1,5 +1,6 @@
 """임시 Chromium 계정으로 업무 이동, 현황판 필터와 계정별 즐겨찾기를 확인한다."""
 
+import re
 import shutil
 
 from django.conf import settings
@@ -39,6 +40,68 @@ class NavigationLiveTests(StaticLiveServerTestCase):
         Receipt.objects.filter(line__order=self.supplier).update(cancelled_at=timezone.now())
         PurchaseOrder.objects.filter(pk=self.supplier.pk).update(sent_on=None)
 
+    def _check_partial(self, page: Page):
+        """느린 글꼴, 조회, 이력 이동과 연속 클릭에서 메뉴와 본문이 일치하는지 확인한다."""
+        held = []
+        page.route("**/*Material-Symbols-Outlined.woff2", lambda route: held.append(route), times=1)
+        page.goto(self.live_server_url + "/", wait_until="domcontentloaded")
+        self.assertTrue(held)
+        # 글꼴을 받기 전 실제 한글 텍스트 영역의 줄 수와 메뉴 넘침을 확인한다.
+        measure = """() => {
+            const nav = document.querySelector('.work-scroll');
+            const rows = [...nav.querySelectorAll('.work-home,.work-landing,.work-stars summary')];
+            return [nav.scrollWidth - nav.clientWidth, Math.max(...rows.map(row => {
+                const text = [...row.childNodes].find(node => node.nodeType === 3 && node.textContent.trim());
+                const range = document.createRange();
+                range.selectNodeContents(text);
+                return range.getClientRects().length;
+            }))];
+        }"""
+        before = page.evaluate(measure)
+        held[0].continue_()
+        page.evaluate("document.fonts.ready")
+        self.assertEqual(before, [0, 1])
+        self.assertEqual(page.evaluate(measure), before)
+        page.evaluate("""() => {
+            window.originalMenu = document.getElementById('nav-sidebar');
+            window.originalMain = document.getElementById('main');
+        }""")
+        page.locator('.work-landing[href="/delivery/"]').click()
+        expect(page.locator("#main")).to_have_attribute("data-screen", "delivery:status")
+        self.assertTrue(page.evaluate("window.originalMain !== document.getElementById('main')"))
+        search = page.locator('.d-filters input[name=q]')
+        search.fill("test-filter")
+        search.press("Enter")
+        page.wait_for_function("location.search.includes('q=test-filter')")
+        page.go_back()
+        expect(search).to_have_value("")
+        page.go_forward()
+        expect(search).to_have_value("test-filter")
+        # 뒤로 가는 중에 이전 양식의 입력·저장이 새 주소로 전송되는 일을 막는다.
+        page.locator('.delivery a[href="/delivery/quotes/new/"]').first.click()
+        expect(page.locator("#sales-form")).to_be_visible()
+        pending = []
+        page.route(re.compile(r"/delivery/\?q=test-filter"), lambda route: pending.append(route), times=1)
+        page.go_back()
+        page.wait_for_function("document.getElementById('main').inert")
+        self.assertFalse(page.evaluate("""() => document.querySelector('#sales-form').dispatchEvent(
+            new SubmitEvent('submit', {bubbles: true, cancelable: true}))"""))
+        pending[0].continue_()
+        expect(search).to_have_value("test-filter")
+        # 먼저 누른 메뉴의 응답이 나중 선택을 덮지 않아야 한다.
+        page.evaluate("""() => {
+            document.querySelector('.work-landing[href="/inventory/"]').click();
+            document.querySelector('.work-landing[href="/admin/"]').click();
+        }""")
+        expect(page.locator("#main")).to_have_attribute("data-screen", "admin:index")
+        self.assertTrue(page.evaluate("window.originalMenu === document.getElementById('nav-sidebar')"))
+        # 다른 세션으로 전환되면 이전 메뉴까지 교체한다.
+        self._set_session(page, self.second)
+        page.locator(".work-home").click()
+        expect(page.locator("#main")).to_have_attribute("data-screen", "portal_view")
+        self.assertTrue(page.evaluate("window.originalMenu === undefined"))
+        self._set_session(page, self.client)
+
     def _switch_and_pin(self, page: Page):
         """현황판의 입고 필터가 즐겨찾기에 섞이지 않고 화면 이동 이력도 남기지 않는다."""
         page.goto(self.live_server_url + "/")
@@ -71,6 +134,12 @@ class NavigationLiveTests(StaticLiveServerTestCase):
         expect(page.locator("#todo-panel")).to_be_visible()
         self.assertFalse(page.evaluate("Object.keys(sessionStorage).some(k => k.startsWith('as-work:'))"))
         page.locator('.work-landing[href="/admin/"]').click()
+        expect(page.locator("#main")).to_have_attribute("data-screen", "admin:index")
+        # 툴 현황판을 떠나면 바코드에 해당하는 연속 키 입력을 가로채지 않는다.
+        self.assertTrue(page.evaluate("""() => {
+            for (const key of 'TOOL-1-10') window.dispatchEvent(new KeyboardEvent('keydown', {key}));
+            return window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', cancelable: true}));
+        }"""))
         page.locator("[data-pins] a").click()
         expect(page.locator("select[name=state]")).to_have_value("")
         expect(page.locator("[data-work-tabs]")).to_have_count(0)
@@ -173,6 +242,7 @@ class NavigationLiveTests(StaticLiveServerTestCase):
             page = context.new_page()
             page.on("pageerror", lambda error: errors.append(error))
             self._set_session(page, self.client)
+            self._check_partial(page)
             self._switch_and_pin(page)
             self._unsaved(page)
             self._switch_user(page)

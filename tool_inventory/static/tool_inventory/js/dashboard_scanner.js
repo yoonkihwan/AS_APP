@@ -1,5 +1,5 @@
 // ── 대시보드 전역 바코드 자동 라우팅 (스캐너 입력 시 현재 탭에서 즉시 입고/출고 폼 직행) ──
-(function () {
+export default function mount(signal) {
     let scanBuffer = [];
     let lastKeyTime = 0;
     const SCAN_INTERVAL = 50;
@@ -32,9 +32,10 @@
                 }
 
                 // 2) 일반 시리얼 번호인 경우 -> API로 재고 유무 판별 후 즉시 이동!
-                fetch(`/inventory/barcode-api/lookup/?serial=${encodeURIComponent(code)}`)
+                fetch(`/inventory/barcode-api/lookup/?serial=${encodeURIComponent(code)}`, {signal})
                     .then(r => r.json())
                     .then(data => {
+                        if (signal.aborted) return;
                         if (data.is_tool_model && data.brand_id && data.tool_id) {
                             window.location.href = `/inventory/tool_inventory/inventorybatch/add/?initial_master=TOOL-${data.brand_id}-${data.tool_id}`;
                         } else if (data.found && data.is_stock) {
@@ -47,6 +48,7 @@
                     })
                     // 조회가 지연되거나 실패하면 입고 화면에서 다시 분기한다.
                     .catch(() => {
+                        if (signal.aborted) return;
                         window.location.href = `/inventory/tool_inventory/inventorybatch/add/?serial=${encodeURIComponent(code)}`;
                     });
             } else {
@@ -59,5 +61,5 @@
                 scanBuffer = [e.key];
             }
         }
-    });
-})();
+    }, {signal});
+}

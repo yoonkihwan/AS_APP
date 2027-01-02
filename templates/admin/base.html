@@ -1,0 +1,5 @@
+{% extends "admin/base.html" %}
+{% block extrastyle %}
+    {{ block.super }}
+    {% if has_permission and not is_popup %}{% include "workspace/preload.html" %}{% endif %}
+{% endblock %}

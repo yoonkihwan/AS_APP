@@ -78,4 +78,4 @@
 {% endif %}
 {% endif %}
 {% endblock %}
-{% block extra_js %}<script src="{% static 'delivery/issues.js' %}"></script>{% endblock %}
+{% block extra_js %}<link rel="modulepreload" data-work-module href="{% static 'delivery/issues.js' %}">{% endblock %}

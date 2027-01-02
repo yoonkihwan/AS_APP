@@ -39,6 +39,6 @@
 {% include 'delivery/preview.html' with label='거래명세서' %}
 {% endblock %}
 {% block extra_js %}
-<script src="{% static 'delivery/sales.js' %}"></script>
-<script src="{% static 'delivery/preview.js' %}"></script>
+<link rel="modulepreload" data-work-module href="{% static 'delivery/sales.js' %}">
+<link rel="modulepreload" data-work-module href="{% static 'delivery/preview.js' %}">
 {% endblock %}

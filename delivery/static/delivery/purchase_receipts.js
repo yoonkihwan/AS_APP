@@ -1,5 +1,5 @@
 /* 발송일 확인과 실물 입고 선택을 별도로 처리한다. */
-(() => {
+export default function mount(signal) {
     const dispatch = document.getElementById("p-dispatch");
     const receive = document.getElementById("receiving");
 
@@ -62,4 +62,4 @@
         receive.addEventListener("input", setQuantity);
         checkReceipts();
     }
-})();
+}

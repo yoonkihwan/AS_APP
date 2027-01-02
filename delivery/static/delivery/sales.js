@@ -1,5 +1,5 @@
 /* 견적과 회차별 명세서의 수량 미리보기. 원 단위 합계는 서버와 같은 순서로 계산한다. */
-(() => {
+export default function mount(signal) {
     const form = document.querySelector('#sales-form');
     const money = amount => amount.toLocaleString('ko-KR') + '원';
 
@@ -50,7 +50,7 @@
         form.dataset.catalogState = 'loading';
         container.textContent = '단가표를 불러오는 중입니다.';
         try {
-            const response = await fetch(form.dataset.quote + '?' + query);
+            const response = await fetch(form.dataset.quote + '?' + query, {signal});
             if (!response.ok || response.redirected) throw new Error();
             const content = await response.text();
             if (current !== revision) return;
@@ -134,4 +134,4 @@
     });
     updateTotals();
     if (form.dataset.quote) window.quoteDraft?.restore(reloadItems);
-})();
+}
