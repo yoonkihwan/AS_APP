@@ -8,7 +8,21 @@
     <strong>견적 품목별 발주 수량</strong>
     <span class="muted">{{ quote.customer_name }} · {{ quote.number }}{% if quote.due_on %} · 납품 예정 {{ quote.due_on|date:"n월 j일" }}{% endif %}</span>
   </div>
+  {# 매입처를 바꾸거나 품목을 나누려면 전체 매입처의 발주 수량 화면으로 이동한다. #}
+  {% if selected_supplier %}
+    <div class="d-between p-scope">
+      <div>
+        <strong>매입처　{{ selected_supplier.order_name|default:selected_supplier.company.name }}</strong>
+        <small>등록 단가가 있는 품목의 남은 수량을 제안합니다. 발주할 수량을 조정하거나 제외할 품목을 해제하세요.</small>
+      </div>
+      <div class="d-row">
+        <a class="d-btn" href="{% url 'delivery:order_issues' %}?supplier={{ selected_supplier.pk }}">발주서 목록</a>
+        <a class="d-btn soft" href="{% url 'delivery:purchase' quote.pk %}?ordered_on={{ ordered_on|date:'Y-m-d' }}">전체 매입처 배정</a>
+      </div>
+    </div>
+  {% endif %}
   <form method="get" class="d-row p-date">
+    {% if selected_supplier %}<input type="hidden" name="supplier" value="{{ selected_supplier.pk }}">{% endif %}
     <label for="price-day">발주일</label>
     <input class="p-day" type="date" name="ordered_on" id="price-day" required
            min="{{ quote.confirmed_on|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" value="{{ ordered_on|date:'Y-m-d' }}">
@@ -41,7 +55,7 @@
                 {% if row.prices|length > 1 %}
                   <button type="button" class="d-btn" data-add>＋ 매입처 추가</button>
                 {% elif not row.prices and row.needed %}
-                  <a class="d-btn soft" href="{% url 'delivery:prices' %}?tab=supplier&amp;on={{ ordered_on|date:'Y-m-d' }}">매입단가 확인</a>
+                  <a class="d-btn soft" href="{% url 'delivery:prices' %}?{% if selected_supplier %}supplier={{ selected_supplier.pk }}{% else %}tab=supplier{% endif %}&amp;on={{ ordered_on|date:'Y-m-d' }}">매입단가 확인</a>
                 {% else %}—{% endif %}
               </td>
             </tr>
@@ -76,12 +90,13 @@
                   <option value="">매입처 선택</option>
                   {% for price in row.prices %}
                     <option value="{{ price.pk }}" data-supplier="{{ price.supplier_id }}" data-code="{{ price.supplier_code }}"
-                            data-amount="{{ price.amount }}">{{ price.supplier }} · {{ price.amount|intcomma }}원{% if price.supplier_code %} · {{ price.supplier_code }}{% endif %}</option>
+                            data-amount="{{ price.amount }}" {% if row.suggested %}selected{% endif %}>{{ price.supplier }} · {{ price.amount|intcomma }}원{% if price.supplier_code %} · {{ price.supplier_code }}{% endif %}</option>
                   {% endfor %}
                 </select>
               </td>
               <td data-code>—</td>
-              <td><input class="p-qty" name="qty_{{ row.line.pk }}" type="number" min="1" max="{{ row.limit }}" aria-label="{{ row.line.name }} 발주 수량"></td>
+              <td><input class="p-qty" name="qty_{{ row.line.pk }}" type="number" min="1" max="{{ row.limit }}" aria-label="{{ row.line.name }} 발주 수량"
+                         {% if row.suggested %}value="{{ row.suggested }}" data-suggested{% endif %}></td>
               <td>{{ row.line.unit }}</td>
               <td class="num" data-price>—</td><td class="num"><strong data-subtotal>—</strong></td>
               <td><button type="button" class="d-btn" data-clear>해제</button></td>
@@ -108,7 +123,7 @@
             <small>{{ supplier.contact|default:"담당자 미등록" }} · {{ supplier.email|default:"수신 주소 미등록" }}</small>
             <small>지불조건 · {{ supplier.terms|default:"미등록" }}</small>
           </div>
-          <label class="p-check"><input type="checkbox" name="show_{{ supplier.pk }}" {% if supplier.show_price %}checked{% endif %}> 엑셀에 매입단가와 금액 표시</label>
+          <label class="p-check"><input type="checkbox" name="show_{{ supplier.pk }}" {% if supplier.show_price %}checked{% endif %}> 엑셀과 인쇄본에 매입단가와 금액 표시</label>
           <label>발주서 비고<input type="text" maxlength="500" name="memo_{{ supplier.pk }}" placeholder="해당 매입처에 전달할 내용"></label>
         </fieldset>
       {% endfor %}

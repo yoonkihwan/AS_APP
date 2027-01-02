@@ -55,6 +55,7 @@ MENUS = {
         )),
         ("정산 및 문서", (
             ("견적서 발행", "description", "delivery:quote_issues"),
+            ("발주서 발행", "shopping_cart", "delivery:order_issues"),
             ("거래명세서 발행", "receipt", "delivery:statement_issues"),
         )),
         ("매출 마감", (

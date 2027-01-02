@@ -1,0 +1,81 @@
+{% extends 'delivery/base.html' %}
+{% load static humanize %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'delivery/issues.css' %}">
+<link rel="stylesheet" href="{% static 'delivery/order_issues.css' %}">
+{% endblock %}
+{% block delivery_content %}
+{# 기간은 발주 전의 주문 확정일과 발행 후의 발주일에 각각 적용한다. #}
+<div class="d-between issue-heading">
+  <span>주문이 확정된 견적에서 매입처별로 발주하고, 실물이 도착한 수량만 입고 처리하세요.</span>
+  <a class="d-btn" href="{% url 'delivery:prices' %}?{% if supplier %}supplier={{ supplier.pk }}{% else %}tab=supplier{% endif %}">매입단가 관리</a>
+</div>
+<form class="d-panel d-pad d-filters issue-filters" method="get">
+  <label>매입처{{ form.supplier }}</label>
+  <label class="search">검색<input type="search" name="q" maxlength="200" placeholder="발주번호, 견적번호, 품목, 업체명" value="{{ filters.q }}"></label>
+  <label>진행 상태{{ form.state }}</label>
+  <label>시작일<input type="date" name="start" value="{{ filters.start }}"></label>
+  <label>종료일<input type="date" name="end" value="{{ filters.end }}"></label>
+  <div class="d-row"><button class="d-btn soft">조회</button><a href="{{ request.path }}" class="d-btn">초기화</a></div>
+</form>
+{% if form.errors %}
+  <div class="d-note" role="alert">{{ form.non_field_errors }}{% for f in form %}{{ f.errors }}{% endfor %}</div>
+{% else %}
+{% if pending != None %}
+  <div class="d-between">
+    <div class="d-row"><strong>발주 전</strong><span class="d-badge orange">{{ pending.paginator.count|intcomma }}건</span>
+      <small>주문 확정일 기준 · 보유분과 발주한 수량 제외{% if supplier %} · 선택한 매입처에 발주 가능한 품목만 표시{% endif %}</small>
+    </div>
+    {% if pending.has_other_pages %}<div class="d-row">
+      {% if pending.has_previous %}<a href="{% querystring pending_page=pending.previous_page_number %}">이전</a>{% endif %}
+      {{ pending.number }} / {{ pending.paginator.num_pages }}
+      {% if pending.has_next %}<a href="{% querystring pending_page=pending.next_page_number %}">다음</a>{% endif %}
+    </div>{% endif %}
+  </div>
+  {% if pending %}
+  <div class="d-panel d-scroll issue-pending">
+    <table class="d-table issue-table order-pending">
+      <thead><tr><th>확정일 · 견적번호</th><th>매출처 · 납기</th><th>발주할 품목 · 잔량</th><th>매입처 바로 선택</th><th>발주 · 보유분</th></tr></thead>
+      <tbody>{% for q in pending %}<tr>
+        <td><small>{{ q.confirmed_on|date:"Y.m.d" }}</small><br><a href="{% url 'delivery:detail' q.pk %}">{{ q.number }}</a></td>
+        <td class="wrap"><strong>{{ q.customer_name }}</strong><br><small>납기 {{ q.due_on|date:"Y.m.d"|default:"미정" }}</small></td>
+        <td class="wrap">{% for line in q.unallocated %}<div>{{ line.name }} <small>{{ line.code }}</small> · <b>{{ line.needed|intcomma }} {{ line.unit }}</b>
+           {% if not line.offers %}<span class="d-badge orange">단가 확인</span>{% endif %}</div>{% endfor %}</td>
+        <td class="wrap">{% for vendor in q.candidates %}<div><a href="{% url 'delivery:purchase' q.pk %}?supplier={{ vendor.pk }}">{{ vendor.company.name }}</a></div>
+           {% empty %}<a href="{% url 'delivery:prices' %}?tab=supplier">매입단가 등록</a>{% endfor %}</td>
+        <td><a class="d-btn soft" href="{% url 'delivery:purchase' q.pk %}{% if supplier %}?supplier={{ supplier.pk }}{% endif %}">발주서 작성</a></td>
+      </tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% else %}<div class="d-panel d-empty">조건에 맞는 발주 잔량이 없습니다.</div>{% endif %}
+{% endif %}
+{% if issued != None %}
+  {# 단계별 탭으로 전환해도 매입처, 검색어와 기간은 유지한다. #}
+  <form method="post" action="{% url 'delivery:selected_orders' %}" data-documents data-format="엑셀" id="issued">
+    {% csrf_token %}
+    <div class="d-between">
+      <div class="d-row"><strong>발행 내역</strong><span class="d-badge green">{{ issued.paginator.count|intcomma }}건</span><small>발주일 기준</small></div>
+      {% if issued %}<div class="d-row">
+        <span class="muted" aria-live="polite" data-selection>같은 매입처의 엑셀 여러 건은 ZIP으로 저장합니다.</span>
+        <button class="d-btn soft" type="submit"><span aria-hidden="true" class="material-symbols-outlined">download</span>선택 다운로드</button>
+      </div>{% endif %}
+    </div>
+    <nav class="d-tabs po-stages" aria-label="발주서 입고 상태">
+      <a href="{% querystring state='issued' page=None pending_page=None %}#issued" {% if not state or state == 'issued' %}class="active" aria-current="page"{% endif %}>전체 {{ issued_count|intcomma }}</a>
+      {% for code,label,count in counts %}<a href="{% querystring state=code page=None pending_page=None %}#issued" {% if state == code %}class="active" aria-current="page"{% endif %}>{{ label }} {{ count|intcomma }}</a>{% endfor %}
+    </nav>
+    {% if issued %}{% include "delivery/order_rows.html" %}{% else %}
+      <div class="d-panel d-empty">조건에 맞는 발주서가 없습니다.</div>
+    {% endif %}
+  </form>
+  <div class="d-between"><small>엑셀 저장과 PDF 인쇄 후 실제로 전달한 날짜를 발송 확인에서 기록하세요.</small>
+    {% if issued.has_other_pages %}<div class="d-row">
+      {% if issued.has_previous %}<a class="d-btn" href="{% querystring page=issued.previous_page_number %}#issued">이전</a>{% endif %}
+      {{ issued.number }} / {{ issued.paginator.num_pages }}
+      {% if issued.has_next %}<a class="d-btn" href="{% querystring page=issued.next_page_number %}#issued">다음</a>{% endif %}
+    </div>{% endif %}
+  </div>
+{% endif %}
+{% endif %}
+{% endblock %}
+{% block extra_js %}<script src="{% static 'delivery/issues.js' %}"></script>{% endblock %}

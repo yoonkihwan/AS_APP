@@ -8,6 +8,16 @@
     <strong>매입처별 발주서</strong>
     <span class="muted">{{ quote.customer_name }} · {{ quote.number }}{% if quote.due_on %} · 납품 예정 {{ quote.due_on|date:"n월 j일" }}{% endif %}</span>
   </div>
+  {# 개별 발주서의 발송·입고를 처리할 때에는 견적 전체 일괄 저장을 노출하지 않는다. #}
+  {% if selected_order %}
+    <div class="d-between p-scope">
+      <strong>{{ selected_order.supplier_name }}　·　{{ selected_order.number }}</strong>
+      <div class="d-row">
+        <a class="d-btn" href="{% url 'delivery:order_issues' %}?supplier={{ selected_order.supplier_id }}">발주서 목록</a>
+        <a class="d-btn soft" href="{% url 'delivery:receipts' quote.pk %}">전체 발주·입고 현황</a>
+      </div>
+    </div>
+  {% endif %}
   {% include "delivery/revision_links.html" %}
   {% if orders %}
     {# 발주서 파일을 내려받는 동작과 실제 발송 기록은 독립적으로 처리한다. #}
@@ -20,14 +30,14 @@
         <div class="d-row">
           {% if pending %}<a href="#receiving" class="d-btn">입고 등록</a>{% endif %}
           {% if history %}<a href="#history" class="d-btn">입고 이력</a>{% endif %}
-          <a class="d-btn" href="{% url 'delivery:orders_zip' quote.pk %}">엑셀 {{ orders|length }}건 일괄 저장</a>
+          {% if not selected_order %}<a class="d-btn" href="{% url 'delivery:orders_zip' quote.pk %}">엑셀 {{ orders|length }}건 일괄 저장</a>{% endif %}
         </div>
       </div>
       <div class="d-scroll">
         <table class="d-table">
           <thead><tr>
             <th>매입처 / 발주번호</th><th>주문 내역</th><th class="num">매입금액</th><th>금액 표기</th>
-            <th>엑셀 발주서</th><th>발송 확인</th><th>발송일</th>
+            <th>발주서</th><th>발송 확인</th><th>발송일</th>
           </tr></thead>
           <tbody>{% for order in orders %}
             <tr>
@@ -37,7 +47,11 @@
               </td>
               <td class="num">{% if order.total is None %}미확정{% else %}{{ order.total|intcomma }}원{% endif %}</td>
               <td>{% if order.show_price %}<span class="d-badge">표시</span>{% else %}<span class="d-badge gray">미표시</span>{% endif %}</td>
-              <td><a class="d-btn soft" href="{% url 'delivery:order_excel' order.pk %}">발주서 저장</a><small>발행 {{ order.ordered_on|date:"Y-m-d" }}</small></td>
+              <td>
+                <a class="d-btn soft" href="{% url 'delivery:order_excel' order.pk %}">발주서 저장</a>
+                <a class="d-btn" href="{% url 'delivery:order_print' order.pk %}" target="_blank" rel="noopener">인쇄 보기</a>
+                <small>발행 {{ order.ordered_on|date:"Y-m-d" }} · 엑셀 / PDF</small>
+              </td>
               {% if order.sent_on %}
                 <td><span class="d-badge green">발송 완료</span></td>
                 <td>{{ order.sent_on|date:"Y-m-d" }}</td>

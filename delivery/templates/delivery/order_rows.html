@@ -1,0 +1,42 @@
+{% load humanize %}
+{# 서로 다른 단위를 더하지 않고 품목마다 발주량과 실제 입고량을 대조한다. #}
+<div class="d-panel d-scroll issue-issued">
+  <table class="d-table issue-table order-issued">
+    <thead><tr>
+      <th>{% if supplier %}<input data-check-all type="checkbox" aria-label="현재 페이지 전체 선택">{% else %}선택{% endif %}</th>
+      <th>발주일 · 문서번호</th><th>매입처 · 매출처</th><th>품목 · 입고 / 발주</th>
+      <th class="num">매입액 (VAT 별도)</th><th>처리 상태</th><th>인쇄 · 저장</th>
+    </tr></thead>
+    <tbody>{% for order in issued %}
+    {% url 'delivery:receipts' order.quote_id as receipts %}
+    <tr>
+      <td><input type="checkbox" name="document" value="{{ order.number }}" aria-label="{{ order.number }} 선택"
+        data-owner="{{ order.supplier_id }}:{{ order.supplier_name }}" data-label="{{ order.supplier_name }}"></td>
+      <td><small>{{ order.ordered_on|date:"Y.m.d" }}</small><br>
+        <a href="{{ receipts }}?order={{ order.pk }}">{{ order.number }}</a><br>
+        <a href="{% url 'delivery:detail' order.quote_id %}"><small>{{ order.quote.number }}</small></a>
+      </td>
+      <td class="wrap"><strong>{{ order.supplier_name }}</strong><br><small>매출 {{ order.quote.customer_name }}</small>
+        {% if order.sent_on %}<br><small>발송 {{ order.sent_on|date:"m.d" }}</small>{% endif %}</td>
+      <td class="wrap">{% for line in order.lines.all %}
+        <div class="po-item">{{ line.quote_line.name }} <small>{{ line.supplier_code }}</small><br>
+          <b>{{ line.received|intcomma }} / {{ line.quantity|intcomma }} {{ line.quote_line.unit }}</b>
+          {% if line.remaining %}<small> · 잔량 {{ line.remaining|intcomma }}</small>
+            {% if line.next_date or order.expected_on %}<small {% if line.overdue %}class="po-late"{% endif %}>
+              {% if line.next_date %}예정 {{ line.next_date|date:"m.d" }}{% else %}요청 {{ order.expected_on|date:"m.d" }}{% endif %}{% if line.overdue %} 지연{% endif %}</small>{% endif %}
+          {% endif %}
+        </div>
+      {% endfor %}</td>
+      <td class="num"><strong>{% if order.total == None %}미확정{% else %}{{ order.total|intcomma }}원{% endif %}</strong><br>
+        <small>발주서 금액 {{ order.show_price|yesno:"표시,미표시" }}</small></td>
+      <td><span class="d-badge {% if order.stage == 'done' %}green{% elif order.stage != 'waiting' %}orange{% endif %}">{{ order.progress }}</span><br>
+        <a href="{{ receipts }}?order={{ order.pk }}{% if order.stage == 'unsent' %}#p-dispatch{% elif order.stage == 'done' %}#history{% else %}#receiving{% endif %}">{% if order.stage == 'unsent' %}발송 확인{% elif order.stage == 'done' %}입고 이력{% else %}입고 등록{% endif %}</a>
+      </td>
+      <td><div class="d-row">
+        <a class="d-btn soft" href="{% url 'delivery:order_excel' order.pk %}">엑셀 저장</a>
+        <a class="d-btn" href="{% url 'delivery:order_print' order.pk %}" target="_blank" rel="noopener">PDF 열기</a>
+      </div><small><a href="{% url 'delivery:revisions' order.quote_id %}">이력 · 정정</a>{% if not order.document_archive.at_issue %}　복원본{% endif %}</small></td>
+    </tr>
+    {% endfor %}</tbody>
+  </table>
+</div>

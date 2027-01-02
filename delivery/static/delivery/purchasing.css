@@ -3,6 +3,7 @@
 .delivery .purchases input[type=date].p-day { width:158px }
 .delivery .purchases .d-table input[type=number].p-qty { width:96px }
 .delivery .purchases .p-date { padding:0 2px; margin-bottom:14px }
+.delivery .purchases .p-scope { margin:0 2px 16px }
 .delivery .purchases .d-table select { width:clamp(175px,17vw,270px); text-overflow:ellipsis }
 .delivery .purchases .p-check { display:flex; align-items:center; gap:8px; font-weight:500; cursor:pointer }
 .delivery .purchases .p-supplier { min-width:0; align-items:center; gap:16px }

@@ -36,8 +36,8 @@ def _date(value) -> str:
     return value.strftime("%Y년 %m월 %d일") if value else "—"
 
 
-class _SalesPaper:
-    """견적서와 거래명세서에 공통인 수신 정보, 품목표와 금액표를 그린다."""
+class PrintPaper:
+    """견적서, 발주서, 거래명세서의 한글 글꼴과 A4 서식, 페이지 표시를 통일한다."""
 
     def __init__(self, title: str, number: str, written_on, *, preview=False):
         """매 페이지에 표시할 제목, 문서번호, 작성일과 한글 글꼴을 정한다."""
@@ -98,6 +98,20 @@ class _SalesPaper:
         ]
         return Table(rows, colWidths=widths, style=style, repeatRows=repeat, splitInRow=1)
 
+    def _render(self, story) -> bytes:
+        """업무별로 구성한 내용을 매 페이지 머리글과 함께 출력한다."""
+        out = BytesIO()
+        doc = SimpleDocTemplate(
+            out, pagesize=A4, leftMargin=30, rightMargin=30, topMargin=82, bottomMargin=55,
+            title=f"{self.title} {self.number}", author="예시상사",
+        )
+        doc.build(story, onFirstPage=self._page, onLaterPages=self._page)
+        return out.getvalue()
+
+
+class _SalesPaper(PrintPaper):
+    """매출 문서에만 고객사와 판매단가를 표시한다."""
+
     def _parties(self, quote, department) -> Table:
         """견적에 보관한 고객사 정보와 검토용 공급자를 나란히 배치한다."""
         p = self._paragraph
@@ -151,11 +165,6 @@ class _SalesPaper:
 
     def build(self, document, quote, lines, *, statement=False) -> bytes:
         """문서별 비고를 분리하고 요청한 거래만 독립된 PDF로 반환한다."""
-        out = BytesIO()
-        doc = SimpleDocTemplate(
-            out, pagesize=A4, leftMargin=30, rightMargin=30, topMargin=82, bottomMargin=55,
-            title=f"{self.title} {self.number}", author="예시상사",
-        )
         p = self._paragraph
         story = [self._parties(quote, document.department), Spacer(1, 15)]
         if not statement:
@@ -176,8 +185,7 @@ class _SalesPaper:
         ])
         if statement:
             story.extend([Spacer(1, 22), p("인수자　________________________　(인)", align=TA_RIGHT)])
-        doc.build(story, onFirstPage=self._page, onLaterPages=self._page)
-        return out.getvalue()
+        return self._render(story)
 
 
 def quote_pdf(quote: "Quote", *, preview: bool = False) -> bytes:

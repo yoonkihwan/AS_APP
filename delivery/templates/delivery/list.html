@@ -7,7 +7,10 @@
   <div class="d-row">
     {% if drafts %}<a class="d-btn" href="{% url 'delivery:status' %}">상태 등록</a>{% endif %}
     <a class="d-btn" href="{% url 'delivery:quote_issues' %}"><span class="material-symbols-outlined" aria-hidden="true">print</span>견적서 출력</a>
-    {% if not drafts %}<a class="d-btn" href="{% url 'delivery:statement_issues' %}"><span class="material-symbols-outlined" aria-hidden="true">print</span>거래명세서 출력</a>{% endif %}
+    {% if not drafts %}
+    <a class="d-btn" href="{% url 'delivery:order_issues' %}"><span class="material-symbols-outlined" aria-hidden="true">shopping_cart</span>발주서 · 입고</a>
+    <a class="d-btn" href="{% url 'delivery:statement_issues' %}"><span class="material-symbols-outlined" aria-hidden="true">print</span>거래명세서 출력</a>
+    {% endif %}
     <a class="d-btn primary" href="{% url 'delivery:new' %}"><span class="material-symbols-outlined">add</span>새 견적 등록</a>
   </div>
 </div>

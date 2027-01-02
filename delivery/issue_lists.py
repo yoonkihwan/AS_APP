@@ -14,17 +14,15 @@ from django.views.decorators.http import require_safe
 from master_data.models import Company
 
 from .common import delivery_view, render_page
+from .document_filters import DocumentFilters, period
 from .downloads import selected_files
 from .models import OrderLine, Quote, QuoteLine, Statement, StatementLine
 
 
-class IssueFilters(forms.Form):
+class IssueFilters(DocumentFilters):
     """공통 검색 조건과 명세서에만 있는 실납품 조건을 검증한다."""
 
     customer = forms.ModelChoiceField(Company.objects.only("name", "business_number"), required=False)
-    q = forms.CharField(max_length=200, required=False, label="검색어")
-    start = forms.DateField(required=False, label="시작일")
-    end = forms.DateField(required=False, label="종료일")
     state = forms.ChoiceField(required=False, choices=(
         ("", "전체"), ("pending", "발행 전"), ("issued", "발행 내역"), ("unsent", "발송 대기"),
     ))
@@ -34,21 +32,6 @@ class IssueFilters(forms.Form):
         super().__init__(data)
         if statements:
             self.fields["state"].choices += [("waiting", "납품 대기"), ("done", "납품 완료")]
-
-    def clean(self):
-        """기간을 뒤집어 입력했을 때 전체 자료로 조회하지 않는다."""
-        data = super().clean()
-        if data.get("start") and data.get("end") and data["start"] > data["end"]:
-            raise forms.ValidationError("시작일은 종료일보다 늦을 수 없습니다.")
-        return data
-
-
-def _period(rows, field: str, filters: dict):
-    """발행 전은 견적일, 발행 내역은 해당 원본의 발행일로 찾는다."""
-    for key, op in (("start", "gte"), ("end", "lte")):
-        if filters[key]:
-            rows = rows.filter(**{f"{field}__{op}": filters[key]})
-    return rows
 
 
 def _search(rows, term: str, *, statement: bool = False):
@@ -101,7 +84,7 @@ def _outstanding(quotes):
 
 def _pending(quotes, filters: dict, statements: bool, page: str):
     """준비한 수량의 예상 금액은 실제 발행액 또는 납품 실적과 구분한다."""
-    rows = _period(_search(quotes, filters["q"]), "quoted_on", filters)
+    rows = period(_search(quotes, filters["q"]), "quoted_on", filters)
     rows = _outstanding(rows) if statements else rows.filter(issued_on=None).prefetch_related("lines")
     pending = Paginator(rows.order_by("-quoted_on", "-pk"), 12).get_page(page)
     if statements:
@@ -126,7 +109,7 @@ def _issued(quotes, filters: dict, statements: bool, page: str):
         rows = quotes.filter(issued_on__isnull=False).prefetch_related("lines")
     if filters["state"] == "unsent":
         rows = rows.filter(sent_on=None)
-    rows = _search(_period(rows, "issued_on", filters), filters["q"], statement=statements)
+    rows = _search(period(rows, "issued_on", filters), filters["q"], statement=statements)
     rows = rows.select_related("document_archive").defer("document_archive__content")
     return Paginator(rows.order_by("-issued_on", "-pk"), 30).get_page(page)
 
@@ -158,5 +141,5 @@ urlpatterns = [
     path("documents/quotes/", issue_list, name="quote_issues"),
     path("documents/statements/", issue_list, {"statements": True}, name="statement_issues"),
     path("documents/quotes/download/", selected_files, name="selected_quotes"),
-    path("documents/statements/download/", selected_files, {"statements": True}, name="selected_statements"),
+    path("documents/statements/download/", selected_files, {"kind": "statements"}, name="selected_statements"),
 ]

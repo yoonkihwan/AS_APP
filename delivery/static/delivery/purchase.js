@@ -97,13 +97,29 @@
         }
     }
 
+    // 단일 매입처에서 제안된 수량만 보유분과 연동한다. 직접 입력하거나 해제한 수량은 유지한다.
+    function adjustSuggestion(stock) {
+        const id = stock.closest("[data-stock-row]").dataset.stockRow;
+        const row = allocations(id)[0];
+        const quantity = row?.querySelector("input[data-suggested]");
+        if (!quantity || !stock.validity.valid) return;
+        const remaining = needed(id);
+        quantity.value = remaining || "";
+        row.querySelector("select").value = remaining ? row.querySelector("option[data-supplier]").value : "";
+    }
+
     // 두 번째 매입처를 추가하면 같은 품목의 남은 수량만 제안한다.
     function onInput(event) {
         const select = event.target;
-        if (select.tagName === "SELECT") {
+        if (select.hasAttribute("data-editable")) {
+            adjustSuggestion(select);
+        } else if (select.hasAttribute("data-suggested")) {
+            select.removeAttribute("data-suggested");
+        } else if (select.tagName === "SELECT") {
             const row = select.closest("[data-allocation]");
             const id = row.dataset.allocation;
             const quantity = row.querySelector("input");
+            quantity.removeAttribute("data-suggested");
             if (!select.value) {
                 quantity.value = "";
             } else if (quantity.value === "") {
@@ -132,6 +148,7 @@
             if (allocations(row.dataset.allocation)[0] === row) {
                 row.querySelector("select").value = "";
                 row.querySelector("input").value = "";
+                row.querySelector("input").removeAttribute("data-suggested");
             } else {
                 row.remove();
             }

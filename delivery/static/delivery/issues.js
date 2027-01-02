@@ -1,4 +1,4 @@
-/* 같은 매출처의 발행 원본만 한 번에 저장한다. 서버에서 선택 조건을 재검증한다. */
+/* 같은 수신처의 발행 원본만 한 번에 저장한다. 서버에서 선택 조건을 재검증한다. */
 (() => {
     const form = document.querySelector('form[data-documents]');
     const rows = [...(form?.querySelectorAll('[name=document]') || [])];
@@ -9,7 +9,7 @@
     const group = new Set(rows.map(row => row.dataset.owner));
     const button = form.querySelector('button[type=submit]');
 
-    /** 업체를 변경한 이력이 있으면 같은 매출처로 조회해도 사업자번호를 구분한다. */
+    /** 매출 문서는 사업자번호, 매입 문서는 발행 당시 수신처명까지 일치해야 한다. */
     function sync() {
         const chosen = rows.filter(row => row.checked);
         const first = chosen[0];
@@ -20,7 +20,7 @@
             selectAll.checked = chosen.length === rows.length;
         }
         status.textContent = first
-            ? first.dataset.label + ' · ' + chosen.length + '건 선택' + (chosen.length > 1 ? ' (ZIP)' : ' (PDF)')
+            ? first.dataset.label + ' · ' + chosen.length + '건 선택 (' + (chosen.length > 1 ? 'ZIP' : form.dataset.format || 'PDF') + ')'
             : original;
         button.disabled = !first;
     }

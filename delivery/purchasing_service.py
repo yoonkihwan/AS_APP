@@ -8,7 +8,7 @@ from django.core.exceptions import ValidationError
 from django.core.signing import Signer
 from django.db import transaction
 from django.db.models import Prefetch
-from django.http import QueryDict
+from django.http import Http404, QueryDict
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
@@ -17,13 +17,17 @@ from .models import OrderLine, Price, PurchaseOrder, Quote, QuoteLine, Receipt
 from .revision_archive import archive_document
 
 
-def purchasing_quote(quote_id: int, *, lock: bool = False) -> Quote:
+def purchasing_quote(quote_id: int, *, lock: bool = False, order_id: int | None = None) -> Quote:
     """같은 견적의 발주·입고·명세 처리는 견적 행을 먼저 잠근 뒤 최신 수량을 읽는다."""
     quotes = Quote.objects.select_for_update() if lock else Quote.objects.all()
-    return get_object_or_404(
+    # 발주서 한 장의 발송·입고 화면은 같은 견적의 다른 발주와 섞지 않는다.
+    orders = PurchaseOrder.objects.filter(cancelled_at=None).order_by("pk")
+    if order_id is not None:
+        orders = orders.filter(pk=order_id)
+    quote = get_object_or_404(
         quotes.prefetch_related(
             "lines",
-            Prefetch("orders", queryset=PurchaseOrder.objects.filter(cancelled_at=None).order_by("pk")),
+            Prefetch("orders", queryset=orders),
             Prefetch("orders__lines", queryset=OrderLine.objects.order_by("pk")),
             Prefetch(
                 "orders__lines__receipts",
@@ -34,9 +38,12 @@ def purchasing_quote(quote_id: int, *, lock: bool = False) -> Quote:
         ),
         pk=quote_id, cancelled_at=None,
     )
+    if order_id is not None and (not quote.orders.exists() or quote.is_draft or not quote.confirmed_on):
+        raise Http404
+    return quote
 
 
-def revision(quote: Quote) -> str:
+def revision(quote: Quote, *, supplier_id: int | None = None, order_id: int | None = None) -> str:
     """동일 화면에서 두 번 제출한 부분 발주·입고가 잔량보다 작아도 중복 저장을 막는다."""
     stock = [(row.pk, row.quantity, row.on_hand) for row in quote.lines.all()]
     orders = [
@@ -44,15 +51,20 @@ def revision(quote: Quote) -> str:
         for order in quote.orders.all()
     ]
     state = (quote.pk, quote.updated_at.isoformat(), quote.confirmed_on, stock, orders)
+    # 선택한 매입처 또는 발주서가 바뀐 화면에서 기존 요청을 재사용하지 못하게 한다.
+    if supplier_id is not None or order_id is not None:
+        state += (supplier_id, order_id)
     return Signer(salt="delivery.purchasing").signature(str(state))
 
 
-def _locked_quote(quote_id: int, data: QueryDict) -> Quote:
+def _locked_quote(
+    quote_id: int, data: QueryDict, *, supplier_id: int | None = None, order_id: int | None = None,
+) -> Quote:
     """주문 확정 여부와 화면에 표시했던 수량을 트랜잭션 안에서 다시 확인한다."""
-    quote = purchasing_quote(quote_id, lock=True)
+    quote = purchasing_quote(quote_id, lock=True, order_id=order_id)
     if quote.is_draft or not quote.confirmed_on:
         raise ValidationError("고객 주문을 확정한 견적만 발주와 입고를 처리할 수 있습니다.")
-    if data.get("revision") != revision(quote):
+    if data.get("revision") != revision(quote, supplier_id=supplier_id, order_id=order_id):
         raise ValidationError("발주·입고 내역이 변경됐습니다. 현재 수량을 확인한 뒤 다시 입력하세요.")
     return quote
 
@@ -91,10 +103,10 @@ def _quantity(value: str, *, minimum: int = 1) -> int:
     return int(value)
 
 
-def purchase_prices(quote: Quote, ordered_on: date) -> dict[str, Price]:
+def purchase_prices(quote: Quote, ordered_on: date, *, supplier_id: int | None = None) -> dict[str, Price]:
     """발주일에 유효한 매입단가만 골라 판매가와 다른 견적 품목의 가격을 배제한다."""
     prices = (
-        active_prices(ordered_on)
+        active_prices(ordered_on, supplier=supplier_id)
         .filter(supplier__isnull=False, item_id__in=[line.item_id for line in quote.lines.all()])
         .select_related("supplier__company", "item")
         .order_by("supplier__company__name", "pk")
@@ -125,9 +137,9 @@ def _allocation_rows(data: QueryDict, line: QuoteLine, prices: dict[str, Price])
     return allocations
 
 
-def _group_orders(quote: Quote, data: QueryDict, ordered_on: date) -> dict:
+def _group_orders(quote: Quote, data: QueryDict, ordered_on: date, supplier_id: int | None) -> dict:
     """보유분과 기발주분을 각각 빼고 이번에 필요한 수량만 업체별로 모은다."""
-    prices = purchase_prices(quote, ordered_on)
+    prices = purchase_prices(quote, ordered_on, supplier_id=supplier_id)
     stock_locked = quote.orders.exists() or quote.statements.filter(cancelled_at=None).exists()
     grouped = defaultdict(list)
     stock_changes = []
@@ -156,28 +168,36 @@ def _group_orders(quote: Quote, data: QueryDict, ordered_on: date) -> dict:
     return grouped
 
 
-@transaction.atomic
 def issue_orders(quote_id: int, data: QueryDict, user) -> int:
+    """기존 발주 호출에는 이전과 같이 생성된 발주서 수를 돌려준다."""
+    return len(create_orders(quote_id, data, user))
+
+
+@transaction.atomic
+def create_orders(
+    quote_id: int, data: QueryDict, user, *, supplier_id: int | None = None,
+) -> list[PurchaseOrder]:
     """이번 배정에서 한 매입처에 속한 모든 견적 행을 발주서 한 장에 보관한다."""
-    quote = _locked_quote(quote_id, data)
+    quote = _locked_quote(quote_id, data, supplier_id=supplier_id)
     ordered_on = read_date(data.get("ordered_on"), "발주일")
-    grouped = _group_orders(quote, data, ordered_on)
+    grouped = _group_orders(quote, data, ordered_on, supplier_id)
     if not grouped:
-        return 0
+        return []
     if not quote.confirmed_on <= ordered_on <= timezone.localdate():
         raise ValidationError("발주일은 고객 주문 확정일부터 오늘까지로 입력하세요.")
     expected_on = read_date(data.get("expected_on"), "입고 요청일", optional=True)
     if expected_on and expected_on < ordered_on:
         raise ValidationError("입고 요청일은 발주일보다 빠를 수 없습니다.")
-    for supplier_id, rows in grouped.items():
+    orders = []
+    for key, rows in grouped.items():
         supplier = rows[0][1].supplier
         # 수신처와 단가를 발행 시점 값으로 저장해 단가표 변경 후에도 같은 발주서를 제공한다.
         order = PurchaseOrder(
             quote=quote, supplier=supplier, supplier_name=supplier.order_name or supplier.company.name,
             contact=supplier.contact, email=supplier.email, terms=supplier.terms,
-            show_price=f"show_{supplier_id}" in data, ordered_on=ordered_on,
+            show_price=f"show_{key}" in data, ordered_on=ordered_on,
             expected_on=expected_on, place=_text(data.get("place")),
-            memo=_text(data.get(f"memo_{supplier_id}")), created_by=user,
+            memo=_text(data.get(f"memo_{key}")), created_by=user,
         )
         order.full_clean(exclude=["supplier", "quote", "created_by"])
         order.save()
@@ -189,7 +209,8 @@ def issue_orders(quote_id: int, data: QueryDict, user) -> int:
             for line, price, quantity in rows
         ])
         archive_document(order)
-    return len(grouped)
+        orders.append(order)
+    return orders
 
 
 def _selected(data: QueryDict, key: str, choices: dict) -> list:
@@ -203,9 +224,9 @@ def _selected(data: QueryDict, key: str, choices: dict) -> list:
 
 
 @transaction.atomic
-def record_dispatch(quote_id: int, data: QueryDict) -> int:
+def record_dispatch(quote_id: int, data: QueryDict, *, order_id: int | None = None) -> int:
     """실제 발송한 주문만 날짜를 남기고, 이미 기록한 발송일을 덮어쓰지 않는다."""
-    quote = _locked_quote(quote_id, data)
+    quote = _locked_quote(quote_id, data, order_id=order_id)
     orders = _selected(data, "orders", {str(order.pk): order for order in quote.orders.all()})
     for order in orders:
         if order.sent_on:
@@ -219,9 +240,9 @@ def record_dispatch(quote_id: int, data: QueryDict) -> int:
 
 
 @transaction.atomic
-def record_receipts(quote_id: int, data: QueryDict, user) -> int:
+def record_receipts(quote_id: int, data: QueryDict, user, *, order_id: int | None = None) -> int:
     """선택한 실물만 입고 이력에 추가한다. 툴 재고·기존 입고 기록은 변경하지 않는다."""
-    quote = _locked_quote(quote_id, data)
+    quote = _locked_quote(quote_id, data, order_id=order_id)
     choices = {str(row.pk): row for order in quote.orders.all() for row in order.lines.all()}
     rows = _selected(data, "lines", choices)
     received_on = read_date(data.get("received_on"), "입고일")
