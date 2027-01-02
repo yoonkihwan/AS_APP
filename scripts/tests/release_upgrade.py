@@ -60,7 +60,7 @@ def _previous_schema() -> None:
 
 def _check_data() -> None:
     """기존 청구액과 세금계산서 확인, 사용 단가가 유지되고 신규 필드만 기본값인지 대조한다."""
-    from as_app.models import ASTicket, TicketUsedPart
+    from as_app.models import ASTicket, TicketUsedPart, WorkspaceFavorite
     from delivery.models import Quote
     from tool_inventory.models import Inventory
 
@@ -72,10 +72,11 @@ def _check_data() -> None:
     _require(Inventory.objects.get().serial == "QA-1" and Inventory.legacy_objects.get().serial == "QA-2",
              "현행 재고와 구 이력을 구분할 수 없습니다.")
     _require(not Quote.objects.exists(), "마이그레이션 중 예시 견적이 생성되었습니다.")
+    _require(not WorkspaceFavorite.objects.exists(), "새 즐겨찾기 목록이 비어 있지 않습니다.")
 
 
 def _check_access() -> None:
-    """임시 직원에게 발주 접근 권한을 주고 회수할 때 기존 재고 접근은 유지되는지 확인한다."""
+    """발주 권한에 따라 화면과 즐겨찾기 접근이 바뀌고 재고 접근은 유지되는지 확인한다."""
     from django.contrib.auth import get_user_model
     from django.contrib.auth.models import Permission
 
@@ -91,8 +92,15 @@ def _check_access() -> None:
     for target in ["order_issues", "quote_issues", "statement_issues", "closing"]:
         page = client.get(reverse(f"delivery:{target}"), secure=True)
         _require(page.status_code == 200, f"납품 담당자가 {target} 화면을 열 수 없습니다.")
+    favorite = reverse("workspace_favorite")
+    menu = {"route": "delivery:order_issues", "pinned": "1"}
+    _require(client.post(favorite, menu, secure=True).status_code == 200, "발주서 즐겨찾기 등록 실패")
+    portal = reverse("portal_view")
+    _require(f'href="{orders}"'.encode() in client.get(portal, secure=True).content, "포털 즐겨찾기 누락")
     user.user_permissions.remove(permission)
     _require(client.get(orders, secure=True).status_code == 403, "권한 회수 후 발주서가 노출됩니다.")
+    _require(client.post(favorite, menu, secure=True).status_code == 403, "권한 회수 후 발주서 즐겨찾기 변경 허용")
+    _require(orders.encode() not in client.get(portal, secure=True).content, "권한 회수 후 포털에 발주서 노출")
     _require(client.get("/inventory/", secure=True).status_code == 200, "직원의 툴 입출고 접근 실패")
 
 
@@ -103,7 +111,9 @@ def _check_assets() -> None:
     client = Client(HTTP_HOST=HOST)
     for asset in (
         "delivery/base.css", "delivery/order_issues.css", "delivery/issues.js", "delivery/purchase.js",
-        "delivery/purchase_receipts.js", "as_app/js/scanner.js",
+        "delivery/purchase_receipts.js", "delivery/quote_draft.js", "as_app/js/scanner.js",
+        "as_app/css/portal_status.css", "as_app/css/workspace.css",
+        "as_app/js/workspace.js", "as_app/js/work_favorites.js",
     ):
         url = staticfiles_storage.url(asset)
         with closing(client.get(url, secure=True)) as response:

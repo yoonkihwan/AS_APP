@@ -90,7 +90,7 @@ def _pending(filters: dict, today: date, page: str | None):
     return pending
 
 
-def _orders(filters: dict):
+def _orders(filters: dict | None = None):
     """한 줄에 발주서 하나만 표시한다. 품목마다 남은 수량을 검사해 단위가 달라도 정확히 구분한다."""
     received = Receipt.objects.filter(cancelled_at=None)
     sums = received.filter(line_id=OuterRef("pk")).values("line_id").annotate(qty=Sum("quantity")).values("qty")
@@ -98,7 +98,14 @@ def _orders(filters: dict):
     waiting = lines.filter(quantity__gt=Coalesce(Subquery(sums), 0))
     rows = PurchaseOrder.objects.filter(
         cancelled_at=None, quote__cancelled_at=None, quote__is_draft=False, quote__confirmed_on__isnull=False,
-    )
+    ).annotate(stage=Case(
+        When(sent_on=None, then=Value("unsent")),
+        When(~Exists(waiting), then=Value("done")),
+        When(Exists(received.filter(line__order_id=OuterRef("pk"))), then=Value("partial")),
+        default=Value("waiting"),
+    ))
+    if not filters:
+        return rows
     if filters["supplier"]:
         rows = rows.filter(supplier=filters["supplier"])
     rows = period(rows, "ordered_on", filters)
@@ -114,12 +121,14 @@ def _orders(filters: dict):
                              | Q(quote_line__code__icontains=term) | Q(quote_line__spec__icontains=term))
         rows = rows.filter(Q(supplier_name__icontains=term) | Q(supplier__company__name__icontains=term)
                            | Q(quote__customer_name__icontains=term) | Q(contact__icontains=term) | Exists(items))
-    return rows.annotate(stage=Case(
-        When(sent_on=None, then=Value("unsent")),
-        When(~Exists(waiting), then=Value("done")),
-        When(Exists(received.filter(line__order_id=OuterRef("pk"))), then=Value("partial")),
-        default=Value("waiting"),
-    ))
+    return rows
+
+
+def order_stage_counts(rows=None) -> dict[str, int]:
+    """발주서 목록에서는 조회 조건을 지키고 포털에서는 전체 유효 발주서를 한 번만 집계한다."""
+    if rows is None:
+        rows = _orders()
+    return {item["stage"]: item["count"] for item in rows.values("stage").annotate(count=Count("pk"))}
 
 
 def _issued(rows, page: str | None, today: date):
@@ -158,7 +167,7 @@ def order_issues(request: HttpRequest) -> HttpResponse:
             pending = _pending(filters, today, request.GET.get("pending_page"))
         if state != "pending":
             rows = _orders(filters)
-            counts = {item["stage"]: item["count"] for item in rows.values("stage").annotate(count=Count("pk"))}
+            counts = order_stage_counts(rows)
             issued = _issued(rows.filter(stage=state) if state in STAGES else rows, request.GET.get("page"), today)
     return render_page(request, "delivery/order_issues.html", {
         "form": form, "pending": pending, "issued": issued, "supplier": form.cleaned_data.get("supplier"),

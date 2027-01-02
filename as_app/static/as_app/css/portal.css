@@ -269,8 +269,3 @@ h1 {
     color: #94a3b8;
     line-height: 1.4;
 }
-
-/* 마감 권한이 있는 직원에게는 납품과 마감, AS를 첫 줄에서 바로 열 수 있게 한다. */
-@media (min-width: 950px) {
-    .cards.with-delivery .card { box-sizing: border-box; width: 280px; padding-block: 1.6rem; }
-}

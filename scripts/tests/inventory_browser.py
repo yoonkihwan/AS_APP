@@ -318,8 +318,18 @@ def inbound(page, responses):
 
 def outbound(page):
     """재고가 있는 시리얼의 화면 전환, 여러 품목 선택 및 오스캔 방지를 검사한다."""
+    dialogs = []
+
+    def unexpected_prompt(dialog):
+        """입고에서 출고로 자동 전환할 때 작업 이탈 경고가 스캔을 가로막는지 기록한다."""
+        dialogs.append(dialog.type)
+        dialog.accept()
+
+    page.on("dialog", unexpected_prompt)
     scan(page, "A001")
     expect(page).to_have_url(BASE + OUTBOUND + "?serial=A001")
+    page.remove_listener("dialog", unexpected_prompt)
+    assert not dialogs, f"바코드 자동 전환 중 확인창이 열렸습니다. {dialogs}"
     expect(page.locator('[name="tickets-0-inventories"][data-serial="A001"]')).to_be_checked()
     day = page.locator("#id_release_date")
     original = day.input_value()

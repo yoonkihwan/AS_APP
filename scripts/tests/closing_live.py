@@ -54,7 +54,7 @@ class ClosingBrowserTests(StaticLiveServerTestCase):
             expect(page.locator(".d-summary")).to_contain_text("122,100원")
             page.get_by_role("link", name="계산서 확인 이력", exact=True).click()
             page.locator("tbody a").first.click()
-            page.locator("summary").click()
+            page.get_by_text("잘못 기록한 발행 확인 해제", exact=True).click()
             page.locator('[name="reason"]').fill("예시 해제")
             page.get_by_role("button", name="확인 해제", exact=True).click()
             expect(page.locator(".d-note")).to_contain_text("확인 해제")

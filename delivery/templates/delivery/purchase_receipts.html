@@ -1,7 +1,8 @@
 {% extends "delivery/base.html" %}
 {% load static humanize %}
 {% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'delivery/purchasing.css' %}">{% endblock %}
-{% block extra_js %}{{ block.super }}<script defer src="{% static 'delivery/purchase_receipts.js' %}"></script>{% endblock %}
+{# 실입고 수량과 체크 상태가 초기 화면부터 함께 바뀌도록 폼 바로 뒤에서 실행한다. #}
+{% block extra_js %}{{ block.super }}<script src="{% static 'delivery/purchase_receipts.js' %}"></script>{% endblock %}
 {% block delivery_content %}
 <div class="purchases">
   <div class="d-block">

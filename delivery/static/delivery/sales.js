@@ -28,14 +28,16 @@
     let owner = form.elements.customer?.value;
 
     /** 빠르게 매출처를 바꾼 경우 먼저 보낸 요청의 결과가 새 표를 덮지 않게 한다. */
-    async function reloadItems() {
+    async function reloadItems(savedLines = null) {
         const current = ++revision;
         const query = new URLSearchParams({customer: form.elements.customer.value, on: form.elements.quoted_on.value});
         const container = document.querySelector('#sales-items');
         // 견적일에 따라 단가 이력 번호가 바뀌므로 같은 매출처에서만 공용 품목 번호로 수량을 복원한다.
-        if (owner !== form.elements.customer.value) {
+        if (savedLines || owner !== form.elements.customer.value) {
             owner = form.elements.customer.value;
             quantities.clear();
+            // 작업 탭 복귀 시 서버 원본의 선택을 덧붙이지 않고 수정 중 사용자가 남긴 수량만 복원한다.
+            savedLines?.forEach(line => quantities.set(line.item, line.quantity));
         } else {
             container.querySelectorAll('[data-item]').forEach(row => {
                 const value = row.querySelector('[type=number]').value;
@@ -45,6 +47,7 @@
         }
         const actions = form.querySelectorAll('button[name=action]');
         actions.forEach(button => button.disabled = true);
+        form.dataset.catalogState = 'loading';
         container.textContent = '단가표를 불러오는 중입니다.';
         try {
             const response = await fetch(form.dataset.quote + '?' + query);
@@ -58,16 +61,21 @@
                 row.querySelector('[type=number]').value = quantities.get(row.dataset.item);
                 missing--;
             });
-            if (missing) {
+            if (missing && !savedLines) {
                 const notice = document.createElement('div');
                 notice.className = 'd-note';
                 notice.textContent = '선택한 날짜에 단가가 없는 ' + missing + '개 품목이 제외됐습니다. 저장 전 품목을 확인하세요.';
                 container.prepend(notice);
             }
             updateTotals();
+            form.dataset.catalogState = 'ready';
             actions.forEach(button => button.disabled = false);
+            return true;
         } catch {
-            if (current === revision) container.textContent = '단가표를 불러오지 못했습니다. 새로고침한 뒤 다시 시도하세요.';
+            if (current === revision) {
+                form.dataset.catalogState = 'error';
+                container.textContent = '단가표를 불러오지 못했습니다. 새로고침한 뒤 다시 시도하세요.';
+            }
         }
     }
 
@@ -85,8 +93,8 @@
         } else if (field.type === 'number') updateTotals();
     });
     if (form.dataset.quote) {
-        form.elements.customer.addEventListener('change', reloadItems);
-        form.elements.quoted_on.addEventListener('change', reloadItems);
+        form.elements.customer.addEventListener('change', () => reloadItems());
+        form.elements.quoted_on.addEventListener('change', () => reloadItems());
         // 단가표가 커져도 고른 품목만 전송해 Django의 요청 필드 수 제한을 지킨다.
         form.addEventListener('formdata', event => {
             form.querySelectorAll('[name=rate]:not(:checked)').forEach(box => {
@@ -98,4 +106,5 @@
         if (event.target.id === 'item-filter' && event.key === 'Enter') event.preventDefault();
     });
     updateTotals();
+    if (form.dataset.quote) window.quoteDraft?.restore(reloadItems);
 })();

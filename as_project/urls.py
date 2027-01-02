@@ -6,6 +6,7 @@ from django.urls import include, path
 from django.views.generic.base import RedirectView
 from as_app import views as as_views
 from as_project import views as as_project_views
+from as_project.favorites import workspace_favorite
 from tool_inventory.admin import tool_admin_site
 from as_project.sysadmin import sysadmin_site
 from tool_inventory import views as tool_views
@@ -27,6 +28,7 @@ urlpatterns = [
     path("master/", master_data_site.urls),
     path("sysadmin/", sysadmin_site.urls),
     path("signup/", as_project_views.signup_view, name="signup_view"),
+    path("api/workspace/favorite/", workspace_favorite, name="workspace_favorite"),
     path("api/tools-by-brand/", as_views.get_tools_by_brand, name="api_tools_by_brand"),
     path("api/inventory-by-tool/", tool_views.get_inventory_by_tool, name="api_inventory_by_tool"),
 ]

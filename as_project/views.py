@@ -1,9 +1,14 @@
-"""직원 로그인과 가입, 개선사항 게시판의 요청을 처리한다."""
+"""직원 로그인과 가입, 포털 업무 현황과 개선사항 게시판의 요청을 처리한다."""
 
 from django.conf import settings
 from django.shortcuts import render, redirect
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth import login as auth_login, logout as auth_logout
+from django.utils import timezone
+from django.views.decorators.cache import never_cache
+
+from .portal_status import portal_status
+
 
 def signup_view(request):
     """회원가입 뷰 - 가입 승인을 위해 is_active 플래그를 False로 저장"""
@@ -19,8 +24,10 @@ def signup_view(request):
     
     return render(request, 'signup.html', {'form': form})
 
+
+@never_cache
 def portal_view(request):
-    """최상위 도메인 접속 시 나타나는 포탈 화면 (로그인 통합 + 개선사항 게시판)"""
+    """로그인, 직원 업무 현황과 개선사항을 각 요청의 사용자 권한으로 다시 조회한다."""
     if request.method == "POST":
         if "logout" in request.POST:
             auth_logout(request)
@@ -80,8 +87,11 @@ def portal_view(request):
             .order_by("-created_at")[:10]
         )
 
+    today = timezone.localdate()
     return render(request, 'portal.html', {
         'form': form,
         'recent_requests': recent_requests,
+        'work_items': portal_status(request.user, today),
+        'today': today,
         'delivery_review': getattr(settings, "DELIVERY_REVIEW", False),
     })

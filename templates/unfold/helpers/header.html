@@ -1,0 +1,11 @@
+{% extends 'unfold/helpers/header.html' %}
+{% load workspace %}
+{% block header %}
+  {# 로그인·팝업 화면은 Unfold 기본 헤더를 유지한다. #}
+  {% if has_permission and not is_popup and request.user.is_staff %}
+    {% work_menu request as work %}
+    {% include "workspace/header.html" %}
+  {% else %}
+    {{ block.super }}
+  {% endif %}
+{% endblock %}

@@ -4,7 +4,7 @@
 
 | 목적 | 주소와 안내 |
 |---|---|
-| 로그인·가입·개선사항 | `/`, `/signup/` |
+| 로그인·가입·개선사항·현황판 | `/`, `/signup/` · [업무 전환과 작업 탭, 개인 즐겨찾기](GEMINI_SPEC.MD#64-다중-사이트-네비게이션-navigation) |
 | 툴 입출고·바코드·구 이력 | `/inventory/` · [작업 방법과 현장 점검](tool_inventory/TOOL_INVENTORY.MD) |
 | 공용 기준정보·AS | `/master/`, `/admin/` · [업무 명세](GEMINI_SPEC.MD) |
 | 납품·AS 검토 | `/delivery/` · [납품 검토본과 예시 거래](docs/operations/delivery_review.md) · [견적서·거래명세서 출력](docs/operations/delivery_review.md#견적서와-거래명세서-출력) · [발주서 발행과 입고](docs/operations/delivery_review.md#발주서-발행과-입고-확인) · [AS 처리와 재출력](docs/operations/as_review.md) |
@@ -58,7 +58,9 @@ python -m pip install playwright
 python -m playwright install chromium
 python -m scripts.tests.intake_browser
 python -m scripts.tests.inventory_browser
-python manage.py test scripts.tests.inventory_live scripts.tests.delivery_catalog_live scripts.tests.delivery_print_live scripts.tests.order_issues_live scripts.tests.closing_live --settings=as_project.isolated_settings
+python manage.py test scripts.tests.inventory_live scripts.tests.delivery_catalog_live scripts.tests.delivery_print_live scripts.tests.order_issues_live scripts.tests.closing_live scripts.tests.workspace_live scripts.tests.navigation_live --settings=as_project.isolated_settings
 ```
+
+[업무 이동 검사](scripts/tests/navigation_live.py)는 현황판의 필터, 즐겨찾기, 탭 전환과 입력 보호를 확인한다. [견적 복귀 검사](scripts/tests/workspace_live.py)는 단가 변경, 품목 누락과 동시 수정 시 원본 보존을 확인한다.
 
 [폴더 집계 검사](scripts/tests/intake_browser.py)는 브라우저에서 가상 파일의 원본 보존, 공유 요약과 대량 집계를 확인한다. Windows 실행 파일과 실물 장비는 [현장 점검](tool_inventory/TOOL_INVENTORY.MD#현장-점검)을 따른다.

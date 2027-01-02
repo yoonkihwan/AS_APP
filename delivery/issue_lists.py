@@ -98,13 +98,21 @@ def _pending(quotes, filters: dict, statements: bool, page: str):
     return pending
 
 
+def issued_statements(state: str, quotes=None):
+    """유효 명세서를 납품 여부로 나눈다. 포털과 목록 모두 명세서 한 회차를 한 건으로 센다."""
+    if quotes is None:
+        quotes = Quote.objects.filter(is_draft=False, cancelled_at=None)
+    rows = Statement.objects.filter(quote__in=quotes, cancelled_at=None)
+    if state in ("done", "waiting"):
+        rows = rows.filter(delivered_on__isnull=state == "waiting")
+    return rows
+
+
 def _issued(quotes, filters: dict, statements: bool, page: str):
     """이미 발행한 명세서는 회차별로 나타내며 PDF 본문은 다운로드 때만 읽는다."""
     if statements:
-        rows = Statement.objects.filter(quote__in=quotes, cancelled_at=None).select_related("quote")
+        rows = issued_statements(filters["state"], quotes).select_related("quote")
         rows = rows.prefetch_related(Prefetch("lines", queryset=StatementLine.objects.select_related("quote_line")))
-        if filters["state"] in ("done", "waiting"):
-            rows = rows.filter(delivered_on__isnull=filters["state"] == "waiting")
     else:
         rows = quotes.filter(issued_on__isnull=False).prefetch_related("lines")
     if filters["state"] == "unsent":

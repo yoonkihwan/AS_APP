@@ -1,0 +1,44 @@
+{% load static %}
+{# 같은 업무의 상세 메뉴는 기존 사이드바에 두고 업무 전환은 모든 화면에 제공한다. #}
+<div class="work-head" data-workspace="{{ work.scope }}" data-page="{{ work.route }}" data-ref="{{ work.reference|default:'' }}"
+     data-results="{% for message in messages %}{{ message.extra_tags }} {% endfor %}">
+  <div class="work-main">
+    <a class="work-home" href="{% url 'portal_view' %}" title="업무 현황판" aria-label="포털">
+      <span class="material-symbols-outlined" aria-hidden="true">home</span>
+    </a>
+    <nav class="work-nav" aria-label="업무 전환">
+      {% for key, area in work.areas.items %}
+        <a href="{{ area.url }}" {% if key == work.current %}aria-current="page"{% endif %}>
+          <span class="material-symbols-outlined" aria-hidden="true">{{ area.icon }}</span>{{ area.label }}
+        </a>
+      {% endfor %}
+    </nav>
+    <details class="work-stars">
+      <summary aria-label="즐겨찾기"><span class="material-symbols-outlined" aria-hidden="true">star</span><span>즐겨찾기</span>
+        <span class="material-symbols-outlined" aria-hidden="true">expand_more</span></summary>
+      <div class="work-picker">
+        <strong>내 즐겨찾기</strong>
+        <div data-pins>{% for item in work.favorites %}
+          <a href="{{ item.url }}"><small>{{ item.area }}</small>{{ item.label }}</a>
+        {% endfor %}</div>
+        <p data-no-pins {% if work.favorites %}hidden{% endif %}>화면 제목 옆 별표를 눌러 자주 쓰는 메뉴를 추가하세요.</p>
+      </div>
+    </details>
+  </div>
+  {% include "workspace/tabs.html" %}
+</div>
+<script src="{% static 'as_app/js/work_favorites.js' %}" defer></script>
+{# Unfold의 화면명, 사이드바 토글, 관리자 액션 및 검토용 표시를 그대로 활용한다. #}
+<div class="work-title px-4">
+  <div id="header-inner" class="flex items-center relative w-full {% if not cl.model_admin.list_fullwidth %}container mx-auto{% endif %}">
+    {% include 'unfold/helpers/welcomemsg.html' %}
+    {% if work.pin %}
+      <button class="work-pin" type="button" data-pin="{% url 'workspace_favorite' %}" data-csrf="{{ csrf_token }}"
+              aria-pressed="{{ work.pinned|yesno:'true,false' }}" aria-label="현재 메뉴 즐겨찾기" title="현재 메뉴 즐겨찾기">
+        <span class="material-symbols-outlined" aria-hidden="true">star</span>
+      </button>
+      <span role="status" class="work-message" hidden></span>
+    {% endif %}
+    {% include 'unfold/helpers/userlinks.html' %}
+  </div>
+</div>

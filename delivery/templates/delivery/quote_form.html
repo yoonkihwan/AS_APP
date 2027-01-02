@@ -1,9 +1,11 @@
 {% extends 'delivery/base.html' %}
 {% load static %}
 {% block delivery_content %}
-<form method="post" data-quote="{% url 'delivery:quote_items' %}" id="sales-form">
+{# 저장 검증 오류가 있으면 서버가 돌려준 방금 입력한 값을 우선한다. #}
+<form method="post" data-quote="{% url 'delivery:quote_items' %}" id="sales-form" {% if form.is_bound %}data-restored="true"{% endif %}>
   {% csrf_token %}{{ form.submission }}<input type="hidden" name="revision" value="{{ revision }}">
   {{ form.non_field_errors }}{{ form.submission.errors }}
+  <div id="quote-draft-notice" class="d-panel d-note" role="status" hidden></div>
   <div class="d-block">납품 정보<a href="{% url 'delivery:customer_new' %}">＋ 매출처 등록</a></div>
   <div class="d-panel d-pad d-grid">
     <label>매출처 *{{ form.customer }}{{ form.customer.errors }}</label>
@@ -31,4 +33,7 @@
   </div>
 </form>
 {% endblock %}
-{% block extra_js %}<script src="{% static 'delivery/sales.js' %}"></script>{% endblock %}
+{% block extra_js %}
+<script src="{% static 'delivery/quote_draft.js' %}"></script>
+<script src="{% static 'delivery/sales.js' %}"></script>
+{% endblock %}

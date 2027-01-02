@@ -144,7 +144,11 @@ def edit_quote(request, quote_id=None):
             except ValidationError as exc:
                 form.add_error(None, exc)
             else:
-                messages.success(request, "견적을 임시 저장했습니다." if saved.is_draft else "견적을 저장했습니다.")
+                # 저장 성공을 돌려받은 탭만 보관 중인 입력을 지우도록 원래 작성 경로를 알린다.
+                messages.success(
+                    request, "견적을 임시 저장했습니다." if saved.is_draft else "견적을 저장했습니다.",
+                    extra_tags=f"saved-quote-{quote_id or 'new'}",
+                )
                 return redirect("delivery:quotes") if saved.is_draft else redirect("delivery:detail", saved.pk)
         customer = selected_customer(request.POST.get("customer"))
         on = form.cleaned_data.get("quoted_on", on)

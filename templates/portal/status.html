@@ -1,0 +1,19 @@
+{% load humanize %}
+{# 건수마다 해당 원장의 조회 조건을 담은 링크를 제공한다. #}
+<section class="portal-status" aria-labelledby="status-title">
+    <div class="status-heading">
+        <h2 id="status-title">업무 현황</h2>
+        <time datetime="{{ today|date:'Y-m-d' }}">{{ today|date:"Y년 n월 j일" }} 기준</time>
+    </div>
+    <div class="work-grid{% if work_items|length == 2 %} work-grid-compact{% endif %}">
+        {% for item in work_items %}
+        <a href="{{ item.url }}" data-work="{{ item.key }}" class="work-item{% if item.count %} has-work{% endif %}">
+            <span class="work-label">{{ item.label }}<small>{{ item.detail }}</small></span>
+            <span class="work-count"><strong>{{ item.count|intcomma }}</strong>건</span>
+            <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none">
+                <path d="m7.5 5 5 5-5 5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </a>
+        {% endfor %}
+    </div>
+</section>

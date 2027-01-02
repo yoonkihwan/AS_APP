@@ -1,0 +1,15 @@
+{% load static workspace %}
+{% work_menu request as work %}
+{% if work %}
+<link href="{% static 'as_app/css/workspace.css' %}" rel="stylesheet">
+<div class="work-portal" data-workspace="{{ work.scope }}" data-page="portal_view">
+  {# 처음 로그인했을 때는 빈 영역을 차지하지 않는다. #}
+  {% if work.favorites %}
+  <nav aria-label="내 즐겨찾기" class="work-shortcuts">
+    <strong>내 즐겨찾기</strong>
+    {% for item in work.favorites %}<a href="{{ item.url }}"><small>{{ item.area }}</small>{{ item.label }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+  {% include "workspace/tabs.html" %}
+</div>
+{% endif %}

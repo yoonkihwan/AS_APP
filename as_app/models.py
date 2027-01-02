@@ -1,4 +1,4 @@
-"""AS 모델 진입점으로 부품·단가·티켓과 공용 개선사항 게시판을 등록한다."""
+"""AS 모델 진입점으로 부품·단가·티켓과 공용 개선사항 게시판·즐겨찾기를 등록한다."""
 
 from django.conf import settings
 from django.core.validators import MinValueValidator
@@ -6,6 +6,8 @@ from django.db import models
 from simple_history.models import HistoricalRecords
 
 from master_data.models import Brand, Company, CompanyCategory, OutsourceCompany, Tool  # noqa: F401
+
+from .workspace_models import WorkspaceFavorite as WorkspaceFavorite
 
 
 class Part(models.Model):

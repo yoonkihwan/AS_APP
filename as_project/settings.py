@@ -169,6 +169,7 @@ UNFOLD = {
     "DASHBOARD_CALLBACK": "as_project.settings.dashboard_callback",
     "STYLES": [
         lambda request: static("as_app/css/mobile_fix.css"),
+        lambda request: static("as_app/css/workspace.css"),
     ],
     "SIDEBAR": {
         "show_search": False,

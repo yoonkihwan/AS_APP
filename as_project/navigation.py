@@ -6,6 +6,7 @@ from django.urls import reverse_lazy
 # 같은 경로 판정을 제목·헤더·아이콘·메뉴에서 공유한다.
 SITE_LABELS = {
     "delivery": ("납품 관리", "납품 관리", "local_shipping"),
+    "closing": ("완료 대장 · 월마감", "완료 대장 · 월마감", "fact_check"),
     "inventory": ("장비/툴 관리", "툴 입출고 관리", "inventory_2"),
     "sysadmin": ("시스템 관리", "시스템 권한 승인 센터", "admin_panel_settings"),
     "master": ("기준정보 관리", "기준정보 관리 포털", "database"),
@@ -15,6 +16,8 @@ SITE_LABELS = {
 
 def _site(request) -> str:
     """관리 사이트의 첫 경로를 찾고 기존 기본값인 AS 화면을 사용한다."""
+    if request.path.startswith(("/delivery/closing/", "/delivery/invoices/")):
+        return "closing"
     prefix = request.path.split("/", 2)[1]
     return prefix if prefix in SITE_LABELS else "admin"
 
@@ -47,20 +50,25 @@ def dashboard_callback(request, context):
 
 
 # 각 항목은 메뉴명, 아이콘, Django URL 이름 순이다. 사용자별 메뉴 객체는 아래에서 새로 만든다.
+QUOTE_MENU = ("견적서 발행", "description", "delivery:quote_issues")
+STATEMENT_MENU = ("거래명세서 발행", "receipt", "delivery:statement_issues")
 MENUS = {
+    "closing": (
+        ("매출 마감", (
+            ("완료 대장 · 월마감", "fact_check", "delivery:closing"),
+            ("계산서 확인 이력", "receipt_long", "delivery:invoices"),
+        )),
+        ("납품 문서", (QUOTE_MENU, STATEMENT_MENU)),
+    ),
     "delivery": (
         ("납품 등록", (
             ("견적등록", "request_quote", "delivery:quotes"),
             ("상태 등록", "swap_horiz", "delivery:status"),
         )),
         ("정산 및 문서", (
-            ("견적서 발행", "description", "delivery:quote_issues"),
+            QUOTE_MENU,
             ("발주서 발행", "shopping_cart", "delivery:order_issues"),
-            ("거래명세서 발행", "receipt", "delivery:statement_issues"),
-        )),
-        ("매출 마감", (
-            ("완료 대장 · 월마감", "fact_check", "delivery:closing"),
-            ("계산서 확인 이력", "receipt_long", "delivery:invoices"),
+            STATEMENT_MENU,
         )),
         ("기준 정보", (
             ("업체관리", "business", "delivery:companies"),
@@ -136,7 +144,7 @@ def sidebar_callback(request) -> list[dict]:
     groups = [{
         "title": "내비게이션",
         "separator": False,
-        "items": [{"title": "포탈로 돌아가기", "icon": "home", "link": "/"}],
+        "items": [{"title": "업무 현황판", "icon": "home", "link": "/"}],
     }]
     for title, entries in MENUS[_site(request)]:
         groups.append({
@@ -149,9 +157,10 @@ def sidebar_callback(request) -> list[dict]:
         })
     # 납품·AS 통합 금액은 전용 권한을 부여받은 직원에게만 표시한다.
     user = getattr(request, "user", None)
-    if _site(request) == "admin" and user and user.is_staff and user.has_perm("delivery.use_delivery"):
+    if _site(request) in ("admin", "delivery") and user and user.is_staff and user.has_perm("delivery.use_delivery"):
         groups.append({
             "title": "매출 마감", "separator": True,
-            "items": [{"title": "완료 대장 · 월마감", "icon": "fact_check", "link": reverse_lazy("delivery:closing")}],
+            "items": [{"title": label, "icon": icon, "link": reverse_lazy(route)}
+                      for label, icon, route in MENUS["closing"][0][1]],
         })
     return groups
