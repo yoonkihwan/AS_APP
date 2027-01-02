@@ -48,6 +48,9 @@
     <a class="d-btn" href="{% url 'delivery:monthly_file' customer.pk month 'xlsx' %}"><span class="material-symbols-outlined">download</span>월마감 엑셀</a>
     {% if pdf_count %}<a class="d-btn soft" href="{% url 'delivery:monthly_file' customer.pk month 'zip' %}"><span class="material-symbols-outlined" aria-hidden="true">folder_zip</span>견적서·명세서 ZIP ({{ pdf_count }})</a>{% endif %}
   </div>{% endif %}
+  {% if review_forms and can_export and pdf_count %}
+    <small>월마감 ZIP에는 보관 파일을 담습니다. 현재 양식은 아래 내역에서 문서번호를 눌러 확인하세요.</small>
+  {% endif %}
   {% if can_export and outside_period %}<small class="c-warning">다른 달 또는 미출고 장비까지 묶어 발행한 AS 문서는 ZIP에서 제외합니다. 내역에서 개별 PDF를 확인하세요.</small>{% endif %}
   {% if restored %}<small class="c-warning">저장값으로 복원한 PDF가 포함됩니다. 거래처 전달 전 원본과 대조하세요.</small>{% endif %}
 </div>

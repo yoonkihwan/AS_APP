@@ -1,13 +1,15 @@
-"""납품 권한과 문서의 유효 여부를 확인하고 발행 당시 보관한 파일만 제공한다."""
+"""납품 권한과 문서 유효 여부를 확인하고 검토용 출력과 발행 원본을 구분한다."""
 
 from io import BytesIO
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from django.contrib import messages
-from django.db.models import Prefetch
+from django.db.models import Prefetch, prefetch_related_objects
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST, require_safe
+
+from as_app.utils.sales_form import review_forms_enabled
 
 from . import documents
 from .common import delivery_view
@@ -25,6 +27,18 @@ def _file(content, name, extension="pdf", *, download=False):
     return response
 
 
+def _print_bytes(document: Quote | Statement | PurchaseOrder, *, original: bool = False) -> bytes:
+    """개인 검토용 매출 PDF만 발행 당시 저장한 거래처·품목·단가로 다시 그린다."""
+    if review_forms_enabled() and not isinstance(document, PurchaseOrder):
+        if not original:
+            render = documents.quote_pdf if isinstance(document, Quote) else documents.statement_pdf
+            return render(document)
+        # 발행 파일이 없는 과거 건을 원본 요청으로 새로 만들어 보관하지 않는다.
+        if not getattr(document, "document_archive", None):
+            raise Http404
+    return archived_bytes(document)
+
+
 @delivery_view
 @require_safe
 def quote_file(request, pk):
@@ -32,7 +46,7 @@ def quote_file(request, pk):
     quote = get_object_or_404(
         Quote.objects.select_related("document_archive"), pk=pk, issued_on__isnull=False, is_draft=False, cancelled_at=None,
     )
-    return _file(archived_bytes(quote), quote.number)
+    return _file(_print_bytes(quote, original=request.GET.get("original") == "1"), quote.number)
 
 
 @delivery_view
@@ -41,7 +55,7 @@ def statement_file(request, pk):
     """이번 회차의 명세서 품목만 출력한다."""
     rows = Statement.objects.select_related("quote", "document_archive")
     statement = get_object_or_404(rows, pk=pk, cancelled_at=None, quote__cancelled_at=None, quote__is_draft=False)
-    return _file(archived_bytes(statement), statement.number)
+    return _file(_print_bytes(statement, original=request.GET.get("original") == "1"), statement.number)
 
 
 def _selected_papers(numbers: list[str], kind: str) -> list[Quote | Statement | PurchaseOrder]:
@@ -75,7 +89,7 @@ def _selected_papers(numbers: list[str], kind: str) -> list[Quote | Statement | 
 @delivery_view
 @require_POST
 def selected_files(request, kind: str = "quotes") -> HttpResponse:
-    """선택한 발행본 한 건은 원본으로, 여러 건은 문서번호별 원본을 담은 ZIP으로 내려준다."""
+    """한 건은 개별 출력과 같은 양식으로, 여러 건은 문서번호별 파일을 담은 ZIP으로 내려준다."""
     papers = _selected_papers(request.POST.getlist("document"), kind)
     if not papers:
         if kind == "orders":
@@ -86,11 +100,13 @@ def selected_files(request, kind: str = "quotes") -> HttpResponse:
     extension = "xlsx" if kind == "orders" else "pdf"
     if len(papers) == 1:
         doc = papers[0]
-        return _file(archived_bytes(doc), doc.number, extension, download=True)
+        return _file(_print_bytes(doc), doc.number, extension, download=True)
+    if review_forms_enabled() and kind != "orders":
+        prefetch_related_objects(papers, "lines__quote_line" if kind == "statements" else "lines")
     buffer = BytesIO()
     with ZipFile(buffer, "w", ZIP_DEFLATED) as files:
         for doc in papers:
-            files.writestr(f"{doc.number}.{extension}", archived_bytes(doc))
+            files.writestr(f"{doc.number}.{extension}", _print_bytes(doc))
     return _file(buffer.getvalue(), kind, "zip")
 
 

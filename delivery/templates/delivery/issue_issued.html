@@ -37,7 +37,7 @@
           <a class="d-btn soft" href="{{ pdf }}" target="_blank" rel="noopener" title="PDF를 열어 인쇄"><span class="material-symbols-outlined" aria-hidden="true">print</span>PDF 열기</a>
           <a class="d-btn" download="{{ doc.number }}.pdf" href="{{ pdf }}">저장</a>
         </div>
-        <small><a href="{% url 'delivery:revisions' q.pk %}">이력 · 정정</a>{% if not doc.document_archive.at_issue %}　복원본{% endif %}</small>
+        <small><a href="{% url 'delivery:revisions' q.pk %}">이력 · 정정</a>{% if review_forms %}　현재 양식{% elif not doc.document_archive.at_issue %}　복원본{% endif %}</small>
       </td>
     </tr>
     {% endwith %}

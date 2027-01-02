@@ -3,6 +3,8 @@
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.utils import timezone
+from django.utils.functional import cached_property
 from simple_history.models import HistoricalRecords
 
 from master_data.models import Brand, Company, CompanyCategory, OutsourceCompany, Tool  # noqa: F401
@@ -215,6 +217,18 @@ class ASDocument(models.Model):
         """문서 종류와 일련번호를 이용해 저장 파일을 구별한다."""
         prefix = "ASQ" if self.kind == self.Kind.ESTIMATE else "ASD"
         return f"{prefix}-{self.pk:06d}"
+
+    @cached_property
+    def current_estimate_pdf(self) -> bytes:
+        """발행 시 한 번 생성해 저장과 다운로드에 쓰고 재조회 시에는 당시 내역만 다시 그린다."""
+        from .utils.pdf_export import generate_custom_pdf_estimate
+
+        if self.kind != self.Kind.ESTIMATE or self.voided_at:
+            raise ValueError("유효한 수리 견적서만 현재 양식으로 출력할 수 있습니다.")
+        # 변경된 부품 마스터나 다시 받는 날의 날짜가 원래 견적에 섞이지 않게 한다.
+        day = timezone.localdate(self.created_at)
+        rows = [{**row, "number": self.number, "quoted_on": day} for row in self.snapshot]
+        return generate_custom_pdf_estimate(rows).getvalue()
 
     @property
     def total(self) -> int:

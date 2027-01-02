@@ -86,8 +86,6 @@ def _existing(ids: list[int], kind: str, snapshot: list[dict]) -> ASDocument | N
 @transaction.atomic
 def issue_estimate(rows: list[dict], user) -> ASDocument:
     """인쇄용 변경은 발행본에만 저장한다. PDF가 만들어져야 견적 발행 상태를 바꾼다."""
-    from .utils.pdf_export import generate_custom_pdf_estimate
-
     if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
         raise ValidationError("견적서 입력을 확인하세요.")
     ids = [forms.IntegerField(min_value=1, max_value=2**63 - 1).clean(row.get("ticket_id")) for row in rows]
@@ -107,7 +105,7 @@ def issue_estimate(rows: list[dict], user) -> ASDocument:
         supply=sum(row["nego_price"] for row in snapshot), vat=sum(row["nego_price"] // 10 for row in snapshot),
         snapshot=snapshot, created_by=user, pdf=b"",
     )
-    doc.pdf = generate_custom_pdf_estimate([{**r, "number": doc.number} for r in snapshot]).getvalue()
+    doc.pdf = doc.current_estimate_pdf
     doc.save(update_fields=["pdf"])
     doc.tickets.add(*tickets)
     ASTicket.objects.filter(pk__in=ids).update(estimate_status=True)

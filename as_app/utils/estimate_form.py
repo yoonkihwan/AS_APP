@@ -25,10 +25,34 @@ SALES = Layout("quote", (36.2, 181.8, 278.8, 314.0, 383.6, 468.6, 559.6), 244, 2
 REPAIR = Layout("repair", (13.2, 171.7, 277.5, 315.7, 391.3, 483.5, 582.1), 268.3, 287.2, 18, 23, 791.3, 10.6)
 
 
+def _repair_fields(paper: Sheet, data: dict) -> None:
+    """수리 원본의 수신처와 날짜·기한을 각 칸에 배치해 글꼴에 따른 공백 폭 차이를 없앤다."""
+    paper.text(data["customer"], 15.2, 170, 120.6, 14, bold=True)
+    paper.text("귀중", 191.6, 220, 120.6, 14, bold=True)
+    paper.rule(13.2, 124.4, 240.1, 124.4, 0.96)
+    for i, label in enumerate(("참조", "금액", "납품기일", "지불조건", "유효기간", "견적일자", "제목")):
+        y = 138.5 if not i else 158.1 + (i-1)*19.2
+        if len(label) == 2:
+            paper.text(label[0], 15.2, 27.2, y, 12)
+            paper.text(label[1], 51.2, 63.2, y, 12)
+        else:
+            paper.text(label, 15.2, 63.2, y, 12, "left")
+        paper.text(":", 69.2, 75.2, y, 12)
+        paper.rule(13.2, y+4.5, 240.1, y+4.5, 0.96)
+    paper.text("발주후", 93.2, 129.2, 177.3, 12, "left")
+    for y, days in ((177.3, "90"), (215.7, "30")):
+        paper.text(days, 165.2, 177.2, y, 12)
+        paper.text("일", 204.6, 216.6, y, 12)
+    day = data["day"]
+    for left, width, value in ((81.2, 24, day.strftime("%Y")), (111.2, 12, "년"),
+                               (141.2, 12, day.strftime("%m")), (159.2, 12, "월"),
+                               (189.2, 12, day.strftime("%d")), (204.6, 12, "일")):
+        paper.text(value, left, left+width, 234.9, 12)
+    paper.text(data["title"], 81.2, 239, 254.1, 12, "left")
+
+
 def _heading(paper: Sheet, data: dict, layout: Layout) -> None:
     """수신처와 참조·조건을 왼쪽에, 공급자와 직인·로고를 오른쪽에 둔다."""
-    repair = layout == REPAIR
-    left, right, first, spacing = (13, 240, 138.8, 19.2) if repair else (36, 244, 129, 17.04)
     edges, top, head = layout.edges, layout.top, layout.head
     if not paper.fixed(layout.prefix + "-title"):
         paper.text("견     적     서", 208, 389, 75.5, 25, bold=True)
@@ -36,6 +60,25 @@ def _heading(paper: Sheet, data: dict, layout: Layout) -> None:
     if not paper.fixed(layout.prefix + "-seller"):
         paper.text("예 시 상 사", 320, 540, 124, 21)
         paper.text("가상시 예시로 20", 320, 540, 146, 11)
+    if layout == REPAIR:
+        _repair_fields(paper, data)
+    else:
+        _sales_fields(paper, data)
+    if paper.fixed(layout.prefix + "-columns"):
+        return
+    paper.pdf.setFillGray(0.91)
+    paper.pdf.rect(edges[0], 841.92-top, edges[-1]-edges[0], top-head, fill=1, stroke=0)
+    paper.pdf.setFillGray(0)
+    paper.box(edges[0], head, edges[-1], top)
+    for i, value in enumerate(("Description", "Model", "Qty", "Unit price", "Amount", "Remark")):
+        if i:
+            paper.rule(edges[i], head, edges[i], top)
+        paper.text(value, edges[i]+2, edges[i+1]-2, top-4.5, 9.5, bold=True)
+
+
+def _sales_fields(paper: Sheet, data: dict) -> None:
+    """납품용 양식의 조건과 날짜는 해당 견적의 입력 문구를 유지한다."""
+    left, right, first, spacing = 36, 244, 129, 17.04
     paper.text(data["customer"], left+2, right-52, first-16, 13, bold=True)
     paper.text("귀중", right-52, right-9, first-16, 13, bold=True)
     fields = (
@@ -53,17 +96,8 @@ def _heading(paper: Sheet, data: dict, layout: Layout) -> None:
             paper.text("30", 168, 194, y, 10.5)
             paper.text("일", 210, 224, y, 10.5)
         else:
-            paper.text(value, left+62, right-1, y, 9.3 if i == 6 and not repair else 10.5, "left")
+            paper.text(value, left+62, right-1, y, 9.3 if i == 6 else 10.5, "left")
         paper.rule(left, y+4, right, y+4, 0.7)
-    if not paper.fixed(layout.prefix + "-columns"):
-        paper.pdf.setFillGray(0.91)
-        paper.pdf.rect(edges[0], 841.92-top, edges[-1]-edges[0], top-head, fill=1, stroke=0)
-        paper.pdf.setFillGray(0)
-        paper.box(edges[0], head, edges[-1], top)
-        for i, value in enumerate(("Description", "Model", "Qty", "Unit price", "Amount", "Remark")):
-            if i:
-                paper.rule(edges[i], head, edges[i], top)
-            paper.text(value, edges[i]+2, edges[i+1]-2, top-4.5, 9.5, bold=True)
 
 
 def _grid(paper: Sheet, rows: list, notes: list[str], layout: Layout) -> None:

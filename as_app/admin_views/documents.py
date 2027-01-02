@@ -6,7 +6,7 @@ from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.http import FileResponse, HttpResponseNotAllowed, HttpResponseRedirect
+from django.http import FileResponse, HttpResponse, HttpResponseNotAllowed, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
@@ -15,10 +15,22 @@ from unfold.decorators import action as unfold_action
 
 from ..issuing import issue_statement, void_document
 from ..models import ASDocument
+from ..utils.sales_form import review_forms_enabled
 
 
-def document_file(document: ASDocument) -> FileResponse:
-    """취소 전 문서의 내용을 보존하되 파일 이름에서 현재 유효 여부를 구분한다."""
+def document_file(document: ASDocument, *, original: bool = False) -> HttpResponse:
+    """검토 사이트에서는 같은 견적을 다시 요청해도 당시 내역을 현재 양식으로 보여 준다."""
+    if (not original and not document.voided_at and document.kind == ASDocument.Kind.ESTIMATE
+            and review_forms_enabled()):
+        try:
+            current = document.current_estimate_pdf
+        except OSError:
+            # 직인이나 양식 파일이 없을 때 과거 서식을 현재 양식으로 잘못 내려주지 않는다.
+            return HttpResponse("검토 양식을 읽을 수 없습니다. 발행 이력에서 원본을 받으세요.",
+                                status=503, content_type="text/plain; charset=utf-8")
+        return FileResponse(BytesIO(current), as_attachment=True, filename=f"{document.number}-review.pdf",
+                            content_type="application/pdf")
+    # 취소한 문서 및 발행 원본은 인쇄 양식의 변경과 관계없이 그대로 보존한다.
     prefix = "cancelled-" if document.voided_at else ""
     return FileResponse(BytesIO(document.pdf), as_attachment=True, filename=f"{prefix}{document.number}.pdf",
                         content_type="application/pdf")
@@ -77,15 +89,16 @@ class DocumentArchiveMixin:
         context = {
             **self.admin_site.each_context(request), "title": "AS 문서 발행 이력",
             "page": Paginator(records, 30).get_page(params.get("page")),
+            "review_forms": review_forms_enabled(),
             "query": query, "kinds": ASDocument.Kind.choices, "filters": params,
         }
         return TemplateResponse(request, "admin/as_app/documents.html", context)
 
     def document_pdf(self, request, pk):
-        """조회 권한을 확인하고 보관 파일을 그대로 내려받는다."""
+        """현재 양식과 발행 당시 보관한 PDF에 같은 문서 조회 권한을 적용한다."""
         if not self.has_view_permission(request):
             raise PermissionDenied
-        return document_file(get_object_or_404(ASDocument, pk=pk))
+        return document_file(get_object_or_404(ASDocument, pk=pk), original=request.GET.get("original") == "1")
 
     def document_void(self, request, pk):
         """관리 화면의 확인 요청에서만 취소 사유를 받는다."""

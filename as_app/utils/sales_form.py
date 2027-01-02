@@ -16,6 +16,11 @@ WIDTH, HEIGHT = 595.32, 841.92
 SYMBOLS = str.maketrans({"㈜": "(주)", "μ": "µ", "㎡": "m²", "℃": "°C", "　": " ", "㎜": "mm", "㎏": "kg"})
 
 
+def review_forms_enabled() -> bool:
+    """담당자가 회사 양식을 지정한 검토 환경에서만 보관본과 현재 양식을 함께 제공한다."""
+    return bool(getattr(settings, "DELIVERY_REVIEW", False) and settings.SALES_FORM_DIR)
+
+
 class Row(NamedTuple):
     """인쇄할 여섯 열이며 단가와 금액은 서버의 거래 기록에서만 채운다."""
 

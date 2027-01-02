@@ -10,6 +10,8 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
+from as_app.utils.sales_form import review_forms_enabled
+
 
 def delivery_view(view):
     """활성 직원의 납품 전용 권한을 확인하고 단가와 문서의 브라우저 캐시를 막는다."""
@@ -36,5 +38,5 @@ def render_page(request, template, context, *, title, section="status"):
             item["active"] = str(item["link"]) == route
     return render(request, template, {
         **base, "today": timezone.localdate(), "section": section, "title": title,
-        "environment": ("납품 검토용", "info"), **context,
+        "environment": ("납품 검토용", "info"), "review_forms": review_forms_enabled(), **context,
     })

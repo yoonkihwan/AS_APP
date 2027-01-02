@@ -23,7 +23,11 @@
 </div>
 <div class="d-panel d-pad">
   <strong>재출력과 정정</strong>
-  <p>같은 파일이 필요하면 해당 행의 PDF 또는 엑셀을 받으세요. 내용이 틀린 문서만 사유를 기록해 취소합니다.</p>
+  {% if review_forms %}
+    <p>현재 양식은 발행 당시 내역을 검토용으로 다시 표시합니다. 당시 파일은 발행 원본에서 받으세요.</p>
+  {% else %}
+    <p>같은 파일이 필요하면 해당 행의 PDF 또는 엑셀을 받으세요. 내용이 틀린 문서만 사유를 기록해 취소합니다.</p>
+  {% endif %}
   <p>수량과 날짜는 입고 정정에서 고칩니다. 발주서와 명세서는 견적 상세에서 새 번호로 발행합니다.</p>
   {% if quote.tax_on %}<p class="d-note">세금계산서 발행 확인 기록이 있습니다. 확인 내역부터 점검하세요.</p>{% endif %}
 </div>
@@ -71,11 +75,17 @@
               </details>
             {% else %}—{% endif %}
           {% elif row.kind == "order" %}<a class="d-btn soft" href="{% url 'delivery:order_excel' p.pk %}">발주서 엑셀</a>
-          {% elif row.kind == "statement" %}<a class="d-btn soft" target="_blank" rel="noopener" href="{% url 'delivery:statement_pdf' p.pk %}">명세서 PDF</a>
-          {% elif p.issued_on %}<a class="d-btn soft" target="_blank" rel="noopener" href="{% url 'delivery:quote_pdf' p.pk %}">견적서 PDF</a>
+          {% elif p.issued_on %}
+            {% if row.kind == "statement" %}{% url 'delivery:statement_pdf' p.pk as pdf %}{% else %}{% url 'delivery:quote_pdf' p.pk as pdf %}{% endif %}
+            <a class="d-btn soft" target="_blank" rel="noopener" href="{{ pdf }}">{% if review_forms %}현재 양식{% elif row.kind == "statement" %}명세서{% else %}견적서{% endif %} PDF</a>
+            {% if review_forms and p.document_archive %}
+              <br><a href="{{ pdf }}?original=1" download="archive-{{ p.number }}.pdf">{% if p.document_archive.at_issue %}발행 원본{% else %}저장값 복원본{% endif %}</a>
+            {% endif %}
           {% else %}—{% endif %}
-          {% if p.document_archive %}<br><small>{% if p.document_archive.at_issue %}발행 원본{% else %}저장값 복원본{% endif %}</small>
-          {% elif p.issued_on or p.ordered_on %}<br><small>첫 출력 시 복원</small>{% endif %}
+          {% if not review_forms or row.kind == "order" or p.cancelled_at %}
+            {% if p.document_archive %}<br><small>{% if p.document_archive.at_issue %}발행 원본{% else %}저장값 복원본{% endif %}</small>
+            {% elif p.issued_on or p.ordered_on %}<br><small>첫 출력 시 복원</small>{% endif %}
+          {% elif p.issued_on and not p.document_archive %}<br><small>보관본 없음</small>{% endif %}
         </td>
         <td class="wrap">{% include "delivery/revision_action.html" with target=p kind=row.kind label=row.label %}</td>
       </tr>
